@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   const legal = getLegalSiteConfig()
   const { email } = legal
-  const whatsappHref = waDemoUrl('he', legal.phoneConfigured ? legal.phone : undefined)
+  const whatsappHref = waDemoUrl('he')
 
   return (
     <>

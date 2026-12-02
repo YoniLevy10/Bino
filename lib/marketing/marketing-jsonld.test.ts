@@ -32,10 +32,10 @@ describe('buildMarketingJsonLd', () => {
 
 describe('waDemoUrl', () => {
   it('normalizes the configured Israeli phone for WhatsApp', () => {
-    expect(waDemoUrl('he', '054-810-2688')).toMatch(/^https:\/\/wa\.me\/972548102688\?text=/)
+    expect(waDemoUrl('he', '054-817-4688')).toMatch(/^https:\/\/wa\.me\/972548174688\?text=/)
   })
 
   it('keeps the existing demo number as fallback', () => {
-    expect(waDemoUrl('he')).toMatch(/^https:\/\/wa\.me\/972548102688\?text=/)
+    expect(waDemoUrl('he')).toMatch(/^https:\/\/wa\.me\/972548174688\?text=/)
   })
 })

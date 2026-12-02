@@ -28,8 +28,8 @@ describe('marketing-copy', () => {
   it('builds WhatsApp demo links with locale-specific text', () => {
     const he = waDemoUrl('he')
     const en = waDemoUrl('en')
-    expect(he).toContain('wa.me/972548102688')
-    expect(en).toContain('wa.me/972548102688')
+    expect(he).toContain('wa.me/972548174688')
+    expect(en).toContain('wa.me/972548174688')
     expect(he).not.toBe(en)
     expect(decodeURIComponent(he)).toContain('BINO')
     expect(decodeURIComponent(en)).toContain('demo of BINO')

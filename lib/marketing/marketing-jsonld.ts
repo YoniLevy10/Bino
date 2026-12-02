@@ -15,7 +15,7 @@ export function buildMarketingJsonLd() {
   const inLanguage = 'he'
   const legal = getLegalSiteConfig()
   const social = getMarketingSocialSameAs()
-  const whatsappUrl = waDemoUrl('he', legal.phoneConfigured ? legal.phone : undefined)
+  const whatsappUrl = waDemoUrl('he')
   const sameAs = [whatsappUrl.split('?')[0], ...social]
 
   const graph: Record<string, unknown>[] = [
