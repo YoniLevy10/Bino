@@ -21,8 +21,10 @@ describe('activation-gate', () => {
   it('isPathAllowedDuringClientActivation allowlists onboarding and signup APIs', () => {
     expect(isPathAllowedDuringClientActivation('/onboarding')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/onboarding/step-2')).toBe(true)
+    expect(isPathAllowedDuringClientActivation('/api/signup')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/api/signup/start')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/signup')).toBe(true)
+    expect(isPathAllowedDuringClientActivation('/api/onboarding')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/api/onboarding/status')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/login')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/api/auth/session')).toBe(true)

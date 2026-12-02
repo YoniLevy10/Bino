@@ -1398,6 +1398,19 @@
   line-height: 1.5;
 }
 
+.bino-marketing--refresh .bino-results-grid--skeleton .bino-result-card {
+  min-height: 120px;
+}
+
+.bino-marketing--refresh .bino-result-card__placeholder {
+  display: block;
+  width: min(72%, 140px);
+  height: 10px;
+  margin-top: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .bino-marketing--refresh .bino-result-card__comparison {
   margin-top: 19px;
   display: flex;
@@ -1463,6 +1476,62 @@
   color: var(--bino-teal);
 }
 
+.bino-marketing--refresh .bino-benefits-section {
+  padding: clamp(56px, 8vw, 96px) clamp(20px, 5.4vw, 82px);
+  border-top: 1px solid var(--bino-line);
+  background: #f6f9f7;
+}
+
+.bino-marketing--refresh .bino-benefits-section .bino-section-heading {
+  margin-bottom: 32px;
+}
+
+.bino-marketing--refresh .bino-benefits-grid {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.bino-marketing--refresh .bino-benefit-card {
+  min-height: 200px;
+  padding: 22px 20px;
+  border: 1px solid var(--bino-line);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.bino-marketing--refresh .bino-benefit-card__number {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #e8f1ff;
+  color: var(--bino-blue-deep);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.bino-marketing--refresh .bino-benefit-card h3 {
+  margin: 0;
+  color: var(--bino-ink);
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.bino-marketing--refresh .bino-benefit-card p {
+  margin: 8px 0 0;
+  color: var(--bino-muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
 .bino-marketing--refresh .bino-how-section {
   padding: clamp(72px, 9vw, 112px) clamp(20px, 5.4vw, 82px);
 }
@@ -1482,6 +1551,24 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   list-style: none;
+}
+
+.bino-marketing--refresh .bino-how-grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bino-marketing--refresh .bino-how-grid--five .bino-how-card {
+  min-height: 200px;
+  padding: 20px 18px;
+}
+
+.bino-marketing--refresh .bino-how-grid--five .bino-how-card h3 {
+  font-size: 1rem;
+}
+
+.bino-marketing--refresh .bino-how-grid--five .bino-how-card p {
+  font-size: 0.86rem;
 }
 
 .bino-marketing--refresh .bino-how-card {
@@ -1672,6 +1759,21 @@
 
 .bino-marketing--refresh .bino-closing-panel .bino-cta__secondary--dark:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+
+.bino-marketing--refresh .bino-closing-panel .bino-cta__signup {
+  flex: 0 1 100%;
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.92rem;
+  font-weight: 620;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bino-marketing--refresh .bino-closing-panel .bino-cta__signup:hover {
+  color: #fff;
 }
 
 .bino-marketing--refresh .bino-footer-refresh {
@@ -1995,9 +2097,15 @@
     margin-bottom: 26px;
   }
 
-  .bino-marketing--refresh .bino-how-grid {
+  .bino-marketing--refresh .bino-benefits-grid,
+  .bino-marketing--refresh .bino-how-grid,
+  .bino-marketing--refresh .bino-how-grid--five {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+  }
+
+  .bino-marketing--refresh .bino-benefit-card {
+    min-height: 0;
   }
 
   .bino-marketing--refresh .bino-how-card {

@@ -99,8 +99,8 @@ export function buildMarketingJsonLd() {
         description: 'תיאום הדגמה',
       },
       featureList: [
+        ...copy.benefits.map((b) => b.title),
         ...copy.steps.map((s) => s.title),
-        'זיכרון תפעולי לפרויקטים, בניינים ושטחים',
       ],
       publisher: { '@id': `${origin}/#organization` },
     },

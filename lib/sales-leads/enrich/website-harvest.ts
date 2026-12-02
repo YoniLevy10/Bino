@@ -46,7 +46,8 @@ function normalizeSiteUrl(raw: string): string | null {
 export async function isRobotsBlocked(siteUrl: string): Promise<boolean> {
   const origin = originOf(siteUrl)
   if (!origin) return true
-  const res = await fetchWithTimeout(`${origin}/robots.txt`, {}, 4_000)
+  // Quiet: many sites hang/drop robots.txt — timeout is expected, not an ops alert.
+  const res = await fetchWithTimeout(`${origin}/robots.txt`, { quiet: true }, 4_000)
   if (!res || !res.ok) return false
   const text = await res.text().catch(() => '')
   const lines = text.split(/\r?\n/).map((l) => l.trim())

@@ -51,11 +51,32 @@ function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+type MediaBlob = { buffer: Buffer; mimeType: string; fileName: string }
+
+type MediaDownloadAttempt =
+  | { ok: true; blob: MediaBlob }
+  /** Transient — safe to retry once (timeout / 5xx / network). */
+  | { ok: false; retryable: true }
+  /** Permanent — Meta media expired / missing / no permission; do not retry. */
+  | { ok: false; retryable: false }
+
+/** Exported for unit tests — Meta expired/missing media must not be retried. */
+export function isPermanentMetaMediaGone(status: number, body: string): boolean {
+  if (status === 404) return true
+  if (status !== 400) return false
+  return (
+    /does not exist/i.test(body) ||
+    /GraphMethodException/i.test(body) ||
+    /missing permissions/i.test(body) ||
+    /cannot be loaded/i.test(body)
+  )
+}
+
 async function downloadWhatsAppMediaOnce(
   mediaId: string,
   mediaType: 'image' | 'audio' | 'video' | 'document',
   token: string
-): Promise<{ buffer: Buffer; mimeType: string; fileName: string } | null> {
+): Promise<MediaDownloadAttempt> {
   let mediaUrlResponse
   try {
     mediaUrlResponse = await fetchWithTimeout(
@@ -68,7 +89,7 @@ async function downloadWhatsAppMediaOnce(
     )
     if (!mediaUrlResponse) {
       mediaLogger.warn('WA_MEDIA', 'Meta media URL request timed out', { mediaId, mediaType })
-      return null
+      return { ok: false, retryable: true }
     }
   } catch (fetchErr) {
     mediaLogger.warn('WA_MEDIA', 'Meta media URL request failed', {
@@ -76,18 +97,20 @@ async function downloadWhatsAppMediaOnce(
       mediaType,
       err: fetchErr instanceof Error ? fetchErr.message : String(fetchErr),
     })
-    return null
+    return { ok: false, retryable: true }
   }
 
   if (!mediaUrlResponse.ok) {
     const errBody = await mediaUrlResponse.text().catch(() => '')
+    const permanent = isPermanentMetaMediaGone(mediaUrlResponse.status, errBody)
     mediaLogger.warn('WA_MEDIA', 'Meta media URL request not ok', {
       mediaId,
       mediaType,
       status: mediaUrlResponse.status,
+      permanent,
       body: errBody.slice(0, 300),
     })
-    return null
+    return { ok: false, retryable: !permanent }
   }
 
   const mediaData = await mediaUrlResponse.json()
@@ -95,7 +118,7 @@ async function downloadWhatsAppMediaOnce(
 
   if (!mediaUrl) {
     mediaLogger.warn('WA_MEDIA', 'Meta media URL missing in response', { mediaId, mediaType })
-    return null
+    return { ok: false, retryable: false }
   }
 
   let fileResponse
@@ -107,7 +130,7 @@ async function downloadWhatsAppMediaOnce(
     })
     if (!fileResponse) {
       mediaLogger.warn('WA_MEDIA', 'Media binary download timed out', { mediaId, mediaType })
-      return null
+      return { ok: false, retryable: true }
     }
   } catch (fetchErr) {
     mediaLogger.warn('WA_MEDIA', 'Media binary download failed', {
@@ -115,16 +138,18 @@ async function downloadWhatsAppMediaOnce(
       mediaType,
       err: fetchErr instanceof Error ? fetchErr.message : String(fetchErr),
     })
-    return null
+    return { ok: false, retryable: true }
   }
 
   if (!fileResponse.ok) {
+    const permanent = fileResponse.status === 404 || fileResponse.status === 410
     mediaLogger.warn('WA_MEDIA', 'Media binary download not ok', {
       mediaId,
       mediaType,
       status: fileResponse.status,
+      permanent,
     })
-    return null
+    return { ok: false, retryable: !permanent }
   }
 
   const arrayBuffer = await fileResponse.arrayBuffer()
@@ -133,22 +158,25 @@ async function downloadWhatsAppMediaOnce(
   const fileName = `whatsapp_${mediaType}_${Date.now()}.${getExtension(mediaType)}`
 
   return {
-    buffer,
-    mimeType: contentType,
-    fileName,
+    ok: true,
+    blob: {
+      buffer,
+      mimeType: contentType,
+      fileName,
+    },
   }
 }
 
 /**
  * Download media from WhatsApp/Meta using the media ID.
- * Retries once after a short delay (Meta URLs can be briefly unavailable).
+ * Retries once after a short delay only for transient failures (not expired Meta media).
  */
 export async function downloadWhatsAppMedia(
   mediaId: string,
   mediaType: 'image' | 'audio' | 'video' | 'document',
   /** Per-tenant token from clients.whatsapp_access_token — required for multi-tenant media download. */
   accessToken?: string
-): Promise<{ buffer: Buffer; mimeType: string; fileName: string } | null> {
+): Promise<MediaBlob | null> {
   try {
     const token = (accessToken || process.env.WHATSAPP_ACCESS_TOKEN || '').trim()
 
@@ -163,10 +191,12 @@ export async function downloadWhatsAppMedia(
     }
 
     const first = await downloadWhatsAppMediaOnce(mediaId, mediaType, token)
-    if (first) return first
+    if (first.ok) return first.blob
+    if (!first.retryable) return null
 
     await sleepMs(MEDIA_DOWNLOAD_RETRY_MS)
-    return downloadWhatsAppMediaOnce(mediaId, mediaType, token)
+    const second = await downloadWhatsAppMediaOnce(mediaId, mediaType, token)
+    return second.ok ? second.blob : null
   } catch (err) {
     mediaLogger.warn('WA_MEDIA', 'Unexpected media download error', {
       mediaId,

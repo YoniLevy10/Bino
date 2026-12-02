@@ -32,8 +32,8 @@ export function isActivationGateActive(
 export function isPathAllowedDuringClientActivation(pathname: string): boolean {
   if (pathname === '/signup' || pathname.startsWith('/signup/')) return true
   if (pathname === '/onboarding' || pathname.startsWith('/onboarding/')) return true
-  if (pathname.startsWith('/api/signup/')) return true
-  if (pathname.startsWith('/api/onboarding/')) return true
+  if (pathname === '/api/signup' || pathname.startsWith('/api/signup/')) return true
+  if (pathname === '/api/onboarding' || pathname.startsWith('/api/onboarding/')) return true
   if (pathname === '/login' || pathname.startsWith('/login/')) return true
   if (pathname === '/logout' || pathname.startsWith('/logout/')) return true
   if (pathname.startsWith('/api/auth/')) return true
