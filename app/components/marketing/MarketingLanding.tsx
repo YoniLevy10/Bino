@@ -21,19 +21,7 @@ type PublicMarketingStatsResponse = {
   metrics?: MetricCopy[]
 }
 
-type CtaPlacement =
-  | 'header'
-  | 'hero'
-  | 'after_pain'
-  | 'after_solution'
-  | 'after_benefits'
-  | 'after_how'
-  | 'after_product'
-  | 'after_metrics'
-  | 'after_faq'
-  | 'closing'
-  | 'footer'
-  | 'sticky'
+type CtaPlacement = 'header' | 'hero' | 'closing' | 'sticky'
 
 function usePublicMarketingStats(fallback: readonly MetricCopy[]) {
   const [metrics, setMetrics] = useState<readonly MetricCopy[]>(fallback)
@@ -105,14 +93,10 @@ function CtaPair({
 }: {
   locale: MarketingLocale
   whatsappHref: string
-  variant?: 'hero' | 'closing' | 'band'
+  variant?: 'hero' | 'closing'
   placement: CtaPlacement
 }) {
   const copy = MARKETING_COPY[locale]
-  const demoClass =
-    variant === 'closing' || variant === 'band'
-      ? 'bino-cta__secondary bino-cta__secondary--dark'
-      : 'bino-cta__secondary'
 
   return (
     <div className={`bino-cta bino-cta--${variant}`}>
@@ -131,46 +115,7 @@ function CtaPair({
         <WhatsAppIcon className="bino-whatsapp-icon" />
         {copy.ctaDemo}
       </MarketingLeadLink>
-      {variant === 'hero' ? (
-        <a
-          className={demoClass}
-          href="#how"
-          onClick={() =>
-            trackMarketingEvent('product_scroll', {
-              locale,
-              placement,
-            })
-          }
-        >
-          {copy.ctaProduct}
-        </a>
-      ) : null}
     </div>
-  )
-}
-
-function MidSignupBand({
-  locale,
-  whatsappHref,
-  placement,
-}: {
-  locale: MarketingLocale
-  whatsappHref: string
-  placement: CtaPlacement
-}) {
-  const copy = MARKETING_COPY[locale]
-  return (
-    <aside className="bino-mid-signup" aria-label={copy.ctaSignup}>
-      <div className="bino-mid-signup__inner">
-        <p className="bino-mid-signup__lead">{copy.midSignupLead}</p>
-        <CtaPair
-          locale={locale}
-          whatsappHref={whatsappHref}
-          variant="band"
-          placement={placement}
-        />
-      </div>
-    </aside>
   )
 }
 
@@ -331,8 +276,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           </div>
         </section>
 
-        <MidSignupBand locale={locale} whatsappHref={whatsappHref} placement="after_pain" />
-
         <section className="bino-audience-section" aria-labelledby="bino-solution-heading">
           <div className="bino-audience-section__heading">
             <p className="bino-section-kicker">{copy.brand}</p>
@@ -345,14 +288,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                 <p key={paragraph.slice(0, 48)}>{paragraph}</p>
               ))}
             </div>
-            <SignupLink
-              locale={locale}
-              placement="after_solution"
-              className="bino-inline-signup"
-            >
-              {copy.ctaSignup}
-              <span aria-hidden="true">←</span>
-            </SignupLink>
           </div>
         </section>
 
@@ -381,8 +316,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           </div>
         </section>
 
-        <MidSignupBand locale={locale} whatsappHref={whatsappHref} placement="after_benefits" />
-
         <section id="how" className="bino-how-section" aria-labelledby="bino-how-heading">
           <div className="bino-content-width">
             <div className="bino-section-heading">
@@ -403,8 +336,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
             </ol>
           </div>
         </section>
-
-        <MidSignupBand locale={locale} whatsappHref={whatsappHref} placement="after_how" />
 
         <section
           id="product"
@@ -446,66 +377,40 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                 </li>
               ))}
             </ul>
-            <div className="bino-section-cta-row">
-              <SignupLink
-                locale={locale}
-                placement="after_product"
-                className="bino-cta__signup-primary"
-              >
-                {copy.ctaSignup}
-              </SignupLink>
-            </div>
           </div>
         </section>
 
         <section id="impact" className="bino-results" aria-labelledby="bino-results-heading">
           <div className="bino-content-width bino-results__inner">
-            <div className="bino-results__heading">
-              <div>
-                <p className="bino-section-kicker">{copy.brand} / מדדים</p>
-                <h2 id="bino-results-heading">{copy.metricsTitle}</h2>
-                <p className="bino-results__lead">{copy.metricsLead}</p>
-              </div>
+            <header className="bino-results__heading">
+              <p className="bino-section-kicker">{copy.brand} / מדדים</p>
+              <h2 id="bino-results-heading">{copy.metricsTitle}</h2>
+              <p className="bino-results__lead">{copy.metricsLead}</p>
               {copy.sampleNote ? (
                 <p className="bino-results__sample-note" role="note">
-                  <span aria-hidden="true">i</span>
                   {copy.sampleNote}
                 </p>
               ) : null}
-            </div>
+            </header>
 
             <ol
               className={`bino-results-grid${hasLiveMetricValues ? '' : ' bino-results-grid--skeleton'}`}
               aria-busy={!hasLiveMetricValues}
             >
-              {displayMetrics.map((metric, index) => (
+              {displayMetrics.map((metric) => (
                 <li className="bino-result-card" key={metric.label}>
-                  <span className="bino-result-card__label">{metric.label}</span>
                   {hasLiveMetricValues && metric.value ? (
-                    <div className="bino-result-card__comparison">
-                      <strong>{metric.value}</strong>
-                    </div>
+                    <strong className="bino-result-card__value">{metric.value}</strong>
                   ) : (
                     <span className="bino-result-card__placeholder" aria-hidden="true" />
                   )}
+                  <span className="bino-result-card__label">{metric.label}</span>
                   {metric.note ? (
                     <span className="bino-result-card__note">{metric.note}</span>
                   ) : null}
-                  <span className="bino-result-card__index" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
                 </li>
               ))}
             </ol>
-            <div className="bino-section-cta-row">
-              <SignupLink
-                locale={locale}
-                placement="after_metrics"
-                className="bino-cta__signup-primary"
-              >
-                {copy.ctaSignup}
-              </SignupLink>
-            </div>
           </div>
         </section>
 
@@ -526,15 +431,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                   <p>{item.a}</p>
                 </details>
               ))}
-            </div>
-            <div className="bino-section-cta-row">
-              <SignupLink
-                locale={locale}
-                placement="after_faq"
-                className="bino-cta__signup-primary"
-              >
-                {copy.ctaSignup}
-              </SignupLink>
             </div>
           </div>
         </section>
@@ -558,9 +454,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
         <div className="bino-footer-refresh__inner">
           <span>{copy.footerTagline}</span>
           <nav aria-label={copy.navLabel}>
-            <SignupLink locale={locale} placement="footer" className="bino-footer-signup">
-              {copy.ctaSignup}
-            </SignupLink>
             <Link href="/guides">{copy.guides}</Link>
             <Link href="/developers">{copy.developers}</Link>
             <Link href="/privacy">{copy.privacy}</Link>

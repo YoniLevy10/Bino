@@ -197,8 +197,7 @@ const HE: MarketingCopy = {
     },
   ],
   metricsTitle: 'מה שחשוב למדוד',
-  metricsLead:
-    'אלה המדדים שהמערכת עוקבת אחריהם. כשיהיו מספיק נתונים מצטברים בפלטפורמה, נציג כאן ממוצעים אנונימיים — לא מספרים להמחשה.',
+  metricsLead: 'מספרים אמיתיים מהפלטפורמה — מצטברים ואנונימיים, בלי מספרים להמחשה.',
   sampleNote: '',
   metrics: placeholderMetrics(NORTH_STAR_LABELS_HE),
   metricsMore: '',
@@ -355,8 +354,7 @@ const EN: MarketingCopy = {
     },
   ],
   metricsTitle: 'What matters to measure',
-  metricsLead:
-    'These are the metrics the platform tracks. When enough aggregated data is available, we will show anonymous averages here — not made-up numbers.',
+  metricsLead: 'Real platform numbers — aggregated and anonymous, never made-up demos.',
   sampleNote: '',
   metrics: placeholderMetrics(NORTH_STAR_LABELS_EN),
   metricsMore: '',
