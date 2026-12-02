@@ -734,19 +734,7 @@
 }
 
 /* BINO marketing refresh */
-.bino-marketing--refresh {
-  --bino-blue: var(--color-marketing-primary);
-  --bino-blue-deep: var(--color-marketing-primary-strong);
-  --bino-teal: var(--color-marketing-accent);
-  --bino-ink: var(--color-marketing-ink);
-  --bino-ink-soft: var(--color-marketing-ink-soft);
-  --bino-muted: var(--color-marketing-muted);
-  --bino-paper: var(--color-marketing-paper);
-  --bino-surface: var(--color-marketing-surface);
-  --bino-line: var(--color-marketing-border);
-  background: var(--bino-paper);
-  color: var(--bino-ink);
-}
+/* Light marketing tokens intentionally unused while navy landing theme is active. */
 
 .bino-marketing--refresh :focus-visible {
   outline: 3px solid var(--bino-blue);
@@ -754,24 +742,25 @@
 }
 
 .bino-marketing--refresh {
-  /* Palette locked to closing-panel: navy #102033 + accent blue */
+  /* Professional navy blues — high contrast, no neon */
   --bino-navy: #102033;
   --bino-navy-deep: #0a1624;
-  --bino-blue: #1769ef;
-  --bino-blue-deep: #0d4fd6;
-  --bino-ink: #e8eef7;
-  --bino-ink-soft: #b7c4d6;
-  --bino-muted: #8fa0b5;
+  --bino-paper: #102033;
+  --bino-blue: #3b82f6;
+  --bino-blue-deep: #2563eb;
+  --bino-ink: #ffffff;
+  --bino-ink-soft: #e6eef8;
+  --bino-muted: #c5d3e4;
   --bino-surface: #102033;
   --bino-surface-soft: #152a42;
-  --bino-panel: #16304c;
-  --bino-line: rgba(255, 255, 255, 0.1);
-  --bino-teal: #5eead4;
+  --bino-panel: #1a3654;
+  --bino-line: rgba(255, 255, 255, 0.18);
+  --bino-teal: #7dd3fc;
   --bino-on-light: #102033;
   color: var(--bino-ink);
   background:
-    radial-gradient(ellipse 55% 40% at 12% 0%, rgba(23, 105, 239, 0.22), transparent 60%),
-    radial-gradient(ellipse 45% 35% at 90% 18%, rgba(94, 234, 212, 0.08), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 12% 0%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 90% 18%, rgba(37, 99, 235, 0.1), transparent 55%),
     linear-gradient(180deg, #0c1a2b 0%, var(--bino-navy) 28%, #0e1f33 100%);
   padding-bottom: 88px;
 }
@@ -781,7 +770,7 @@
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--bino-line);
-  background: rgba(16, 32, 51, 0.88);
+  background: rgba(16, 32, 51, 0.9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -814,7 +803,7 @@
   display: block;
   border-radius: 11px;
   overflow: hidden;
-  background: #061433;
+  background: #0a1624;
 }
 
 .bino-marketing--refresh .bino-brand-lockup__logo {
@@ -827,6 +816,7 @@
   font-size: 1.12rem;
   font-weight: 800;
   letter-spacing: 0.13em;
+  color: #fff;
 }
 
 .bino-marketing--refresh .bino-page-nav {
@@ -838,7 +828,7 @@
 }
 
 .bino-marketing--refresh .bino-page-nav a {
-  color: rgba(232, 238, 247, 0.72);
+  color: #d7e2f0;
   font-size: 0.92rem;
   font-weight: 600;
   text-decoration: none;
@@ -859,7 +849,7 @@
 .bino-marketing--refresh .bino-header-login {
   display: inline-flex;
   align-items: center;
-  color: rgba(232, 238, 247, 0.82);
+  color: #e8eef7;
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
@@ -881,7 +871,7 @@
   padding: 0 16px;
   border-radius: 999px;
   background: #fff;
-  color: var(--bino-navy);
+  color: #102033;
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
@@ -901,8 +891,8 @@
 .bino-marketing--refresh .bino-home-hero {
   position: relative;
   background:
-    radial-gradient(ellipse 42% 72% at 4% 12%, rgba(155, 228, 197, 0.35), transparent 72%),
-    var(--bino-paper);
+    radial-gradient(ellipse 42% 72% at 4% 12%, rgba(59, 130, 246, 0.12), transparent 72%),
+    transparent;
 }
 
 .bino-marketing--refresh .bino-home-hero__grid {
@@ -937,8 +927,8 @@
   height: 9px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #4aaf8b;
-  box-shadow: 0 0 0 4px rgba(74, 175, 139, 0.13);
+  background: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.18);
 }
 
 .bino-marketing--refresh .bino-home-hero__title {
@@ -989,7 +979,7 @@
 .bino-marketing--refresh .bino-cta__signup-primary {
   border: 1px solid #fff;
   background: #fff;
-  color: var(--bino-navy);
+  color: #102033;
   box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.45);
 }
 
@@ -1013,23 +1003,28 @@
 }
 
 .bino-marketing--refresh .bino-cta__secondary {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: transparent;
-  color: var(--bino-ink-soft);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
 }
 
 .bino-marketing--refresh .bino-cta__secondary:hover {
   transform: translateY(-1px);
   background: #fff;
+  color: #102033;
+  border-color: #fff;
 }
 
 .bino-marketing--refresh .bino-home-hero__visual {
   position: relative;
   min-width: 0;
   padding: clamp(18px, 3vw, 34px);
-  border: 1px solid rgba(16, 32, 51, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 30px;
-  background: linear-gradient(145deg, #e2eee8, #e9eff0 72%);
+  background:
+    radial-gradient(ellipse 55% 50% at 85% 0%, rgba(59, 130, 246, 0.14), transparent 60%),
+    linear-gradient(160deg, #16304c 0%, #102033 60%, #0a1624 100%);
+  box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.45);
   isolation: isolate;
 }
 
@@ -1040,9 +1035,9 @@
   width: 54%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(59, 130, 246, 0.12);
   content: '';
-  filter: blur(1px);
+  filter: blur(16px);
 }
 
 .bino-marketing--refresh .bino-home-hero__visual-label {
@@ -1050,7 +1045,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
-  color: var(--bino-ink-soft);
+  color: #e6eef8;
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -1106,7 +1101,7 @@
 }
 
 .bino-marketing--refresh .bino-hero-window__brand {
-  color: var(--bino-ink);
+  color: #102033;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -1154,21 +1149,21 @@
 }
 
 .bino-marketing--refresh .bino-hero-visual__callout strong {
-  color: var(--bino-ink);
+  color: #102033;
   font-size: 0.83rem;
   line-height: 1.35;
 }
 
 .bino-marketing--refresh .bino-hero-visual__callout small {
   margin-top: 4px;
-  color: var(--bino-muted);
+  color: #3d4f66;
   font-size: 0.72rem;
   line-height: 1.45;
 }
 
 .bino-marketing--refresh .bino-principles {
   border-block: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .bino-marketing--refresh .bino-principles__title-wrap {
@@ -1226,8 +1221,8 @@
 .bino-marketing--refresh .bino-principle p {
   max-width: 34ch;
   margin: 6px 0 0;
-  color: var(--bino-muted);
-  font-size: 0.88rem;
+  color: var(--bino-ink-soft);
+  font-size: 0.94rem;
   line-height: 1.55;
 }
 
@@ -1268,8 +1263,8 @@
 .bino-marketing--refresh .bino-section-lead {
   max-width: 42ch;
   margin: 0;
-  color: var(--bino-muted);
-  font-size: 1.05rem;
+  color: var(--bino-ink-soft);
+  font-size: 1.08rem;
   line-height: 1.7;
 }
 
@@ -1288,15 +1283,15 @@
 .bino-marketing--refresh .bino-audience-section__paragraphs p {
   max-width: 68ch;
   margin: 0;
-  color: var(--bino-muted);
-  font-size: 0.97rem;
+  color: var(--bino-ink-soft);
+  font-size: 1.02rem;
   line-height: 1.78;
 }
 
 .bino-marketing--refresh .bino-product-section {
   padding: clamp(72px, 9vw, 112px) clamp(20px, 5.4vw, 82px);
   border-block: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .bino-marketing--refresh .bino-section-heading--split {
@@ -1325,7 +1320,7 @@
   overflow: hidden;
   border: 1px solid var(--bino-line);
   border-radius: 21px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.12);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
@@ -1377,176 +1372,119 @@
 .bino-marketing--refresh .bino-results {
   padding: clamp(72px, 9vw, 112px) clamp(20px, 5.4vw, 82px);
   background:
-    radial-gradient(ellipse 45% 55% at 4% 100%, rgba(23, 105, 239, 0.18), transparent 75%),
+    radial-gradient(ellipse 45% 55% at 4% 100%, rgba(59, 130, 246, 0.14), transparent 75%),
     #102033;
   color: #fff;
 }
 
 .bino-marketing--refresh .bino-results__heading {
-  margin-bottom: 34px;
+  margin: 0 auto 40px;
+  max-width: 52ch;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 32px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
 }
 
 .bino-marketing--refresh .bino-results__heading .bino-section-kicker {
   color: var(--bino-teal);
+  margin-bottom: 14px;
 }
 
 .bino-marketing--refresh .bino-results__heading h2 {
-  max-width: 19ch;
+  max-width: none;
+  margin: 0;
   color: #fff;
 }
 
 .bino-marketing--refresh .bino-results__lead {
-  max-width: 56ch;
+  max-width: 46ch;
   margin: 14px 0 0;
-  color: #b7c4d2;
+  color: #d7e2f0;
   font-size: 1rem;
   line-height: 1.65;
 }
 
 .bino-marketing--refresh .bino-results__sample-note {
-  max-width: 285px;
-  flex: 0 0 auto;
-  margin: 0 0 3px;
-  padding: 11px 14px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border: 1px solid rgba(155, 228, 197, 0.24);
-  border-radius: 12px;
-  background: rgba(155, 228, 197, 0.08);
-  color: #d4e4e1;
-  font-size: 0.82rem;
+  max-width: 40ch;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c5d3e4;
+  font-size: 0.86rem;
   line-height: 1.5;
-}
-
-.bino-marketing--refresh .bino-results__sample-note > span {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(155, 228, 197, 0.17);
-  color: var(--bino-teal);
-  font-size: 0.72rem;
-  font-weight: 800;
 }
 
 .bino-marketing--refresh .bino-results-grid {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
   list-style: none;
 }
 
 .bino-marketing--refresh .bino-result-card {
   position: relative;
   min-width: 0;
-  min-height: 170px;
-  padding: 25px 22px 22px;
+  min-height: 0;
+  padding: 26px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 17px;
-  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bino-marketing--refresh .bino-result-card__value {
+  display: block;
+  color: #fff;
+  font-size: clamp(1.85rem, 3vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 }
 
 .bino-marketing--refresh .bino-result-card__label {
   display: block;
-  max-width: 80%;
-  color: #c4cfda;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.5;
+  max-width: none;
+  margin-top: 4px;
+  color: #e6eef8;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.45;
 }
 
 .bino-marketing--refresh .bino-results-grid--skeleton .bino-result-card {
-  min-height: 120px;
+  min-height: 128px;
 }
 
 .bino-marketing--refresh .bino-result-card__placeholder {
   display: block;
-  width: min(72%, 140px);
-  height: 10px;
-  margin-top: 22px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.bino-marketing--refresh .bino-result-card__comparison {
-  margin-top: 19px;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 9px;
-  direction: inherit;
-}
-
-.bino-marketing--refresh .bino-result-card__before {
-  color: #91a0b1;
-  font-size: 0.94rem;
-  text-decoration: line-through;
-  text-decoration-color: rgba(196, 207, 218, 0.45);
-}
-
-.bino-marketing--refresh .bino-result-card__arrow {
-  color: #7d91a6;
-  font-size: 0.9rem;
-}
-
-.bino-marketing--refresh .bino-result-card__comparison strong {
-  color: var(--bino-teal);
-  font-size: clamp(1.3rem, 2vw, 1.75rem);
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  width: min(56%, 120px);
+  height: 28px;
+  margin: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .bino-marketing--refresh .bino-result-card__note {
   display: block;
-  margin-top: 8px;
-  color: #9eafc0;
-  font-size: 0.78rem;
-}
-
-.bino-marketing--refresh .bino-result-card__index {
-  position: absolute;
-  inset-block-start: 17px;
-  inset-inline-end: 18px;
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-}
-
-.bino-marketing--refresh .bino-results__more {
-  margin: 23px 0 0;
-}
-
-.bino-marketing--refresh .bino-results__more a {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.4);
-  text-underline-offset: 4px;
-}
-
-.bino-marketing--refresh .bino-results__more a span {
-  color: var(--bino-teal);
+  margin-top: auto;
+  padding-top: 10px;
+  color: #aebfd4;
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .bino-marketing--refresh .bino-benefits-section {
   padding: clamp(56px, 8vw, 96px) clamp(20px, 5.4vw, 82px);
   border-top: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .bino-marketing--refresh .bino-benefits-section .bino-section-heading {
@@ -1567,7 +1505,7 @@
   padding: 22px 20px;
   border: 1px solid var(--bino-line);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .bino-marketing--refresh .bino-benefit-card__number {
@@ -1577,8 +1515,8 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: rgba(23, 105, 239, 0.22);
-  color: #9ec1ff;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
   font-size: 0.76rem;
   font-weight: 800;
 }
@@ -1594,8 +1532,8 @@
 
 .bino-marketing--refresh .bino-benefit-card p {
   margin: 8px 0 0;
-  color: var(--bino-muted);
-  font-size: 0.86rem;
+  color: var(--bino-ink-soft);
+  font-size: 0.92rem;
   line-height: 1.6;
 }
 
@@ -1643,7 +1581,7 @@
   padding: 25px 24px;
   border: 1px solid var(--bino-line);
   border-radius: 19px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .bino-marketing--refresh .bino-how-card__number {
@@ -1669,15 +1607,15 @@
 .bino-marketing--refresh .bino-how-card p {
   max-width: 42ch;
   margin: 9px 0 0;
-  color: var(--bino-muted);
-  font-size: 0.91rem;
+  color: var(--bino-ink-soft);
+  font-size: 0.95rem;
   line-height: 1.65;
 }
 
 .bino-marketing--refresh .bino-faq-section {
   padding: clamp(70px, 9vw, 108px) clamp(20px, 5.4vw, 82px);
   border-top: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .bino-marketing--refresh .bino-faq-section__inner {
@@ -1699,7 +1637,7 @@
   padding: 0 18px;
   border: 1px solid var(--bino-line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .bino-marketing--refresh .bino-faq-item summary {
@@ -1725,7 +1663,7 @@
   width: 25px;
   height: 25px;
   flex: 0 0 auto;
-  border: 1px solid var(--bino-line);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 50%;
 }
 
@@ -1736,7 +1674,7 @@
   width: 9px;
   height: 1px;
   margin: auto;
-  background: var(--bino-blue);
+  background: #fff;
   content: '';
   transition: transform 160ms ease;
 }
@@ -1752,8 +1690,8 @@
 .bino-marketing--refresh .bino-faq-item > p {
   max-width: 70ch;
   margin: -1px 0 18px;
-  color: var(--bino-muted);
-  font-size: 0.9rem;
+  color: var(--bino-ink-soft);
+  font-size: 0.95rem;
   line-height: 1.7;
 }
 
@@ -1770,7 +1708,7 @@
   overflow: hidden;
   border-radius: 28px;
   background:
-    radial-gradient(ellipse 45% 85% at 8% 110%, rgba(23, 105, 239, 0.28), transparent 75%),
+    radial-gradient(ellipse 45% 85% at 8% 110%, rgba(59, 130, 246, 0.22), transparent 75%),
     #102033;
   color: #fff;
   text-align: center;
@@ -1818,7 +1756,7 @@
 .bino-marketing--refresh .bino-closing-panel .bino-cta__signup-primary {
   border-color: #fff;
   background: #fff;
-  color: var(--bino-ink);
+  color: #102033;
   box-shadow: none;
 }
 
@@ -1877,7 +1815,7 @@
 }
 
 .bino-marketing--refresh .bino-footer-refresh a {
-  color: var(--bino-muted);
+  color: var(--bino-ink-soft);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1946,13 +1884,7 @@
   }
 
   .bino-marketing--refresh .bino-results__heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .bino-marketing--refresh .bino-results__sample-note {
-    max-width: 420px;
+    margin-bottom: 32px;
   }
 
   .bino-marketing--refresh .bino-faq-section__inner {
@@ -2148,11 +2080,17 @@
 
   .bino-marketing--refresh .bino-results__heading {
     margin-bottom: 26px;
+    align-items: stretch;
+    text-align: start;
+  }
+
+  .bino-marketing--refresh .bino-results__lead {
+    max-width: none;
   }
 
   .bino-marketing--refresh .bino-results-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
+    gap: 10px;
   }
 
   .bino-marketing--refresh .bino-result-card {
@@ -2160,8 +2098,8 @@
     padding: 20px;
   }
 
-  .bino-marketing--refresh .bino-result-card__comparison {
-    margin-top: 12px;
+  .bino-marketing--refresh .bino-result-card__value {
+    font-size: 1.7rem;
   }
 
   .bino-marketing--refresh .bino-how-section .bino-section-heading {
@@ -2239,9 +2177,10 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
   background:
-    radial-gradient(ellipse 50% 120% at 0% 50%, rgba(23, 105, 239, 0.25), transparent 70%),
-    rgba(22, 48, 76, 0.85);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    radial-gradient(ellipse 50% 120% at 0% 50%, rgba(59, 130, 246, 0.2), transparent 70%),
+    rgba(22, 48, 76, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .bino-marketing--refresh .bino-mid-signup__lead {
@@ -2284,7 +2223,7 @@
 .bino-marketing--refresh .bino-principle {
   border-radius: 16px;
   border: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.12);
   box-shadow: none;
 }
 
@@ -2296,9 +2235,9 @@
   display: none;
   gap: 8px;
   padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
-  background: rgba(16, 32, 51, 0.94);
+  background: rgba(16, 32, 51, 0.96);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -2321,12 +2260,12 @@
 
 .bino-marketing--refresh .bino-sticky-signup__btn {
   background: #fff;
-  color: var(--bino-navy);
+  color: #102033;
 }
 
 .bino-marketing--refresh .bino-sticky-signup__demo {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
