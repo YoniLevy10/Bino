@@ -2,17 +2,59 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
 import './marketing.css'
 import {
   MARKETING_COPY,
   type MarketingCopy,
   type MarketingLocale,
+  type MetricCopy,
 } from '@/lib/marketing/marketing-copy'
 import { trackMarketingEvent } from '@/lib/marketing/marketing-analytics'
+import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { BINO_PUBLIC_ORIGIN } from '@/lib/shared/public-origin'
 import { BINO_PUBLIC_HOST } from '@/lib/marketing/marketing-site'
 import { MarketingLeadLink } from './MarketingLeadLink'
 import { WhatsAppIcon } from './WhatsAppIcon'
+
+type PublicMarketingStatsResponse = {
+  metrics?: MetricCopy[]
+}
+
+function usePublicMarketingStats(fallback: readonly MetricCopy[]) {
+  const [metrics, setMetrics] = useState<readonly MetricCopy[]>(fallback)
+
+  useEffect(() => {
+    let cancelled = false
+
+    void fetchWithTimeout('/api/marketing/public-stats')
+      .then(async (res) => {
+        if (cancelled || res.status === 404 || !res.ok) return
+        const data = (await res.json()) as PublicMarketingStatsResponse
+        if (!Array.isArray(data.metrics) || data.metrics.length === 0) return
+        setMetrics(data.metrics)
+      })
+      .catch(() => {
+        /* graceful: static labels only */
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [fallback])
+
+  return metrics
+}
+
+function mergeMetricRows(
+  fallback: readonly MetricCopy[],
+  live: readonly MetricCopy[]
+): readonly MetricCopy[] {
+  if (live.some((row) => row.value.trim().length > 0)) {
+    return live
+  }
+  return fallback
+}
 
 function CtaPair({
   locale,
@@ -39,22 +81,33 @@ function CtaPair({
         <WhatsAppIcon className="bino-whatsapp-icon" />
         {copy.ctaDemo}
       </MarketingLeadLink>
-      <Link
-        className={
-          variant === 'closing'
-            ? 'bino-cta__secondary bino-cta__secondary--dark'
-            : 'bino-cta__secondary'
-        }
-        href={`${BINO_PUBLIC_ORIGIN}/login`}
-        onClick={() =>
-          trackMarketingEvent('login_click', {
-            locale,
-            placement: variant,
-          })
-        }
-      >
-        {copy.ctaLogin}
-      </Link>
+      {variant === 'hero' ? (
+        <a
+          className="bino-cta__secondary"
+          href="#how"
+          onClick={() =>
+            trackMarketingEvent('product_scroll', {
+              locale,
+              placement: variant,
+            })
+          }
+        >
+          {copy.ctaProduct}
+        </a>
+      ) : (
+        <Link
+          className="bino-cta__secondary bino-cta__secondary--dark"
+          href="/signup"
+          onClick={() =>
+            trackMarketingEvent('signup_click', {
+              locale,
+              placement: variant,
+            })
+          }
+        >
+          {copy.ctaSignup}
+        </Link>
+      )}
     </div>
   )
 }
@@ -155,6 +208,12 @@ function HeroVisual({ copy }: { copy: MarketingCopy }) {
 export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
   const locale: MarketingLocale = 'he'
   const copy = MARKETING_COPY.he
+  const liveMetrics = usePublicMarketingStats(copy.metrics)
+  const displayMetrics = useMemo(
+    () => mergeMetricRows(copy.metrics, liveMetrics),
+    [copy.metrics, liveMetrics]
+  )
+  const hasLiveMetricValues = displayMetrics.some((row) => row.value.trim().length > 0)
 
   return (
     <div className="bino-marketing bino-marketing--refresh" lang={copy.lang} dir={copy.dir}>
@@ -178,7 +237,16 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           </div>
         </section>
 
-        <section className="bino-principles" aria-label={copy.proofAria}>
+        <section
+          className="bino-principles"
+          aria-labelledby="bino-pain-heading"
+          aria-label={copy.proofAria}
+        >
+          <div className="bino-content-width bino-principles__title-wrap">
+            <h2 id="bino-pain-heading" className="bino-principles__title">
+              {copy.painTitle}
+            </h2>
+          </div>
           <div className="bino-principles__inner">
             {copy.proofPoints.map((point, index) => (
               <article className="bino-principle" key={point.title}>
@@ -194,10 +262,10 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           </div>
         </section>
 
-        <section className="bino-audience-section" aria-labelledby="bino-audience-heading">
+        <section className="bino-audience-section" aria-labelledby="bino-solution-heading">
           <div className="bino-audience-section__heading">
-            <p className="bino-section-kicker">{copy.heroEyebrow}</p>
-            <h2 id="bino-audience-heading">{copy.audienceTitle}</h2>
+            <p className="bino-section-kicker">{copy.brand}</p>
+            <h2 id="bino-solution-heading">{copy.solutionTitle}</h2>
           </div>
           <div className="bino-audience-section__body">
             <p className="bino-section-lead">{copy.audienceLead}</p>
@@ -260,33 +328,40 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                 <h2 id="bino-results-heading">{copy.metricsTitle}</h2>
                 <p className="bino-results__lead">{copy.metricsLead}</p>
               </div>
-              <p className="bino-results__sample-note" role="note">
-                <span aria-hidden="true">i</span>
-                {copy.sampleNote}
-              </p>
+              {copy.sampleNote ? (
+                <p className="bino-results__sample-note" role="note">
+                  <span aria-hidden="true">i</span>
+                  {copy.sampleNote}
+                </p>
+              ) : null}
             </div>
 
             <ol className="bino-results-grid">
-              {copy.metrics.map((metric, index) => (
+              {displayMetrics.map((metric, index) => (
                 <li className="bino-result-card" key={metric.label}>
                   <span className="bino-result-card__label">{metric.label}</span>
-                  <div className="bino-result-card__comparison">
-                    <span className="bino-result-card__before">{metric.before}</span>
-                    <span className="bino-result-card__arrow" aria-hidden="true">
-                      ←
-                    </span>
-                    <strong>{metric.after}</strong>
-                  </div>
-                  <span className="bino-result-card__note">{metric.note}</span>
+                  {hasLiveMetricValues && metric.value ? (
+                    <div className="bino-result-card__comparison">
+                      <strong>{metric.value}</strong>
+                    </div>
+                  ) : null}
+                  {metric.note ? (
+                    <span className="bino-result-card__note">{metric.note}</span>
+                  ) : null}
                   <span className="bino-result-card__index" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="bino-results__more">
-              <Link href="/savings-report">{copy.metricsMore}<span aria-hidden="true">↗</span></Link>
-            </p>
+            {copy.metricsMore ? (
+              <p className="bino-results__more">
+                <Link href="/savings-report">
+                  {copy.metricsMore}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </p>
+            ) : null}
           </div>
         </section>
 

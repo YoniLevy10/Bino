@@ -403,16 +403,12 @@ export function resolveSidebarNavItems(
     if (isAddonOnlySidebarNavId(id) && !isAutoSidebarAddonNavId(id)) {
       if (!customOrder?.includes(id)) return false
     }
-    // Core ops hub + finance always show even when a saved
-    // enabled_nav_features allowlist predates them.
-    if (id === 'finance' || id === 'bank' || id === 'tasks' || id === 'calendar') {
-      return true
-    }
-    // Auto addons (WhatsApp / attendance / collections): show whenever
-    // entitled — even if a saved order / enabled_nav_features allowlist predates
-    // the feature (omission ≠ intentional unpin for newly shipped auto ids).
+    // Exact allowlist when enabled_nav_features is set (superadmin-controlled).
+    // null/empty allowlist = all non-addon tabs; addons still need entitlement.
     if (allowedSet && !allowedSet.has(id)) {
-      if (!(isAutoSidebarAddonNavId(id) && paidNavIds?.has(id))) return false
+      // Auto addons may still appear when entitled and allowlist is null only —
+      // when allowlist is explicit, omission is intentional.
+      return false
     }
     return true
   }

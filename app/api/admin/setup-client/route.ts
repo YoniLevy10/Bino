@@ -14,7 +14,6 @@ import { NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/superadmin/superadmin-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { z } from 'zod'
-import { getSetupPackageNavFeatures } from '@/lib/client/client-nav-features'
 import { normalizeTier } from '@/lib/plans/plan-limits'
 import { parseWorkerPhone } from '@/lib/worker/worker-phones'
 import { getPublicAppUrl } from '@/lib/shared/public-app-url'
@@ -106,8 +105,8 @@ export async function POST(req: Request) {
         whatsapp_business_phone: d.whatsapp_business_phone ?? null,
         manager_phone: d.admin_phone ?? null,
         sms_sender_name: smsSender,
-        /** New tenants: core tabs only; premium unlocked via superadmin after payment. */
-        enabled_nav_features: getSetupPackageNavFeatures(),
+        /** null = all tabs until first explicit superadmin allowlist save. */
+        enabled_nav_features: null,
       })
       .select('id')
       .single()

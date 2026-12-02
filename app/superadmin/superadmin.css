@@ -2578,3 +2578,29 @@
 .sa-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .sa-new-client-btn { margin-inline-start: auto; }
 .sa-stats-row { align-items: center; }
+
+.sa-activation-queue {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+.sa-activation-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sa-activation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #fde68a;
+}

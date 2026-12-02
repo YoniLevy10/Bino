@@ -69,7 +69,7 @@ describe('resolveSidebarNavItems', () => {
     expect(items.map((i) => i.id)).toContain('attendance')
   })
 
-  it('shows unified כספים as core even if order + features allowlist omit it', () => {
+  it('hides כספים when exact allowlist omits finance/bank', () => {
     const bamakorLikeOrder = [
       'dashboard',
       'tasks',
@@ -83,6 +83,8 @@ describe('resolveSidebarNavItems', () => {
       'professionals',
       'summary',
       'project_documents',
+      'finance',
+      'bank',
     ] as const
     const bamakorLikeFeatures = [
       'attendance',
@@ -105,17 +107,24 @@ describe('resolveSidebarNavItems', () => {
       'whatsapp_templates',
       'workers',
     ] as const
-    const items = resolveSidebarNavItems(
+    const withoutFinance = resolveSidebarNavItems(
       [...bamakorLikeOrder],
       [...bamakorLikeFeatures],
       new Set(['whatsapp_inbox', 'collections', 'professionals', 'project_documents'] as const)
     )
-    expect(items.map((i) => i.id)).toContain('finance')
-    expect(items.find((i) => i.id === 'finance')?.label).toBe('כספים')
-    expect(items.map((i) => i.id)).toContain('bank')
-    expect(items.find((i) => i.id === 'bank')?.label).toBe('חשבון בנק')
-    expect(items.map((i) => i.id)).not.toContain('reports')
-    expect(items.find((i) => i.id === 'summary')?.label).toBe('דוחות')
+    expect(withoutFinance.map((i) => i.id)).not.toContain('finance')
+    expect(withoutFinance.map((i) => i.id)).not.toContain('bank')
+
+    const withFinance = resolveSidebarNavItems(
+      [...bamakorLikeOrder],
+      [...bamakorLikeFeatures, 'finance', 'bank'],
+      new Set(['whatsapp_inbox', 'collections', 'professionals', 'project_documents'] as const)
+    )
+    expect(withFinance.map((i) => i.id)).toContain('finance')
+    expect(withFinance.find((i) => i.id === 'finance')?.label).toBe('כספים')
+    expect(withFinance.map((i) => i.id)).toContain('bank')
+    expect(withFinance.map((i) => i.id)).not.toContain('reports')
+    expect(withFinance.find((i) => i.id === 'summary')?.label).toBe('דוחות')
   })
 
   it('applies curated tenant order (custom order cannot float summary above addons)', () => {

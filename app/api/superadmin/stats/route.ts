@@ -10,7 +10,11 @@ export async function GET(req: Request) {
   const admin = getSupabaseAdmin()
 
   const [clientsRes, projectsRes, residentsRes, ticketsRes, workersRes, adminsRes] = await Promise.all([
-    admin.from('clients').select('id, name, plan_tier, whatsapp_phone_number_id, manager_phone, sms_sender_name, enabled_nav_features, logo_url, max_workers, buildings_allowed, max_tickets_per_month'),
+    admin
+      .from('clients')
+      .select(
+        'id, name, plan_tier, whatsapp_phone_number_id, manager_phone, sms_sender_name, enabled_nav_features, logo_url, max_workers, buildings_allowed, max_tickets_per_month, activation_status, activation_notes, activated_at, signup_intent'
+      ),
     admin.from('projects').select('id, client_id, name, project_code'),
     admin.from('residents').select('id, client_id').is('deleted_at', null),
     admin.from('tickets').select('id, client_id, status').not('status', 'eq', 'CLOSED'),
@@ -39,6 +43,10 @@ export async function GET(req: Request) {
   const rows = clients.map((c) => ({
     id: c.id,
     name: c.name,
+    activation_status: (c as { activation_status?: string }).activation_status ?? 'active',
+    activation_notes: (c as { activation_notes?: string | null }).activation_notes ?? null,
+    activated_at: (c as { activated_at?: string | null }).activated_at ?? null,
+    signup_intent: (c as { signup_intent?: string | null }).signup_intent ?? null,
     plan_tier: c.plan_tier,
     whatsapp_phone_number_id: c.whatsapp_phone_number_id ?? null,
     manager_phone: c.manager_phone ?? null,

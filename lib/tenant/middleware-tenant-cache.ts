@@ -11,6 +11,7 @@
 
 import type { NextRequest, NextResponse } from 'next/server'
 import type { SidebarNavItemId } from '@/lib/sidebar-nav'
+import type { ClientActivationStatus } from '@/lib/signup/activation-gate'
 
 export const MIDDLEWARE_TENANT_COOKIE = 'bino_mw_tenant_v2'
 export const MIDDLEWARE_TENANT_TTL_SEC = 5 * 60
@@ -20,6 +21,8 @@ export type MiddlewareTenantCachePayload = {
   clientId: string
   /** null = legacy unlimited (all features). */
   enabledNavFeatures: SidebarNavItemId[] | null
+  /** Omitted on legacy cookies — treat as active. */
+  activationStatus?: ClientActivationStatus
   /** unix ms when written */
   ts: number
 }
@@ -100,6 +103,15 @@ async function decodePayload(
       return null
     }
     if (parsed.enabledNavFeatures != null && !Array.isArray(parsed.enabledNavFeatures)) {
+      return null
+    }
+    if (
+      parsed.activationStatus != null &&
+      parsed.activationStatus !== 'pending' &&
+      parsed.activationStatus !== 'needs_info' &&
+      parsed.activationStatus !== 'active' &&
+      parsed.activationStatus !== 'rejected'
+    ) {
       return null
     }
     return parsed

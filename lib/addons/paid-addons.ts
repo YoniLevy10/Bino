@@ -181,3 +181,57 @@ export function navIdsForEnabledAddonKeys(keys: Iterable<string>): SidebarNavIte
   }
   return result
 }
+
+/** Reverse map: premium sidebar ids → paid addon keys (excludes retired calendar). */
+const NAV_ID_TO_PAID_ADDON: Partial<Record<SidebarNavItemId, PaidAddonKey>> = {
+  professionals: PAID_ADDON_KEYS.professionals,
+  attendance: PAID_ADDON_KEYS.worker_stamp,
+  pilot_sms: PAID_ADDON_KEYS.pilot_sms,
+  project_documents: PAID_ADDON_KEYS.project_documents,
+  whatsapp_inbox: PAID_ADDON_KEYS.whatsapp_inbox,
+  campaigns: PAID_ADDON_KEYS.campaigns,
+  collections: PAID_ADDON_KEYS.collections,
+}
+
+export function paidAddonKeyForNavId(navId: string): PaidAddonKey | null {
+  return NAV_ID_TO_PAID_ADDON[navId as SidebarNavItemId] ?? null
+}
+
+/**
+ * Sync `client_paid_addons` from an explicit nav allowlist (superadmin nav save).
+ * Enables addons for premium tabs present; disables for premium tabs absent.
+ */
+export async function syncPaidAddonsFromNavFeatures(
+  admin: SupabaseClient,
+  clientId: string,
+  navFeatures: SidebarNavItemId[]
+): Promise<void> {
+  const enabledNav = new Set(navFeatures)
+  const now = new Date().toISOString()
+  for (const addonKey of Object.values(PAID_ADDON_KEYS)) {
+    if (isRetiredPaidAddonKey(addonKey)) continue
+    const navId = PAID_ADDON_NAV_ID[addonKey]
+    if (!navId || !NAV_ID_TO_PAID_ADDON[navId]) continue
+    const shouldEnable = enabledNav.has(navId)
+    if (shouldEnable) {
+      const { error } = await admin.from('client_paid_addons').upsert(
+        {
+          client_id: clientId,
+          addon_key: addonKey,
+          enabled: true,
+          enabled_at: now,
+          updated_at: now,
+        },
+        { onConflict: 'client_id,addon_key' }
+      )
+      if (error) throw new Error(error.message)
+    } else {
+      const { error } = await admin
+        .from('client_paid_addons')
+        .update({ enabled: false, updated_at: now })
+        .eq('client_id', clientId)
+        .eq('addon_key', addonKey)
+      if (error) throw new Error(error.message)
+    }
+  }
+}

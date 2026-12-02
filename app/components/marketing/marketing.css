@@ -1105,6 +1105,20 @@
   background: #fff;
 }
 
+.bino-marketing--refresh .bino-principles__title-wrap {
+  padding-block-start: clamp(28px, 4vw, 44px);
+}
+
+.bino-marketing--refresh .bino-principles__title {
+  margin: 0;
+  color: var(--bino-ink);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
 .bino-marketing--refresh .bino-principles__inner {
   width: min(100%, 1320px);
   margin-inline: auto;

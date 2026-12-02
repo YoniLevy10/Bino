@@ -5,18 +5,15 @@ import { theme } from '@/app/components/ui'
 import { LoadingButton } from '@/app/components/LoadingButton'
 import { PLAN_SETUP_OPTIONS, planLimitsLine } from '@/lib/plans/plan-display'
 import { normalizeTier, type PlanTier } from '@/lib/plans/plan-limits'
-import {
-  coreNavFeatureOptions,
-  describeClientNavFeaturesMode,
-  REQUIRED_NAV_FEATURE_IDS,
-} from '@/lib/client/client-nav-features'
-import { DEFAULT_SIDEBAR_NAV_ORDER, type SidebarNavItemId } from '@/lib/sidebar-nav'
+import { allNavFeatureOptions, describeClientNavFeaturesMode } from '@/lib/client/client-nav-features'
+import { SIDEBAR_NAV_ITEM_IDS, type SidebarNavItemId } from '@/lib/sidebar-nav'
 import { ClientPaidAddonsPanel } from '../PaidAddonsAdmin'
 import { ClientAttendanceTagsPanel } from '../ClientAttendanceTagsPanel'
 import { ClientLogoUpload } from '../ClientLogoUpload'
 import { ClientInvitePanel } from '../ClientInvitePanel'
 import { ClientRecoverTicketMediaPanel } from '../ClientRecoverTicketMediaPanel'
 import { ClientLaunchChecklistPanel } from '../ClientLaunchChecklistPanel'
+import { ClientActivationReviewPanel } from '../ClientActivationPanel'
 import { formatEffectiveLimit, previewClientLimits } from '../helpers'
 import type { ClientRow, ClientTask, EditState, PlanCatalogRow } from '../types'
 
@@ -51,9 +48,8 @@ export type ClientTaskViewProps = {
   savingFeatures: boolean
   featuresError: string
   onSaveFeatures: () => void
-  onClearFeatures: () => void
-  onApplySetupPreset: () => void
   onApplyAllFeatures: () => void
+  onApplyTicketsHubDraft: () => void
   deleteConfirmName: string
   setDeleteConfirmName: (v: string) => void
   deleting: boolean
@@ -62,6 +58,7 @@ export type ClientTaskViewProps = {
   onUploadedLogo: (url: string) => void
   onBack: () => void
   onOpenTask: (task: ClientTask) => void
+  onActivationSaved?: () => void
 }
 
 export function ClientTaskView(p: ClientTaskViewProps) {
@@ -192,56 +189,46 @@ export function ClientTaskView(p: ClientTaskViewProps) {
 
   if (p.task === 'nav') {
     const mode = describeClientNavFeaturesMode(p.client.enabled_nav_features)
+    const orderForDraft = [...SIDEBAR_NAV_ITEM_IDS]
     return (
       <TaskShell title="תפריט ניווט" onBack={p.onBack}>
         <p className="sa-hint">
           מצב:{' '}
           {mode === 'legacy_unlimited'
-            ? 'לגסי · הכל'
+            ? 'הכל (עד שמירה ראשונה)'
             : mode === 'setup_package'
-              ? 'חבילת הקמה'
+              ? 'מותאם (חבילת הקמה ישנה)'
               : 'מותאם'}
-          .
+          . שמירה כותבת רשימה מפורשת; לשוניות פרימיום מסונכרנות לתוספים בתשלום.
         </p>
         <div className="sa-chip-row">
-          <button type="button" className="sa-filter-chip" onClick={p.onApplySetupPreset}>
-            חבילת הקמה
-          </button>
           <button type="button" className="sa-filter-chip" onClick={p.onApplyAllFeatures}>
-            כל הלשוניות
+            סמן הכל
           </button>
-          <button
-            type="button"
-            className="sa-filter-chip"
-            disabled={p.savingFeatures}
-            onClick={p.onClearFeatures}
-          >
-            לגסי · ללא הגבלה
+          <button type="button" className="sa-filter-chip" onClick={p.onApplyTicketsHubDraft}>
+            טיוטת מוקד תקלות
           </button>
         </div>
         <div className="sa-toggle-list">
-          {coreNavFeatureOptions().map(({ id, label }) => {
-            const required = (REQUIRED_NAV_FEATURE_IDS as readonly string[]).includes(id)
-            return (
-              <label key={id} className="sa-toggle-row">
-                <input
-                  type="checkbox"
-                  checked={p.featuresDraft.includes(id)}
-                  disabled={required}
-                  onChange={(e) =>
-                    p.setFeaturesDraft((prev) => {
-                      const next = new Set(prev)
-                      if (e.target.checked) next.add(id)
-                      else next.delete(id)
-                      for (const r of REQUIRED_NAV_FEATURE_IDS) next.add(r)
-                      return DEFAULT_SIDEBAR_NAV_ORDER.filter((fid) => next.has(fid))
-                    })
-                  }
-                />
-                <span>{label}</span>
-              </label>
-            )
-          })}
+          {allNavFeatureOptions().map(({ id, label }) => (
+            <label key={id} className="sa-toggle-row">
+              <input
+                type="checkbox"
+                checked={p.featuresDraft.includes(id)}
+                onChange={(e) =>
+                  p.setFeaturesDraft((prev) => {
+                    const next = new Set(prev)
+                    if (e.target.checked) next.add(id)
+                    else next.delete(id)
+                    const ordered = orderForDraft.filter((fid) => next.has(fid))
+                    const extras = [...next].filter((fid) => !orderForDraft.includes(fid))
+                    return [...ordered, ...extras] as SidebarNavItemId[]
+                  })
+                }
+              />
+              <span>{label}</span>
+            </label>
+          ))}
         </div>
         {p.featuresError ? <p className="sa-error">{p.featuresError}</p> : null}
         <div className="sa-task-actions">
@@ -295,6 +282,17 @@ export function ClientTaskView(p: ClientTaskViewProps) {
           clientId={p.client.id}
           secret={p.secret}
           projects={p.client.projects}
+        />
+      </TaskShell>
+    )
+  }
+
+  if (p.task === 'activation') {
+    return (
+      <TaskShell title="אישור הפעלה (self-serve)" onBack={p.onBack}>
+        <ClientActivationReviewPanel
+          client={p.client}
+          onSaved={() => p.onActivationSaved?.()}
         />
       </TaskShell>
     )

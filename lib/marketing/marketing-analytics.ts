@@ -2,6 +2,7 @@
 export type MarketingPagePath =
   | '/'
   | '/en'
+  | '/signup'
   | '/contact'
   | '/savings-report'
   | '/developers'

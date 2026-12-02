@@ -3,11 +3,9 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/superadmin/superadmin-auth'
 import { deleteClientCompletely } from '@/lib/delete-client'
-import {
-  getSetupPackageNavFeatures,
-  normalizeEnabledNavFeaturesPayload,
-} from '@/lib/client/client-nav-features'
-import { SIDEBAR_NAV_ITEM_IDS } from '@/lib/sidebar-nav'
+import { normalizeEnabledNavFeaturesPayload } from '@/lib/client/client-nav-features'
+import { syncPaidAddonsFromNavFeatures } from '@/lib/addons/paid-addons'
+import { SIDEBAR_NAV_ITEM_IDS, type SidebarNavItemId } from '@/lib/sidebar-nav'
 import { normalizePhone019 } from '@/lib/sms/sms-019-core'
 import { normalizeGrowUserId } from '@/lib/payments/grow-credentials'
 
@@ -204,12 +202,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       payload.enabled_nav_features !== undefined
         ? (payload.enabled_nav_features as string[] | null)
         : cur
-    if (Array.isArray(base)) {
-      if (!base.includes('parking')) {
-        payload.enabled_nav_features = [...base, 'parking']
-      }
-    } else if (base == null && d.palgate_enabled === true) {
-      payload.enabled_nav_features = [...getSetupPackageNavFeatures(), 'parking']
+    // Only append parking when an explicit allowlist exists — null stays "all"
+    // (pilot inject still gates visibility). Never invent a setup package.
+    if (Array.isArray(base) && !base.includes('parking')) {
+      payload.enabled_nav_features = [...base, 'parking']
     }
   }
 
@@ -231,6 +227,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
   if (!data) {
     return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+  }
+
+  const savedNav = (data as { enabled_nav_features?: SidebarNavItemId[] | null }).enabled_nav_features
+  if (Array.isArray(savedNav) && d.enabled_nav_features !== undefined && d.enabled_nav_features !== null) {
+    try {
+      await syncPaidAddonsFromNavFeatures(admin, id, savedNav)
+    } catch (syncErr) {
+      return NextResponse.json(
+        {
+          error: syncErr instanceof Error ? syncErr.message : 'סנכרון תוספים נכשל',
+          client: data,
+        },
+        { status: 500 }
+      )
+    }
   }
 
   return NextResponse.json({ client: data })

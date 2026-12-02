@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getSetupPackageNavFeatures } from '@/lib/client/client-nav-features'
 import {
   loadClientCollectionsRow,
   sendCollectionCharge,
@@ -240,7 +239,7 @@ export async function ensureSandbox(admin: SupabaseClient): Promise<SandboxActio
         plan_tier: normalizeTier('pro'),
         manager_phone: null,
         email_slug: 'sandbox',
-        enabled_nav_features: getSetupPackageNavFeatures(),
+        enabled_nav_features: null,
         grow_enabled: false,
       })
       .select('id')

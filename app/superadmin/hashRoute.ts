@@ -18,6 +18,7 @@ const TASKS: readonly ClientTask[] = [
   'invite',
   'logo',
   'recover',
+  'activation',
   'delete',
 ]
 

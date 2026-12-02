@@ -7,6 +7,14 @@ import {
   isNavFeatureEnabled,
   navItemIdForPathname,
 } from '@/lib/client/client-nav-features'
+import {
+  fetchClientActivationStatus,
+  fetchClientMiddlewareTenantFields,
+  isActivationGateActive,
+  isPathAllowedDuringClientActivation,
+  normalizeClientActivationStatus,
+  type ClientActivationStatus,
+} from '@/lib/signup/activation-gate'
 import { SUPABASE_AUTH_COOKIE_OPTIONS } from '@/lib/supabase-cookie-options'
 import {
   clearMiddlewareTenantCache,
@@ -121,8 +129,13 @@ export async function middleware(req: NextRequest) {
           // (same cookie as the protected-path gate — Disk IO / nav chatter).
           const cachedTenant = await readMiddlewareTenantCache(req, user.id)
           if (cachedTenant?.clientId) {
+            const activationStatus = normalizeClientActivationStatus(
+              cachedTenant.activationStatus
+            )
             const url = req.nextUrl.clone()
-            url.pathname = '/dashboard'
+            url.pathname = isActivationGateActive(activationStatus)
+              ? '/onboarding'
+              : '/dashboard'
             return redirectWithCookies(pending, url)
           }
 
@@ -133,8 +146,11 @@ export async function middleware(req: NextRequest) {
           if (clientIds.length === 1) {
             const clientId = clientIds[0]!
             let enabledNavFeatures: SidebarNavItemId[] | null = null
+            let activationStatus: ClientActivationStatus = 'active'
             try {
-              enabledNavFeatures = await fetchClientEnabledNavFeatures(admin, clientId)
+              const fields = await fetchClientMiddlewareTenantFields(admin, clientId)
+              enabledNavFeatures = fields.enabledNavFeatures
+              activationStatus = fields.activationStatus
             } catch {
               enabledNavFeatures = null
             }
@@ -142,9 +158,12 @@ export async function middleware(req: NextRequest) {
               uid: user.id,
               clientId,
               enabledNavFeatures,
+              activationStatus,
             })
             const url = req.nextUrl.clone()
-            url.pathname = '/dashboard'
+            url.pathname = isActivationGateActive(activationStatus)
+              ? '/onboarding'
+              : '/dashboard'
             return redirectWithCookies(pending, url)
           }
           if (clientIds.length === 0) {
@@ -210,6 +229,10 @@ export async function middleware(req: NextRequest) {
     pathname === '/privacy' ||
     pathname === '/terms' ||
     pathname === '/contact' ||
+    pathname === '/signup' ||
+    pathname.startsWith('/signup/') ||
+    pathname === '/api/signup' ||
+    pathname.startsWith('/api/signup/') ||
     pathname === '/en' ||
     pathname === '/guides' ||
     pathname.startsWith('/guides/') ||
@@ -305,11 +328,13 @@ export async function middleware(req: NextRequest) {
 
   let clientId: string
   let enabledNavFeatures: SidebarNavItemId[] | null | undefined
+  let activationStatus: ClientActivationStatus = 'active'
   const cachedTenant = await readMiddlewareTenantCache(req, user.id)
 
   if (cachedTenant) {
     clientId = cachedTenant.clientId
     enabledNavFeatures = cachedTenant.enabledNavFeatures
+    activationStatus = normalizeClientActivationStatus(cachedTenant.activationStatus)
   } else {
     try {
       // Service role: full clients/orgs read. Session JWT cannot use clients.is_active
@@ -371,9 +396,11 @@ export async function middleware(req: NextRequest) {
       }
       clientId = clientIds[0]
 
-      // Prefetch nav features into the same cookie so gated paths skip a second clients read.
+      // Prefetch nav + activation into the same cookie so gated paths skip extra clients reads.
       try {
-        enabledNavFeatures = await fetchClientEnabledNavFeatures(admin, clientId)
+        const fields = await fetchClientMiddlewareTenantFields(admin, clientId)
+        enabledNavFeatures = fields.enabledNavFeatures
+        activationStatus = fields.activationStatus
       } catch {
         enabledNavFeatures = undefined
       }
@@ -382,6 +409,7 @@ export async function middleware(req: NextRequest) {
         uid: user.id,
         clientId,
         enabledNavFeatures: enabledNavFeatures ?? null,
+        activationStatus,
       })
     } catch (err) {
       // Transient DB / admin / network failure — NEVER signOut
@@ -397,6 +425,52 @@ export async function middleware(req: NextRequest) {
       // Allow the page through; client-side resolveBinoClientIdForBrowser has
       // localStorage cache + retries for mobile resume.
       return pending.response
+    }
+  }
+
+  if (isActivationGateActive(activationStatus)) {
+    if (!isPathAllowedDuringClientActivation(pathname)) {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json(
+          { error: 'השלימו הרשמה לפני שימוש במערכת', code: 'CLIENT_ACTIVATION_PENDING' },
+          { status: 403 }
+        )
+      }
+      const url = req.nextUrl.clone()
+      url.pathname = '/onboarding'
+      url.search = ''
+      return redirectWithCookies(pending, url)
+    }
+  } else if (
+    cachedTenant &&
+    !cachedTenant.activationStatus &&
+    pathname !== '/onboarding' &&
+    !pathname.startsWith('/onboarding/')
+  ) {
+    // Legacy tenant cookie without activation — one admin read, then refresh cookie.
+    try {
+      const admin = getSupabaseAdmin()
+      activationStatus = await fetchClientActivationStatus(admin, clientId)
+      await writeMiddlewareTenantCache(pending.response, {
+        uid: user.id,
+        clientId,
+        enabledNavFeatures: enabledNavFeatures ?? null,
+        activationStatus,
+      })
+      if (isActivationGateActive(activationStatus) && !isPathAllowedDuringClientActivation(pathname)) {
+        if (pathname.startsWith('/api/')) {
+          return NextResponse.json(
+            { error: 'השלימו הרשמה לפני שימוש במערכת', code: 'CLIENT_ACTIVATION_PENDING' },
+            { status: 403 }
+          )
+        }
+        const url = req.nextUrl.clone()
+        url.pathname = '/onboarding'
+        url.search = ''
+        return redirectWithCookies(pending, url)
+      }
+    } catch {
+      // Transient — allow through; do not sign out.
     }
   }
 
