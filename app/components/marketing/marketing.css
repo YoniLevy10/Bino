@@ -754,15 +754,25 @@
 }
 
 .bino-marketing--refresh {
+  /* Palette locked to closing-panel: navy #102033 + accent blue */
+  --bino-navy: #102033;
+  --bino-navy-deep: #0a1624;
   --bino-blue: #1769ef;
-  --bino-blue-deep: #0b4bb8;
-  --bino-ink: #0f172a;
-  --bino-ink-soft: #334155;
-  --bino-muted: #64748b;
-  --bino-surface: #f8fafc;
-  --bino-line: rgba(15, 23, 42, 0.08);
+  --bino-blue-deep: #0d4fd6;
+  --bino-ink: #e8eef7;
+  --bino-ink-soft: #b7c4d6;
+  --bino-muted: #8fa0b5;
+  --bino-surface: #102033;
+  --bino-surface-soft: #152a42;
+  --bino-panel: #16304c;
+  --bino-line: rgba(255, 255, 255, 0.1);
   --bino-teal: #5eead4;
-  background: var(--bino-surface);
+  --bino-on-light: #102033;
+  color: var(--bino-ink);
+  background:
+    radial-gradient(ellipse 55% 40% at 12% 0%, rgba(23, 105, 239, 0.22), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 90% 18%, rgba(94, 234, 212, 0.08), transparent 55%),
+    linear-gradient(180deg, #0c1a2b 0%, var(--bino-navy) 28%, #0e1f33 100%);
   padding-bottom: 88px;
 }
 
@@ -771,9 +781,9 @@
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--bino-line);
-  background: rgba(248, 250, 252, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(16, 32, 51, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .bino-marketing--refresh .bino-page-header__inner {
@@ -792,7 +802,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 10px;
-  color: var(--bino-ink);
+  color: #fff;
   text-decoration: none;
 }
 
@@ -828,7 +838,7 @@
 }
 
 .bino-marketing--refresh .bino-page-nav a {
-  color: var(--bino-muted);
+  color: rgba(232, 238, 247, 0.72);
   font-size: 0.92rem;
   font-weight: 600;
   text-decoration: none;
@@ -836,7 +846,7 @@
 }
 
 .bino-marketing--refresh .bino-page-nav a:hover {
-  color: var(--bino-blue);
+  color: #fff;
 }
 
 .bino-marketing--refresh .bino-page-header__actions {
@@ -849,7 +859,7 @@
 .bino-marketing--refresh .bino-header-login {
   display: inline-flex;
   align-items: center;
-  color: var(--bino-ink-soft);
+  color: rgba(232, 238, 247, 0.82);
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
@@ -859,8 +869,8 @@
 }
 
 .bino-marketing--refresh .bino-header-login:hover {
-  color: var(--bino-ink);
-  background: rgba(15, 23, 42, 0.04);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .bino-marketing--refresh .bino-header-signup {
@@ -870,8 +880,8 @@
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  background: var(--bino-ink);
-  color: #fff;
+  background: #fff;
+  color: var(--bino-navy);
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
@@ -880,7 +890,7 @@
 }
 
 .bino-marketing--refresh .bino-header-signup:hover {
-  background: #1e293b;
+  background: #e8eef7;
   transform: translateY(-1px);
 }
 
@@ -915,7 +925,7 @@
   align-items: center;
   gap: 9px;
   margin: 0 0 20px;
-  color: var(--bino-blue-deep);
+  color: var(--bino-teal);
   font-size: 0.82rem;
   font-weight: 750;
   letter-spacing: 0.035em;
@@ -934,7 +944,7 @@
 .bino-marketing--refresh .bino-home-hero__title {
   max-width: 12ch;
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: clamp(2.8rem, 5.5vw, 5.25rem);
   font-weight: 750;
   letter-spacing: -0.055em;
@@ -945,7 +955,7 @@
 .bino-marketing--refresh .bino-home-hero__support {
   max-width: 49ch;
   margin: 22px 0 0;
-  color: var(--bino-muted);
+  color: var(--bino-ink-soft);
   font-size: clamp(1.04rem, 1.5vw, 1.18rem);
   line-height: 1.75;
 }
@@ -977,34 +987,34 @@
 }
 
 .bino-marketing--refresh .bino-cta__signup-primary {
-  border: 1px solid var(--bino-ink);
-  background: var(--bino-ink);
-  color: #fff;
-  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.55);
+  border: 1px solid #fff;
+  background: #fff;
+  color: var(--bino-navy);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.45);
 }
 
 .bino-marketing--refresh .bino-cta__signup-primary:hover {
-  background: #1e293b;
+  background: #e8eef7;
   transform: translateY(-1px);
 }
 
 .bino-marketing--refresh .bino-cta__primary,
 .bino-marketing--refresh .bino-cta__primary--demo {
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: #fff;
-  color: var(--bino-ink);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   box-shadow: none;
 }
 
 .bino-marketing--refresh .bino-cta__primary:hover,
 .bino-marketing--refresh .bino-cta__primary--demo:hover {
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.16);
   transform: translateY(-1px);
 }
 
 .bino-marketing--refresh .bino-cta__secondary {
-  border: 1px solid var(--bino-line);
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
   color: var(--bino-ink-soft);
 }
 
@@ -1158,7 +1168,7 @@
 
 .bino-marketing--refresh .bino-principles {
   border-block: 1px solid var(--bino-line);
-  background: #fff;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .bino-marketing--refresh .bino-principles__title-wrap {
@@ -1167,7 +1177,7 @@
 
 .bino-marketing--refresh .bino-principles__title {
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: clamp(1.75rem, 3.2vw, 2.5rem);
   font-weight: 730;
   letter-spacing: -0.04em;
@@ -1205,9 +1215,10 @@
   letter-spacing: 0.08em;
 }
 
-.bino-marketing--refresh .bino-principle h2 {
+.bino-marketing--refresh .bino-principle h2,
+.bino-marketing--refresh .bino-principle h3 {
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: 1rem;
   font-weight: 750;
 }
@@ -1235,7 +1246,7 @@
 
 .bino-marketing--refresh .bino-section-kicker {
   margin-bottom: 14px;
-  color: var(--bino-blue-deep);
+  color: var(--bino-teal);
   font-size: 0.76rem;
   text-transform: uppercase;
 }
@@ -1246,7 +1257,7 @@
 .bino-marketing--refresh .bino-faq-section__heading h2 {
   max-width: 17ch;
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: clamp(2rem, 3.7vw, 3.35rem);
   font-weight: 730;
   letter-spacing: -0.045em;
@@ -1285,7 +1296,7 @@
 .bino-marketing--refresh .bino-product-section {
   padding: clamp(72px, 9vw, 112px) clamp(20px, 5.4vw, 82px);
   border-block: 1px solid var(--bino-line);
-  background: #fff;
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .bino-marketing--refresh .bino-section-heading--split {
@@ -1314,7 +1325,7 @@
   overflow: hidden;
   border: 1px solid var(--bino-line);
   border-radius: 21px;
-  background: #fbfcfa;
+  background: rgba(255, 255, 255, 0.05);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
@@ -1351,13 +1362,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--bino-ink);
+  color: #e8eef7;
   font-size: 0.96rem;
   font-weight: 700;
 }
 
 .bino-marketing--refresh .bino-product-card__index {
-  color: var(--bino-blue);
+  color: var(--bino-teal);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1535,7 +1546,7 @@
 .bino-marketing--refresh .bino-benefits-section {
   padding: clamp(56px, 8vw, 96px) clamp(20px, 5.4vw, 82px);
   border-top: 1px solid var(--bino-line);
-  background: #f6f9f7;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .bino-marketing--refresh .bino-benefits-section .bino-section-heading {
@@ -1556,7 +1567,7 @@
   padding: 22px 20px;
   border: 1px solid var(--bino-line);
   border-radius: 18px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .bino-marketing--refresh .bino-benefit-card__number {
@@ -1566,15 +1577,15 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: #e8f1ff;
-  color: var(--bino-blue-deep);
+  background: rgba(23, 105, 239, 0.22);
+  color: #9ec1ff;
   font-size: 0.76rem;
   font-weight: 800;
 }
 
 .bino-marketing--refresh .bino-benefit-card h3 {
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: 0.98rem;
   font-weight: 750;
   line-height: 1.35;
@@ -1632,7 +1643,7 @@
   padding: 25px 24px;
   border: 1px solid var(--bino-line);
   border-radius: 19px;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .bino-marketing--refresh .bino-how-card__number {
@@ -1642,15 +1653,15 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: #e8f4ef;
-  color: #287b5b;
+  background: rgba(94, 234, 212, 0.14);
+  color: var(--bino-teal);
   font-size: 0.78rem;
   font-weight: 800;
 }
 
 .bino-marketing--refresh .bino-how-card h3 {
   margin: 0;
-  color: var(--bino-ink);
+  color: #fff;
   font-size: 1.13rem;
   font-weight: 750;
 }
@@ -1666,7 +1677,7 @@
 .bino-marketing--refresh .bino-faq-section {
   padding: clamp(70px, 9vw, 108px) clamp(20px, 5.4vw, 82px);
   border-top: 1px solid var(--bino-line);
-  background: #edf2ef;
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .bino-marketing--refresh .bino-faq-section__inner {
@@ -1686,9 +1697,9 @@
 
 .bino-marketing--refresh .bino-faq-item {
   padding: 0 18px;
-  border: 1px solid rgba(16, 32, 51, 0.1);
+  border: 1px solid var(--bino-line);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .bino-marketing--refresh .bino-faq-item summary {
@@ -1697,7 +1708,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  color: var(--bino-ink);
+  color: #fff;
   cursor: pointer;
   font-size: 0.94rem;
   font-weight: 700;
@@ -1748,7 +1759,7 @@
 
 .bino-marketing--refresh .bino-closing-section {
   padding: clamp(24px, 5vw, 60px) clamp(16px, 4vw, 56px);
-  background: #edf2ef;
+  background: transparent;
 }
 
 .bino-marketing--refresh .bino-closing-panel {
@@ -1827,19 +1838,20 @@
 
 .bino-marketing--refresh .bino-footer-refresh {
   padding: 24px clamp(20px, 5.4vw, 82px) 30px;
-  background: #f1f5f9;
+  background: transparent;
+  border-top: 1px solid var(--bino-line);
   color: var(--bino-muted);
   font-size: 0.82rem;
 }
 
 .bino-marketing--refresh .bino-footer-signup {
-  color: var(--bino-ink);
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
 
 .bino-marketing--refresh .bino-footer-signup:hover {
-  color: var(--bino-blue);
+  color: var(--bino-teal);
 }
 
 .bino-marketing--refresh .bino-footer-refresh__inner {
@@ -1871,7 +1883,7 @@
 }
 
 .bino-marketing--refresh .bino-footer-refresh a:hover {
-  color: var(--bino-blue);
+  color: #fff;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2224,16 +2236,18 @@
   justify-content: space-between;
   gap: 16px 24px;
   padding: 22px clamp(18px, 3vw, 32px);
-  border: 1px solid var(--bino-line);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+  background:
+    radial-gradient(ellipse 50% 120% at 0% 50%, rgba(23, 105, 239, 0.25), transparent 70%),
+    rgba(22, 48, 76, 0.85);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }
 
 .bino-marketing--refresh .bino-mid-signup__lead {
   margin: 0;
   max-width: 42ch;
-  color: var(--bino-ink-soft);
+  color: #e8eef7;
   font-size: 1rem;
   font-weight: 650;
   line-height: 1.45;
@@ -2248,7 +2262,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 22px;
-  color: var(--bino-blue-deep);
+  color: var(--bino-teal);
   font-size: 1rem;
   font-weight: 750;
   text-decoration: none;
@@ -2270,7 +2284,7 @@
 .bino-marketing--refresh .bino-principle {
   border-radius: 16px;
   border: 1px solid var(--bino-line);
-  background: #fff;
+  background: rgba(255, 255, 255, 0.05);
   box-shadow: none;
 }
 
@@ -2282,10 +2296,10 @@
   display: none;
   gap: 8px;
   padding: 10px;
-  border: 1px solid var(--bino-line);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.16);
+  background: rgba(16, 32, 51, 0.94);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -2306,14 +2320,14 @@
 }
 
 .bino-marketing--refresh .bino-sticky-signup__btn {
-  background: var(--bino-ink);
-  color: #fff;
+  background: #fff;
+  color: var(--bino-navy);
 }
 
 .bino-marketing--refresh .bino-sticky-signup__demo {
-  border: 1px solid var(--bino-line);
-  background: #fff;
-  color: var(--bino-ink);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
 }
 
 @media (max-width: 900px) {
