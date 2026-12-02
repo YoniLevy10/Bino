@@ -470,7 +470,7 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
 
       <div className="bino-sticky-signup" role="region" aria-label={copy.ctaSignup}>
         <SignupLink locale={locale} placement="sticky" className="bino-sticky-signup__btn">
-          {copy.ctaSignup}
+          {copy.ctaSignupShort}
         </SignupLink>
         <MarketingLeadLink
           className="bino-sticky-signup__demo"
@@ -482,7 +482,7 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           placement="sticky"
         >
           <WhatsAppIcon className="bino-whatsapp-icon" />
-          {copy.ctaDemo}
+          {copy.ctaDemoShort}
         </MarketingLeadLink>
       </div>
     </div>

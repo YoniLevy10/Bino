@@ -45,6 +45,8 @@ export type MarketingCopy = {
   headline: string
   support: string
   ctaDemo: string
+  /** Short label for sticky / compact demo button. */
+  ctaDemoShort: string
   ctaProduct: string
   ctaLogin: string
   /** Self-serve signup — primary conversion on landing. */
@@ -139,6 +141,7 @@ const HE: MarketingCopy = {
   support:
     'BINO עוזרת לחברות ניהול ואחזקה לנהל את פניות הדיירים, העובדים והתקלות במקום אחד — כדי שתוכלו להגדיל את העסק בלי שכל העבודה תיפול עליכם.',
   ctaDemo: 'לתיאום הדגמה אישית',
+  ctaDemoShort: 'תיאום הדגמה',
   ctaProduct: 'בואו נראה איך זה עובד',
   ctaLogin: 'כניסה',
   ctaSignup: 'להרשמה למערכת',
@@ -297,6 +300,7 @@ const EN: MarketingCopy = {
   support:
     'BINO helps management and maintenance companies handle resident requests, field workers, and issues in one place — so you can grow without every task landing on your desk.',
   ctaDemo: 'Book a personal demo',
+  ctaDemoShort: 'Book a demo',
   ctaProduct: 'See how it works',
   ctaLogin: 'Sign in',
   ctaSignup: 'Create an account',
