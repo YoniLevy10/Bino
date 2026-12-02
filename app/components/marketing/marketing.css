@@ -753,11 +753,27 @@
   outline-offset: 4px;
 }
 
+.bino-marketing--refresh {
+  --bino-blue: #1769ef;
+  --bino-blue-deep: #0b4bb8;
+  --bino-ink: #0f172a;
+  --bino-ink-soft: #334155;
+  --bino-muted: #64748b;
+  --bino-surface: #f8fafc;
+  --bino-line: rgba(15, 23, 42, 0.08);
+  --bino-teal: #5eead4;
+  background: var(--bino-surface);
+  padding-bottom: 88px;
+}
+
 .bino-marketing--refresh .bino-page-header {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 40;
   border-bottom: 1px solid var(--bino-line);
-  background: rgba(246, 246, 240, 0.92);
+  background: rgba(248, 250, 252, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .bino-marketing--refresh .bino-page-header__inner {
@@ -827,24 +843,45 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 .bino-marketing--refresh .bino-header-login {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  color: var(--bino-ink-soft);
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-radius: 999px;
+}
+
+.bino-marketing--refresh .bino-header-login:hover {
   color: var(--bino-ink);
-  font-size: 0.9rem;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.bino-marketing--refresh .bino-header-signup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--bino-ink);
+  color: #fff;
+  font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  transition: background 160ms ease, transform 160ms ease;
 }
 
-.bino-marketing--refresh .bino-header-login span {
-  color: var(--bino-blue);
-  font-size: 1.05rem;
-  transition: transform 160ms ease;
+.bino-marketing--refresh .bino-header-signup:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
 }
 
 .bino-marketing--refresh .bino-header-login:hover span {
@@ -917,38 +954,57 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   margin-top: 28px;
   animation: none;
 }
 
+.bino-marketing--refresh .bino-cta__signup-primary,
 .bino-marketing--refresh .bino-cta__primary,
 .bino-marketing--refresh .bino-cta__secondary {
-  min-height: 54px;
-  padding: 14px 22px;
-  border-radius: 999px;
-  font-size: 0.98rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;
-  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease,
+    border-color 160ms ease;
 }
 
-.bino-marketing--refresh .bino-cta__primary {
-  border: 1px solid var(--bino-blue);
-  background: var(--bino-blue);
+.bino-marketing--refresh .bino-cta__signup-primary {
+  border: 1px solid var(--bino-ink);
+  background: var(--bino-ink);
   color: #fff;
-  box-shadow: 0 12px 28px -16px rgba(23, 105, 239, 0.72);
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.55);
 }
 
-.bino-marketing--refresh .bino-cta__primary:hover {
-  transform: translateY(-2px);
-  background: var(--bino-blue-deep);
-  box-shadow: 0 16px 32px -17px rgba(23, 105, 239, 0.75);
+.bino-marketing--refresh .bino-cta__signup-primary:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+}
+
+.bino-marketing--refresh .bino-cta__primary,
+.bino-marketing--refresh .bino-cta__primary--demo {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #fff;
+  color: var(--bino-ink);
+  box-shadow: none;
+}
+
+.bino-marketing--refresh .bino-cta__primary:hover,
+.bino-marketing--refresh .bino-cta__primary--demo:hover {
+  background: #f1f5f9;
+  transform: translateY(-1px);
 }
 
 .bino-marketing--refresh .bino-cta__secondary {
   border: 1px solid var(--bino-line);
-  background: rgba(255, 255, 255, 0.48);
+  background: #fff;
   color: var(--bino-ink-soft);
 }
 
@@ -1735,52 +1791,55 @@
   text-wrap: balance;
 }
 
-.bino-marketing--refresh .bino-closing-panel .bino-cta {
-  justify-content: center;
-  margin-top: 25px;
+.bino-marketing--refresh .bino-closing-panel__lead {
+  max-width: 42ch;
+  margin: 14px auto 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
-.bino-marketing--refresh .bino-closing-panel .bino-cta__primary {
+.bino-marketing--refresh .bino-closing-panel .bino-cta {
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.bino-marketing--refresh .bino-closing-panel .bino-cta__signup-primary {
   border-color: #fff;
   background: #fff;
-  color: var(--bino-blue-deep);
+  color: var(--bino-ink);
   box-shadow: none;
 }
 
-.bino-marketing--refresh .bino-closing-panel .bino-cta__primary:hover {
-  background: #eaf3ff;
+.bino-marketing--refresh .bino-closing-panel .bino-cta__signup-primary:hover {
+  background: #e2e8f0;
 }
 
-.bino-marketing--refresh .bino-closing-panel .bino-cta__secondary--dark {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.07);
+.bino-marketing--refresh .bino-closing-panel .bino-cta__primary--demo {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 
-.bino-marketing--refresh .bino-closing-panel .bino-cta__secondary--dark:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.bino-marketing--refresh .bino-closing-panel .bino-cta__signup {
-  flex: 0 1 100%;
-  margin-top: 4px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.92rem;
-  font-weight: 620;
-  text-align: center;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.bino-marketing--refresh .bino-closing-panel .bino-cta__signup:hover {
-  color: #fff;
+.bino-marketing--refresh .bino-closing-panel .bino-cta__primary--demo:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .bino-marketing--refresh .bino-footer-refresh {
   padding: 24px clamp(20px, 5.4vw, 82px) 30px;
-  background: #edf2ef;
+  background: #f1f5f9;
   color: var(--bino-muted);
   font-size: 0.82rem;
+}
+
+.bino-marketing--refresh .bino-footer-signup {
+  color: var(--bino-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bino-marketing--refresh .bino-footer-signup:hover {
+  color: var(--bino-blue);
 }
 
 .bino-marketing--refresh .bino-footer-refresh__inner {
@@ -2147,6 +2206,137 @@
   .bino-marketing--refresh .bino-footer-refresh nav {
     justify-content: center;
     gap: 9px 14px;
+  }
+}
+
+/* —— Mid-page signup bands + sticky bar —— */
+.bino-marketing--refresh .bino-mid-signup {
+  padding: 0 clamp(16px, 4vw, 56px);
+  margin: clamp(8px, 2vw, 18px) 0;
+}
+
+.bino-marketing--refresh .bino-mid-signup__inner {
+  width: min(100%, 1320px);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 22px clamp(18px, 3vw, 32px);
+  border: 1px solid var(--bino-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+}
+
+.bino-marketing--refresh .bino-mid-signup__lead {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--bino-ink-soft);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.bino-marketing--refresh .bino-mid-signup .bino-cta {
+  margin-top: 0;
+}
+
+.bino-marketing--refresh .bino-inline-signup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: var(--bino-blue-deep);
+  font-size: 1rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.bino-marketing--refresh .bino-inline-signup:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bino-marketing--refresh .bino-section-cta-row {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(28px, 4vw, 40px);
+}
+
+.bino-marketing--refresh .bino-benefit-card,
+.bino-marketing--refresh .bino-how-card,
+.bino-marketing--refresh .bino-principle {
+  border-radius: 16px;
+  border: 1px solid var(--bino-line);
+  background: #fff;
+  box-shadow: none;
+}
+
+.bino-marketing--refresh .bino-sticky-signup {
+  position: fixed;
+  z-index: 50;
+  inset-inline: 12px;
+  bottom: 12px;
+  display: none;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--bino-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.bino-marketing--refresh .bino-sticky-signup__btn,
+.bino-marketing--refresh .bino-sticky-signup__demo {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.bino-marketing--refresh .bino-sticky-signup__btn {
+  background: var(--bino-ink);
+  color: #fff;
+}
+
+.bino-marketing--refresh .bino-sticky-signup__demo {
+  border: 1px solid var(--bino-line);
+  background: #fff;
+  color: var(--bino-ink);
+}
+
+@media (max-width: 900px) {
+  .bino-marketing--refresh .bino-sticky-signup {
+    display: flex;
+  }
+
+  .bino-marketing--refresh .bino-page-nav {
+    display: none;
+  }
+
+  .bino-marketing--refresh .bino-mid-signup__inner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .bino-marketing--refresh .bino-mid-signup .bino-cta {
+    justify-content: center;
+  }
+
+  .bino-marketing--refresh .bino-cta--hero .bino-cta__secondary {
+    flex: 1 1 100%;
   }
 }
 
