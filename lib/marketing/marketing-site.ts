@@ -33,11 +33,11 @@ export const BINO_MARKETING_OG_DESCRIPTION =
  * Bump when OG card art/copy changes so WhatsApp / social scrapers refetch.
  * Keep in sync with query used by `binoOgImagePath()` in `lib/marketing/og-card.tsx`.
  */
-export const BINO_OG_IMAGE_VERSION = '2026-11-21-rtl3'
+export const BINO_OG_IMAGE_VERSION = '2026-12-02-outcome1'
 
 export const BINO_OG_SIZE = { width: 1200, height: 630 } as const
 
-export const BINO_OG_ALT = 'BINO — זיכרון תפעולי חכם לכל בניין'
+export const BINO_OG_ALT = 'BINO — יותר בניינים, פחות כאבי ראש לחברות ניהול'
 
 /** Absolute og:image URL with cache-bust query (WhatsApp caches aggressively by URL). */
 export function getMarketingOgImageUrl(): string {

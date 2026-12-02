@@ -95,9 +95,23 @@ function CtaPair({
           {copy.ctaProduct}
         </a>
       ) : (
-        <Link
+        <a
           className="bino-cta__secondary bino-cta__secondary--dark"
+          href="#how"
+          onClick={() =>
+            trackMarketingEvent('product_scroll', {
+              locale,
+              placement: variant,
+            })
+          }
+        >
+          {copy.ctaProduct}
+        </a>
+      )}
+      {variant === 'closing' ? (
+        <Link
           href="/signup"
+          className="bino-cta__signup"
           onClick={() =>
             trackMarketingEvent('signup_click', {
               locale,
@@ -107,7 +121,7 @@ function CtaPair({
         >
           {copy.ctaSignup}
         </Link>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -278,6 +292,52 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
         </section>
 
         <section
+          id="benefits"
+          className="bino-benefits-section"
+          aria-labelledby="bino-benefits-heading"
+        >
+          <div className="bino-content-width">
+            <div className="bino-section-heading">
+              <p className="bino-section-kicker">{copy.brand} / תוצאות</p>
+              <h2 id="bino-benefits-heading">{copy.benefitsTitle}</h2>
+              <p className="bino-section-lead">{copy.benefitsLead}</p>
+            </div>
+            <ul className="bino-benefits-grid">
+              {copy.benefits.map((benefit, index) => (
+                <li className="bino-benefit-card" key={benefit.title}>
+                  <span className="bino-benefit-card__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3>{benefit.title}</h3>
+                  <p>{benefit.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="how" className="bino-how-section" aria-labelledby="bino-how-heading">
+          <div className="bino-content-width">
+            <div className="bino-section-heading">
+              <p className="bino-section-kicker">{copy.brand} / תהליך העבודה</p>
+              <h2 id="bino-how-heading">{copy.howTitle}</h2>
+              <p className="bino-section-lead">{copy.howLead}</p>
+            </div>
+            <ol className="bino-how-grid bino-how-grid--five">
+              {copy.steps.map((step, index) => (
+                <li className="bino-how-card" key={step.title}>
+                  <span className="bino-how-card__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section
           id="product"
           className="bino-product-section"
           aria-labelledby="bino-product-heading"
@@ -285,7 +345,7 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           <div className="bino-content-width">
             <div className="bino-section-heading bino-section-heading--split">
               <div>
-                <p className="bino-section-kicker">{copy.brand} / תפעול</p>
+                <p className="bino-section-kicker">{copy.brand} / מערכת</p>
                 <h2 id="bino-product-heading">{copy.showcaseTitle}</h2>
               </div>
               <p className="bino-section-lead">{copy.showcaseLead}</p>
@@ -324,7 +384,7 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
           <div className="bino-content-width bino-results__inner">
             <div className="bino-results__heading">
               <div>
-                <p className="bino-section-kicker">{copy.brand} / השפעה</p>
+                <p className="bino-section-kicker">{copy.brand} / מדדים</p>
                 <h2 id="bino-results-heading">{copy.metricsTitle}</h2>
                 <p className="bino-results__lead">{copy.metricsLead}</p>
               </div>
@@ -336,7 +396,10 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
               ) : null}
             </div>
 
-            <ol className="bino-results-grid">
+            <ol
+              className={`bino-results-grid${hasLiveMetricValues ? '' : ' bino-results-grid--skeleton'}`}
+              aria-busy={!hasLiveMetricValues}
+            >
               {displayMetrics.map((metric, index) => (
                 <li className="bino-result-card" key={metric.label}>
                   <span className="bino-result-card__label">{metric.label}</span>
@@ -344,7 +407,9 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                     <div className="bino-result-card__comparison">
                       <strong>{metric.value}</strong>
                     </div>
-                  ) : null}
+                  ) : (
+                    <span className="bino-result-card__placeholder" aria-hidden="true" />
+                  )}
                   {metric.note ? (
                     <span className="bino-result-card__note">{metric.note}</span>
                   ) : null}
@@ -362,27 +427,6 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
                 </Link>
               </p>
             ) : null}
-          </div>
-        </section>
-
-        <section id="how" className="bino-how-section" aria-labelledby="bino-how-heading">
-          <div className="bino-content-width">
-            <div className="bino-section-heading">
-              <p className="bino-section-kicker">{copy.brand} / תהליך העבודה</p>
-              <h2 id="bino-how-heading">{copy.howTitle}</h2>
-              <p className="bino-section-lead">{copy.howLead}</p>
-            </div>
-            <ol className="bino-how-grid">
-              {copy.steps.map((step, index) => (
-                <li className="bino-how-card" key={step.title}>
-                  <span className="bino-how-card__number" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 

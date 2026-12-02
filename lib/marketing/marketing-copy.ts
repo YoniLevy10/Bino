@@ -17,6 +17,11 @@ type StepCopy = {
   body: string
 }
 
+type BenefitCopy = {
+  title: string
+  body: string
+}
+
 type FaqCopy = {
   q: string
   a: string
@@ -50,6 +55,9 @@ export type MarketingCopy = {
   solutionTitle: string
   audienceLead: string
   audienceBody: readonly string[]
+  benefitsTitle: string
+  benefitsLead: string
+  benefits: readonly BenefitCopy[]
   showcaseTitle: string
   showcaseLead: string
   shots: readonly ShotCopy[]
@@ -136,8 +144,31 @@ const HE: MarketingCopy = {
   audienceLead:
     'BINO מאחדת פניות דיירים, שיוך לעובדים ומעקב תקלות — עם דיווח בוואטסאפ שדיירים כבר יודעים להשתמש בו.',
   audienceBody: [
-    'דייר מדווח בוואטסאפ או בטופס אחרי סריקת QR — נפתחת קריאה עם כל ההקשר. המנהל רואה תור עדכני, משייך עובד או ספק, ועוקב עד סגירה בלי לרדוף אחרי הודעות.',
-    'עובדים בשטח מקבלים קריאה, מעדכנים סטטוס וסוגרים עם תמונה או הערה. כך אפשר לצמוח בפורטפוליו בלי להכפיל צוות משרד ולנהל את מה שקורה בכל בניין.',
+    'במקום לרדוף אחרי הודעות ולשאול מי טיפל — יש לוח אחד לפניות, עובדים ותקלות. דיירים מדווחים בוואטסאפ; אתם משייכים, עוקבים וסוגרים בלי לאבד שליטה.',
+  ],
+  benefitsTitle: 'מה משתנה ביום־יום',
+  benefitsLead: 'תוצאות שאפשר לראות במערכת — לא הבטחות שיווקיות.',
+  benefits: [
+    {
+      title: 'הדייר מדווח. הפנייה מסודרת.',
+      body: 'הודעת וואטסאפ או טופס אחרי QR הופכים לקריאה עם פרטי בניין ודייר — בלי אפליקציה לדייר.',
+    },
+    {
+      title: 'כל עובד יודע מה עליו לעשות.',
+      body: 'שיוך לעובד או ספק עם כל ההקשר בקריאה — בלי בזק בתיאומים או הודעות אבודות.',
+    },
+    {
+      title: 'אפשר לראות מה טופל ומה עדיין פתוח.',
+      body: 'תור קריאות וסטטוסים לכל בניין — אתם יודעים מה דחוף בלי לפתוח עוד קבוצת וואטסאפ.',
+    },
+    {
+      title: 'תיעוד שניתן להציג ולהחליט עליו.',
+      body: 'מי טיפל, מתי עודכן ומתי נסגר — שקיפות תפעולית שמוכיחה שליטה, גם כשמוסיפים בניינים.',
+    },
+    {
+      title: 'מנהלים יותר בניינים ממקום אחד.',
+      body: 'אותו לוח לכל הפורטפוליו — צמיחה בלי שכל פנייה חדשה תחזור אליכם לבד.',
+    },
   ],
   showcaseTitle: 'מקום אחד לפניות, עובדים ותקלות',
   showcaseLead:
@@ -165,20 +196,28 @@ const HE: MarketingCopy = {
   sampleNote: '',
   metrics: placeholderMetrics(NORTH_STAR_LABELS_HE),
   metricsMore: '',
-  howTitle: 'איך זה עובד בפועל',
-  howLead: 'שלושה שלבים מדיווח דייר ועד סגירה בלי בלגן.',
+  howTitle: 'מהדיווח ועד סגירה בבניין',
+  howLead: 'חמש נקודות — מדייר אחד במסך אחד.',
   steps: [
     {
-      title: 'דייר מדווח בוואטסאפ',
-      body: 'הודעה או טופס אחרי QR — נפתחת קריאה עם פרטי הבניין והדייר, בלי אפליקציה להורדה.',
+      title: 'דייר מדווח',
+      body: 'וואטסאפ או טופס אחרי QR — בלי אפליקציה לדייר.',
     },
     {
-      title: 'שיוך, מעקב וסגירה',
-      body: 'המנהל משייך עובד או ספק; העובד מעדכן וסוגר מהנייד. היסטוריית התקלות נשמרת לאותו בניין — כדי לזרז החלטות בהמשך.',
+      title: 'הפנייה נקלטת',
+      body: 'נפתחת קריאה עם פרטי בניין, דייר ותיאור התקלה.',
     },
     {
-      title: 'צמיחה באותה צוות',
-      body: 'יותר בניינים באחריותכם, בלי שכל פנייה חדשה תיפול על המנהל — שליטה במקום עוד עבודה.',
+      title: 'משויכים לעובד או ספק',
+      body: 'המנהל בוחר מי מטפל — בלחיצה, עם כל ההקשר.',
+    },
+    {
+      title: 'העובד מטפל ומעדכן',
+      body: 'מעדכון סטטוס, תמונה או הערה מהשטח — בלי טפסים ארוכים.',
+    },
+    {
+      title: 'המנהל רואה הכל',
+      body: 'תור עדכני לכל הבניינים — סגירות, פתוחות ומה בדרך.',
     },
   ],
   faqTitle: 'שאלות נפוצות',
@@ -261,8 +300,31 @@ const EN: MarketingCopy = {
   audienceLead:
     'BINO unifies resident requests, worker assignment, and issue tracking — with WhatsApp intake residents already use.',
   audienceBody: [
-    'A resident reports via WhatsApp or a web form after scanning a QR code — a ticket opens with full context. Managers see a live queue, assign a worker or vendor, and follow through to closure without chasing messages.',
-    'Field workers get the ticket, update status, and close with a photo or note. You can grow the portfolio without doubling office staff or losing sight of each building.',
+    'Instead of chasing messages and asking who handled what — one board for requests, workers, and issues. Residents report on WhatsApp; you assign, track, and close without losing control.',
+  ],
+  benefitsTitle: 'What changes day to day',
+  benefitsLead: 'Outcomes you can see in the product — not marketing promises.',
+  benefits: [
+    {
+      title: 'Residents report. Requests stay organized.',
+      body: 'WhatsApp or a form after QR becomes a ticket with building and resident context — no resident app.',
+    },
+    {
+      title: 'Every worker knows what to do.',
+      body: 'Assign a worker or vendor with full context on the ticket — no lost coordination threads.',
+    },
+    {
+      title: 'See what is done and what is still open.',
+      body: 'Queues and statuses per building — you know what is urgent without another WhatsApp group.',
+    },
+    {
+      title: 'Documentation you can show and act on.',
+      body: 'Who handled it, when it was updated and closed — operational proof as you add buildings.',
+    },
+    {
+      title: 'Run more buildings from one place.',
+      body: 'The same board for the whole portfolio — growth without every request landing on you alone.',
+    },
   ],
   showcaseTitle: 'One hub for requests, workers, and issues',
   showcaseLead:
@@ -290,20 +352,28 @@ const EN: MarketingCopy = {
   sampleNote: '',
   metrics: placeholderMetrics(NORTH_STAR_LABELS_EN),
   metricsMore: '',
-  howTitle: 'How it works in practice',
-  howLead: 'Three steps from resident report to closure — without the mess.',
+  howTitle: 'From report to closure per building',
+  howLead: 'Five beats — one resident, one screen.',
   steps: [
     {
-      title: 'Resident reports on WhatsApp',
-      body: 'A message or form after QR scan — a ticket opens with building and resident details, no app install.',
+      title: 'Resident reports',
+      body: 'WhatsApp or a form after QR — no resident app install.',
     },
     {
-      title: 'Assign, track, and close',
-      body: 'Managers assign a worker or vendor; workers update and close from mobile. Ticket history stays with the building to speed decisions over time.',
+      title: 'Request is captured',
+      body: 'A ticket opens with building, resident, and issue details.',
     },
     {
-      title: 'Grow with the same team',
-      body: 'More buildings under your care without every new request falling on the manager — control instead of more grunt work.',
+      title: 'Assigned to worker or vendor',
+      body: 'Manager picks who handles it — one click, full context.',
+    },
+    {
+      title: 'Worker handles and updates',
+      body: 'Status, photo, or note from the field — no long forms.',
+    },
+    {
+      title: 'Manager sees it all',
+      body: 'Live queue across buildings — closed, open, and in progress.',
     },
   ],
   faqTitle: 'FAQ',

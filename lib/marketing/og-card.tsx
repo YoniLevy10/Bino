@@ -12,8 +12,8 @@ import {
 export { BINO_OG_ALT, BINO_OG_IMAGE_VERSION, BINO_OG_SIZE }
 
 /** Logical Hebrew (do not visually reverse — Satori 0.50+ + direction:rtl handles bidi). */
-export const BINO_OG_HEADLINE = 'זיכרון תפעולי חכם לכל בניין'
-export const BINO_OG_SUBLINE = 'לומדת · מחליטה · מונעת תקלות חוזרות · מוכיחה חיסכון'
+export const BINO_OG_HEADLINE = 'יותר בניינים. פחות כאבי ראש.'
+export const BINO_OG_SUBLINE = 'פניות דיירים בוואטסאפ · שיוך עובדים · מעקב תקלות במקום אחד'
 export const BINO_OG_EYEBROW = 'לחברות ניהול בישראל'
 export const BINO_OG_EN_TAGLINE = 'Building Intelligence & Operations'
 

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const checkIpPostRouteLimit = vi.fn()
 const createSignupAuthUser = vi.fn()
 const provisionPendingClient = vi.fn()
+const notifyPlatformOps = vi.fn()
 const fromMock = vi.fn()
 const updateMock = vi.fn()
 
@@ -16,6 +17,10 @@ vi.mock('@/lib/signup/create-signup-auth-user', () => ({
 
 vi.mock('@/lib/signup/provision-pending-client', () => ({
   provisionPendingClient: (...args: unknown[]) => provisionPendingClient(...args),
+}))
+
+vi.mock('@/lib/ops/platform-ops-alert', () => ({
+  notifyPlatformOps: (...args: unknown[]) => notifyPlatformOps(...args),
 }))
 
 vi.mock('@/lib/supabase-admin', () => ({
@@ -34,6 +39,7 @@ describe('POST /api/signup', () => {
     provisionPendingClient.mockResolvedValue({ clientId: 'client-1', orgId: 'org-1' })
     updateMock.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
     fromMock.mockReturnValue({ update: updateMock })
+    notifyPlatformOps.mockResolvedValue(undefined)
   })
 
   it('rejects invalid body', async () => {
@@ -88,5 +94,38 @@ describe('POST /api/signup', () => {
     const json = (await res.json()) as { ok?: boolean; clientId?: string }
     expect(json.ok).toBe(true)
     expect(json.clientId).toBe('client-1')
+    await vi.waitFor(() => {
+      expect(notifyPlatformOps).toHaveBeenCalled()
+    })
+    expect(notifyPlatformOps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId: 'client-1',
+        clientName: 'Acme ניהול',
+        details: expect.objectContaining({
+          reason: 'new_pending_signup',
+          adminEmail: 'admin@example.com',
+        }),
+      })
+    )
+  })
+
+  it('succeeds when ops alert fails', async () => {
+    notifyPlatformOps.mockRejectedValueOnce(new Error('resend down'))
+    const res = await POST(
+      new Request('http://test/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: 'Acme',
+          adminEmail: 'admin@example.com',
+          signupIntent: 'management_company',
+          consent: true,
+          companyUrl: '',
+        }),
+      })
+    )
+    expect(res.status).toBe(200)
+    const json = (await res.json()) as { ok?: boolean }
+    expect(json.ok).toBe(true)
   })
 })

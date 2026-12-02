@@ -8,11 +8,26 @@ export type MarketingPublicStatsPayload = {
   residents_connected: number | null
 }
 
-const PROD_CLIENT_FILTER = `
+export const PROD_CLIENT_FILTER = `
   is_active = true
   AND COALESCE(name, '') NOT ILIKE '%sandbox%'
   AND COALESCE(slug, '') NOT LIKE 'bino-sandbox-%'
+  AND COALESCE(name, '') NOT ILIKE '%demo%'
+  AND COALESCE(name, '') NOT ILIKE '%test%'
+  AND name <> 'ניסיון'
 `
+
+/** PostgREST filters for prod marketing tenants — mirrors PROD_CLIENT_FILTER. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- chained filter builders differ from `from()`
+export function applyProdClientFilters(q: any): any {
+  return q
+    .eq('is_active', true)
+    .not('name', 'ilike', '%sandbox%')
+    .not('slug', 'like', 'bino-sandbox-%')
+    .not('name', 'ilike', '%demo%')
+    .not('name', 'ilike', '%test%')
+    .neq('name', 'ניסיון')
+}
 
 async function countExact(
   admin: SupabaseClient,
@@ -31,12 +46,9 @@ async function countExact(
 export async function computeMarketingPublicStats(
   admin: SupabaseClient
 ): Promise<MarketingPublicStatsPayload> {
-  const { data: clients, error: clientsErr } = await admin
-    .from('clients')
-    .select('id')
-    .eq('is_active', true)
-    .not('name', 'ilike', '%sandbox%')
-    .not('slug', 'like', 'bino-sandbox-%')
+  const { data: clients, error: clientsErr } = await applyProdClientFilters(
+    admin.from('clients').select('id')
+  )
 
   if (clientsErr || !clients?.length) {
     return {
@@ -48,7 +60,7 @@ export async function computeMarketingPublicStats(
     }
   }
 
-  const clientIds = clients.map((c) => (c as { id: string }).id)
+  const clientIds = (clients as { id: string }[]).map((c) => c.id)
   const since = new Date()
   since.setFullYear(since.getFullYear() - 1)
   const sinceIso = since.toISOString()
@@ -73,7 +85,7 @@ export async function computeMarketingPublicStats(
       ),
       countExact(admin, 'residents', (q) =>
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (q as any).in('client_id', clientIds)
+        (q as any).in('client_id', clientIds).is('deleted_at', null)
       ),
     ])
 
@@ -115,7 +127,8 @@ export async function readMarketingPublicStats(
     )
     .eq('id', 'latest')
     .maybeSingle()
-  if (error || !data) return null
+  if (error) throw new Error(error.message)
+  if (!data) return null
   const row = data as MarketingPublicStatsPayload
   return {
     computed_at: row.computed_at,
@@ -133,14 +146,26 @@ export function publicStatsForApi(stats: MarketingPublicStatsPayload | null): {
 } {
   if (!stats) return { computed_at: null, metrics: [] }
   const candidates: { label: string; raw: number | null; note: string }[] = [
-    { label: 'תקלות שטופלו', raw: stats.tickets_closed, note: 'ספירה מצטברת בפלטפורמה' },
-    { label: 'בניינים ופרויקטים פעילים', raw: stats.projects_active, note: 'פרויקטים פעילים' },
     {
-      label: 'הודעות וואטסאפ תפעוליות',
-      raw: stats.whatsapp_messages_12m,
-      note: '12 חודשים אחרונים — הודעות, לא תקלות',
+      label: 'תקלות שטופלו בפלטפורמה',
+      raw: stats.tickets_closed,
+      note: 'ספירה מצטברת של תקלות שנסגרו',
     },
-    { label: 'דיירים מחוברים', raw: stats.residents_connected, note: 'רשומות דיירים פעילות' },
+    {
+      label: 'בניינים ופרויקטים פעילים',
+      raw: stats.projects_active,
+      note: 'פרויקטים פעילים בפלטפורמה',
+    },
+    {
+      label: 'הודעות וואטסאפ תפעוליות (12 חודשים)',
+      raw: stats.whatsapp_messages_12m,
+      note: 'הודעות נכנסות ויוצאות — לא כל הודעה היא תקלה',
+    },
+    {
+      label: 'דיירים רשומים במערכת',
+      raw: stats.residents_connected,
+      note: 'דיירים פעילים ללא מחיקה רכה',
+    },
   ]
   return {
     computed_at: stats.computed_at,

@@ -10,6 +10,12 @@ describe('marketing-copy', () => {
     expect(MARKETING_COPY.en.shots).toHaveLength(3)
     expect(MARKETING_COPY.he.faq.length).toBe(MARKETING_COPY.en.faq.length)
     expect(MARKETING_COPY.he.faq.length).toBeGreaterThanOrEqual(3)
+    expect(MARKETING_COPY.he.benefits).toHaveLength(5)
+    expect(MARKETING_COPY.en.benefits).toHaveLength(5)
+    expect(MARKETING_COPY.he.steps).toHaveLength(5)
+    expect(MARKETING_COPY.en.steps).toHaveLength(5)
+    expect(MARKETING_COPY.he.headline).toBe('יותר בניינים. פחות כאבי ראש.')
+    expect(MARKETING_COPY.he.metrics.every((m) => m.value === '')).toBe(true)
   })
 
   it('builds WhatsApp demo links with locale-specific text', () => {

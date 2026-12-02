@@ -12,8 +12,8 @@ describe('BINO OG card', () => {
   it('passes logical Hebrew into Satori (no visual-reverse hack)', async () => {
     const svg = await renderBinoOgSvg()
     expect(svg.startsWith('<svg')).toBe(true)
-    expect(BINO_OG_HEADLINE).toMatch(/^ז/)
-    expect(BINO_OG_HEADLINE.endsWith('בניין')).toBe(true)
+    expect(BINO_OG_HEADLINE).toContain('בניינים')
+    expect(BINO_OG_HEADLINE).toContain('כאבי ראש')
     expect(BINO_OG_SUBLINE).toContain('·')
     expect(svg.length).toBeGreaterThan(5_000)
   }, 30_000)

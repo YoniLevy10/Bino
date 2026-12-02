@@ -64,6 +64,23 @@ export async function POST(req: Request) {
       }
     }
 
+    void import('@/lib/ops/platform-ops-alert')
+      .then(({ notifyPlatformOps }) =>
+        notifyPlatformOps({
+          kind: 'operational_error',
+          title: 'Self-serve signup (pending)',
+          message: `חברה: ${parsed.data.companyName} | ${parsed.data.adminEmail} | ${parsed.data.signupIntent}`,
+          clientId,
+          clientName: parsed.data.companyName,
+          details: {
+            reason: 'new_pending_signup',
+            adminEmail: parsed.data.adminEmail,
+            signupIntent: parsed.data.signupIntent,
+          },
+        })
+      )
+      .catch(() => {})
+
     return NextResponse.json({
       ok: true,
       clientId,

@@ -97,6 +97,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: validationError }, { status: 400 })
   }
 
+  const { count: priorDocCount } = await admin
+    .from('client_signup_documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', clientId)
+
   await ensureSignupDocumentsBucket(admin)
   const path = signupDocStoragePath(clientId, docType, extensionForSignupMime(mime))
   const { error: upErr } = await admin.storage.from(SIGNUP_DOCUMENTS_BUCKET).upload(path, buf, {
@@ -119,6 +124,27 @@ export async function POST(req: Request) {
 
   if (insErr) {
     return NextResponse.json({ error: insErr.message }, { status: 500 })
+  }
+
+  if ((priorDocCount ?? 0) === 0) {
+    void import('@/lib/ops/platform-ops-alert')
+      .then(async ({ notifyPlatformOps }) => {
+        const { data: clientRow } = await admin
+          .from('clients')
+          .select('name')
+          .eq('id', clientId)
+          .maybeSingle()
+        const clientName = (clientRow as { name?: string | null } | null)?.name ?? null
+        await notifyPlatformOps({
+          kind: 'operational_error',
+          title: 'First signup document uploaded',
+          message: `${clientName ?? clientId} — ${docType}`,
+          clientId,
+          clientName,
+          details: { reason: 'first_signup_document', docType },
+        })
+      })
+      .catch(() => {})
   }
 
   return NextResponse.json({ document: row })
