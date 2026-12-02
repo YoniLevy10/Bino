@@ -229,6 +229,8 @@ export async function middleware(req: NextRequest) {
     pathname === '/privacy' ||
     pathname === '/terms' ||
     pathname === '/contact' ||
+    pathname === '/landing' ||
+    pathname.startsWith('/landing/') ||
     pathname === '/signup' ||
     pathname.startsWith('/signup/') ||
     pathname === '/api/signup' ||
