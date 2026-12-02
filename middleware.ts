@@ -235,6 +235,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/signup/') ||
     pathname === '/api/signup' ||
     pathname.startsWith('/api/signup/') ||
+    // Public landing social-proof aggregates (no PII) — guests must not get 401.
+    pathname === '/api/marketing/public-stats' ||
     pathname === '/en' ||
     pathname === '/guides' ||
     pathname.startsWith('/guides/') ||

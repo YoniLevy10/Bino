@@ -108,7 +108,9 @@ Empty values are ignored. Do not create dead profiles only for the audit tool.
 
 | Event | When |
 |-------|------|
-| `generate_lead` | WhatsApp demo CTA, savings-report WA, contact phone/email/nav, guide CTAs |
+| `generate_lead` | WhatsApp demo CTA, savings-report WA, contact phone/email/nav, guide CTAs, successful `/signup` |
+| `signup_click` | Landing CTAs to `/signup` |
+| `signup_complete` | Successful `/signup` form submit |
 | `login_click` | Secondary “כניסה למערכת” on landing |
 | `page_view` | Marketing page views (manual, path-scoped) |
 

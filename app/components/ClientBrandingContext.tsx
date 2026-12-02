@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { isWorkerPortalPath } from '@/lib/is-worker-portal-path'
 import { isResidentPortalPath } from '@/lib/is-resident-portal-path'
+import { isMarketingDocumentTitlePath } from '@/lib/marketing/marketing-analytics'
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createClient } from '@/utils/supabase/client'
@@ -199,8 +200,11 @@ export function ClientBrandingProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isBootstrapped) return
+    // Keep marketing/SEO titles from page metadata (e.g. BINO landing) — do not
+    // overwrite with tenant display name while previewing /landing logged-in.
+    if (isMarketingDocumentTitlePath(pathname)) return
     document.title = `${branding.displayName} — ניהול תקלות ואחזקה`
-  }, [branding.displayName, isBootstrapped])
+  }, [branding.displayName, isBootstrapped, pathname])
 
   return (
     <ClientBrandingContext.Provider value={{ ...branding, isBootstrapped }}>

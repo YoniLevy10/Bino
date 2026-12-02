@@ -19,6 +19,10 @@ describe('marketing-copy', () => {
     expect(MARKETING_COPY.he.ctaSignupShort).toBeTruthy()
     expect(MARKETING_COPY.en.ctaSignupShort).toBeTruthy()
     expect(MARKETING_COPY.he.metrics.every((m) => m.value === '')).toBe(true)
+    expect(MARKETING_COPY.he.metrics).toHaveLength(4)
+    expect(MARKETING_COPY.he.ctaTrust.length).toBeGreaterThan(10)
+    expect(MARKETING_COPY.en.ctaTrust.length).toBeGreaterThan(10)
+    expect(MARKETING_COPY.he.faq.some((f) => f.a.includes('/signup'))).toBe(true)
   })
 
   it('builds WhatsApp demo links with locale-specific text', () => {
