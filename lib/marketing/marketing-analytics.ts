@@ -10,6 +10,37 @@ export type MarketingPagePath =
   | '/guides'
   | `/guides/${string}`
 
+/**
+ * Paths where tenant branding must NOT overwrite `document.title`
+ * (marketing SEO / brand tab titles stay BINO).
+ */
+export function isMarketingDocumentTitlePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  if (
+    pathname === '/' ||
+    pathname === '/landing' ||
+    pathname === '/en' ||
+    pathname === '/signup' ||
+    pathname === '/contact' ||
+    pathname === '/savings-report' ||
+    pathname === '/developers' ||
+    pathname === '/guides' ||
+    pathname === '/privacy' ||
+    pathname === '/terms' ||
+    pathname === '/vaad-pay'
+  ) {
+    return true
+  }
+  return (
+    pathname.startsWith('/landing/') ||
+    pathname.startsWith('/signup/') ||
+    pathname.startsWith('/guides/') ||
+    pathname.startsWith('/developers/') ||
+    pathname.startsWith('/savings-report/') ||
+    pathname.startsWith('/vaad-pay/')
+  )
+}
+
 declare global {
   interface Window {
     dataLayer: unknown[]

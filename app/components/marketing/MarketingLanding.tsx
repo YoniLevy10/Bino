@@ -99,22 +99,25 @@ function CtaPair({
   const copy = MARKETING_COPY[locale]
 
   return (
-    <div className={`bino-cta bino-cta--${variant}`}>
-      <SignupLink locale={locale} placement={placement} className="bino-cta__signup-primary">
-        {copy.ctaSignup}
-      </SignupLink>
-      <MarketingLeadLink
-        className="bino-cta__primary bino-cta__primary--demo"
-        href={whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        method="whatsapp_demo"
-        locale={locale}
-        placement={placement}
-      >
-        <WhatsAppIcon className="bino-whatsapp-icon" />
-        {copy.ctaDemo}
-      </MarketingLeadLink>
+    <div className={`bino-cta-block bino-cta-block--${variant}`}>
+      <div className={`bino-cta bino-cta--${variant}`}>
+        <SignupLink locale={locale} placement={placement} className="bino-cta__signup-primary">
+          {copy.ctaSignup}
+        </SignupLink>
+        <MarketingLeadLink
+          className="bino-cta__primary bino-cta__primary--demo"
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          method="whatsapp_demo"
+          locale={locale}
+          placement={placement}
+        >
+          <WhatsAppIcon className="bino-whatsapp-icon" />
+          {copy.ctaDemo}
+        </MarketingLeadLink>
+      </div>
+      <p className="bino-cta__trust">{copy.ctaTrust}</p>
     </div>
   )
 }

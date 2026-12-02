@@ -60,6 +60,10 @@ export function SignupClient() {
         method: 'signup_form',
         signup_intent: signupIntent,
       })
+      trackMarketingEvent('signup_complete', {
+        method: 'signup_form',
+        signup_intent: signupIntent,
+      })
       setSuccess(json.message || 'נרשמתם בהצלחה. בדקו את תיבת האימייל להמשך.')
       setTimeout(() => router.push('/login?redirectTo=/onboarding'), 2500)
     } catch (err) {

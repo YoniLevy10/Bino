@@ -53,6 +53,8 @@ export type MarketingCopy = {
   ctaSignupShort: string
   /** Mid-page signup band lead (one line). */
   midSignupLead: string
+  /** Short trust line under hero / closing CTAs. */
+  ctaTrust: string
   langSwitchAria: string
   langHe: string
   langEn: string
@@ -86,20 +88,19 @@ export type MarketingCopy = {
   waDemoText: string
 }
 
-const NORTH_STAR_LABELS_HE: readonly string[] = [
-  'זמן עד שיוך',
-  'זמן עד פתרון',
-  'שיעור תקלות חוזרות',
-  'עלות תחזוקה לבניין',
-  'אחוז התקלות שטופלו ללא התערבות מנהל',
+/** Skeleton labels — must match `publicStatsForApi` HE labels (guest social proof). */
+const PUBLIC_PROOF_LABELS_HE: readonly string[] = [
+  'תקלות שטופלו בפלטפורמה',
+  'בניינים ופרויקטים פעילים',
+  'הודעות וואטסאפ תפעוליות (12 חודשים)',
+  'דיירים רשומים במערכת',
 ]
 
-const NORTH_STAR_LABELS_EN: readonly string[] = [
-  'Time to assignment',
-  'Time to resolution',
-  'Recurring-failure rate',
-  'Maintenance cost per building',
-  '% handled without manager intervention',
+const PUBLIC_PROOF_LABELS_EN: readonly string[] = [
+  'Tickets resolved on the platform',
+  'Active buildings and projects',
+  'WhatsApp ops messages (12 months)',
+  'Residents on the system',
 ]
 
 function placeholderMetrics(labels: readonly string[]): readonly MetricCopy[] {
@@ -143,14 +144,15 @@ const HE: MarketingCopy = {
   ctaSignup: 'להרשמה למערכת',
   ctaSignupShort: 'הרשמה',
   midSignupLead: 'מוכנים להתחיל? פתחו חשבון ונלווה אתכם עד הפעלה מלאה.',
+  ctaTrust: 'בלי אפליקציה לדייר · פיילוט על בניין אחד · ליווי עד הפעלה',
   langSwitchAria: 'בחירת שפה',
   langHe: 'עברית',
   langEn: 'English',
   solutionTitle: 'הגיע הזמן לנהל את העסק, במקום לרדוף אחרי תקלות.',
   audienceLead:
-    'BINO מאחדת פניות דיירים, שיוך לעובדים ומעקב תקלות — עם דיווח בוואטסאפ שדיירים כבר יודעים להשתמש בו.',
+    'BINO בונה זיכרון תפעולי לבניין — לומדת מהיסטוריית תקלות, שיוכים וזמני טיפול, ומאחדת פניות דיירים בוואטסאפ עם מעקב עד סגירה.',
   audienceBody: [
-    'במקום לרדוף אחרי הודעות ולשאול מי טיפל — יש לוח אחד לפניות, עובדים ותקלות. דיירים מדווחים בוואטסאפ; אתם משייכים, עוקבים וסוגרים בלי לאבד שליטה.',
+    'במקום לרדוף אחרי הודעות ולשאול מי טיפל — יש לוח אחד לפניות, עובדים ותקלות. דיירים מדווחים בוואטסאפ; אתם משייכים לפי הקשר, עוקבים וסוגרים — ומציגים לחברת הניהול כמה זמן נחסך.',
   ],
   benefitsTitle: 'מה משתנה ביום־יום',
   benefitsLead: 'תוצאות שאפשר לראות במערכת — לא הבטחות שיווקיות.',
@@ -160,16 +162,16 @@ const HE: MarketingCopy = {
       body: 'הודעת וואטסאפ או טופס אחרי QR הופכים לקריאה עם פרטי בניין ודייר — בלי אפליקציה לדייר.',
     },
     {
-      title: 'כל עובד יודע מה עליו לעשות.',
-      body: 'שיוך לעובד או ספק עם כל ההקשר בקריאה — בלי בזק בתיאומים או הודעות אבודות.',
+      title: 'זיכרון תפעולי לכל בניין.',
+      body: 'היסטוריית תקלות, ציוד וטיפולים נשארת בבניין — כדי לזהות חוזרות ולהמליץ מי מתאים לטפל בפעם הבאה.',
     },
     {
-      title: 'אפשר לראות מה טופל ומה עדיין פתוח.',
-      body: 'תור קריאות וסטטוסים לכל בניין — אתם יודעים מה דחוף בלי לפתוח עוד קבוצת וואטסאפ.',
+      title: 'שיוך חכם במקום בזק בתיאומים.',
+      body: 'שיוך לעובד או ספק עם כל ההקשר בקריאה — פחות הודעות אבודות ופחות התערבות מנהל בכל פנייה.',
     },
     {
-      title: 'תיעוד שניתן להציג ולהחליט עליו.',
-      body: 'מי טיפל, מתי עודכן ומתי נסגר — שקיפות תפעולית שמוכיחה שליטה, גם כשמוסיפים בניינים.',
+      title: 'הוכחת חיסכון לניהול.',
+      body: 'מי טיפל, מתי נסגר ומה חוזר — שקיפות שמציגה שליטה וחוסכת זמן כשמוסיפים בניינים.',
     },
     {
       title: 'מנהלים יותר בניינים ממקום אחד.',
@@ -196,10 +198,10 @@ const HE: MarketingCopy = {
       caption: 'תמונת מצב לניהול — בלי אקסלים',
     },
   ],
-  metricsTitle: 'מה שחשוב למדוד',
+  metricsTitle: 'הפלטפורמה במספרים',
   metricsLead: 'מספרים אמיתיים מהפלטפורמה — מצטברים ואנונימיים, בלי מספרים להמחשה.',
   sampleNote: '',
-  metrics: placeholderMetrics(NORTH_STAR_LABELS_HE),
+  metrics: placeholderMetrics(PUBLIC_PROOF_LABELS_HE),
   metricsMore: '',
   howTitle: 'מהדיווח ועד סגירה בבניין',
   howLead: 'חמש נקודות — מדייר אחד במסך אחד.',
@@ -238,7 +240,7 @@ const HE: MarketingCopy = {
     },
     {
       q: 'איך מתחילים?',
-      a: 'תיאום הדגמה, הגדרת בניין או שניים וחיבור וואטסאפ לדיירים. לרוב זה ימים ספורים, לא פרויקט חודשים.',
+      a: 'אפשר לפתוח חשבון ב־/signup או לתאם הדגמה בוואטסאפ — אחר כך מגדירים בניין או שניים ומחברים וואטסאפ לדיירים. לרוב זה ימים ספורים, לא פרויקט חודשים.',
     },
     {
       q: 'אפשר להתחיל בקטן?',
@@ -300,14 +302,15 @@ const EN: MarketingCopy = {
   ctaSignup: 'Create an account',
   ctaSignupShort: 'Sign up',
   midSignupLead: 'Ready to start? Open an account — we guide you through activation.',
+  ctaTrust: 'No resident app · Pilot one building · Guided activation',
   langSwitchAria: 'Language',
   langHe: 'עברית',
   langEn: 'English',
   solutionTitle: 'Time to run the business — not chase every issue.',
   audienceLead:
-    'BINO unifies resident requests, worker assignment, and issue tracking — with WhatsApp intake residents already use.',
+    'BINO builds operational memory per building — learning from ticket history, assignments, and resolution times — with WhatsApp intake residents already use.',
   audienceBody: [
-    'Instead of chasing messages and asking who handled what — one board for requests, workers, and issues. Residents report on WhatsApp; you assign, track, and close without losing control.',
+    'Instead of chasing messages and asking who handled what — one board for requests, workers, and issues. Residents report on WhatsApp; you assign with context, track, and close — and show the management company time saved.',
   ],
   benefitsTitle: 'What changes day to day',
   benefitsLead: 'Outcomes you can see in the product — not marketing promises.',
@@ -317,16 +320,16 @@ const EN: MarketingCopy = {
       body: 'WhatsApp or a form after QR becomes a ticket with building and resident context — no resident app.',
     },
     {
-      title: 'Every worker knows what to do.',
-      body: 'Assign a worker or vendor with full context on the ticket — no lost coordination threads.',
+      title: 'Operational memory per building.',
+      body: 'Ticket, equipment, and treatment history stays with the building — so recurring failures show up and the next assignee is clearer.',
     },
     {
-      title: 'See what is done and what is still open.',
-      body: 'Queues and statuses per building — you know what is urgent without another WhatsApp group.',
+      title: 'Smarter assignment, less chase.',
+      body: 'Assign a worker or vendor with full context — fewer lost threads and less manager intervention on every request.',
     },
     {
-      title: 'Documentation you can show and act on.',
-      body: 'Who handled it, when it was updated and closed — operational proof as you add buildings.',
+      title: 'Proof of savings for management.',
+      body: 'Who handled it, when it closed, and what repeats — transparency that proves control as you add buildings.',
     },
     {
       title: 'Run more buildings from one place.',
@@ -353,10 +356,10 @@ const EN: MarketingCopy = {
       caption: 'Management overview — without spreadsheets',
     },
   ],
-  metricsTitle: 'What matters to measure',
+  metricsTitle: 'The platform in numbers',
   metricsLead: 'Real platform numbers — aggregated and anonymous, never made-up demos.',
   sampleNote: '',
-  metrics: placeholderMetrics(NORTH_STAR_LABELS_EN),
+  metrics: placeholderMetrics(PUBLIC_PROOF_LABELS_EN),
   metricsMore: '',
   howTitle: 'From report to closure per building',
   howLead: 'Five beats — one resident, one screen.',
@@ -395,7 +398,7 @@ const EN: MarketingCopy = {
     },
     {
       q: 'How do we get started?',
-      a: 'Book a demo, set up one or two buildings, and connect WhatsApp for residents. Usually days, not months.',
+      a: 'Create an account at /signup or book a WhatsApp demo — then set up one or two buildings and connect WhatsApp for residents. Usually days, not months.',
     },
     {
       q: 'Can we start small?',

@@ -950,13 +950,28 @@
   line-height: 1.75;
 }
 
+.bino-marketing--refresh .bino-cta-block {
+  margin-top: 28px;
+}
+
+.bino-marketing--refresh .bino-cta-block--closing {
+  margin-top: 20px;
+}
+
 .bino-marketing--refresh .bino-cta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 28px;
+  margin-top: 0;
   animation: none;
+}
+
+.bino-marketing--refresh .bino-cta__trust {
+  margin: 12px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgba(226, 232, 240, 0.78);
 }
 
 .bino-marketing--refresh .bino-cta__signup-primary,
@@ -1748,9 +1763,17 @@
   line-height: 1.55;
 }
 
+.bino-marketing--refresh .bino-closing-panel .bino-cta-block {
+  margin-top: 28px;
+}
+
 .bino-marketing--refresh .bino-closing-panel .bino-cta {
   justify-content: center;
-  margin-top: 28px;
+  margin-top: 0;
+}
+
+.bino-marketing--refresh .bino-closing-panel .bino-cta__trust {
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .bino-marketing--refresh .bino-closing-panel .bino-cta__signup-primary {
