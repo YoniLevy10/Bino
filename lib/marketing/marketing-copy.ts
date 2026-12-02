@@ -70,6 +70,7 @@ export type MarketingCopy = {
   terms: string
   contact: string
   guides: string
+  developers: string
   waDemoText: string
 }
 
@@ -214,6 +215,7 @@ const HE: MarketingCopy = {
   terms: 'תקנון',
   contact: 'יצירת קשר',
   guides: 'מדריכים',
+  developers: 'מפתחים',
   waDemoText: 'שלום, אני מעוניין/ת בתיאום הדגמה אישית של BINO לניהול בניינים ותקלות',
 }
 
@@ -338,6 +340,7 @@ const EN: MarketingCopy = {
   terms: 'Terms',
   contact: 'Contact',
   guides: 'Guides',
+  developers: 'Developers',
   waDemoText: 'Hi — I would like a personal demo of BINO for building and issue management',
 }
 

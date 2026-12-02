@@ -5,6 +5,7 @@ export type MarketingPagePath =
   | '/signup'
   | '/contact'
   | '/savings-report'
+  | '/developers'
   | '/guides'
   | `/guides/${string}`
 
