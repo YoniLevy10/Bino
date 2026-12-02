@@ -1,6 +1,7 @@
 /** Public marketing paths allowed to load GA4 (not private/app routes). */
 export type MarketingPagePath =
   | '/'
+  | '/landing'
   | '/en'
   | '/signup'
   | '/contact'
