@@ -47,8 +47,12 @@ export type MarketingCopy = {
   ctaDemo: string
   ctaProduct: string
   ctaLogin: string
-  /** Closing / secondary — self-serve signup (PR-B). */
+  /** Self-serve signup — primary conversion on landing. */
   ctaSignup: string
+  /** Short label for header / sticky / compact buttons. */
+  ctaSignupShort: string
+  /** Mid-page signup band lead (one line). */
+  midSignupLead: string
   langSwitchAria: string
   langHe: string
   langEn: string
@@ -135,8 +139,10 @@ const HE: MarketingCopy = {
     'BINO עוזרת לחברות ניהול ואחזקה לנהל את פניות הדיירים, העובדים והתקלות במקום אחד — כדי שתוכלו להגדיל את העסק בלי שכל העבודה תיפול עליכם.',
   ctaDemo: 'לתיאום הדגמה אישית',
   ctaProduct: 'בואו נראה איך זה עובד',
-  ctaLogin: 'כניסה למערכת',
+  ctaLogin: 'כניסה',
   ctaSignup: 'להרשמה למערכת',
+  ctaSignupShort: 'הרשמה',
+  midSignupLead: 'מוכנים להתחיל? פתחו חשבון ונלווה אתכם עד הפעלה מלאה.',
   langSwitchAria: 'בחירת שפה',
   langHe: 'עברית',
   langEn: 'English',
@@ -293,6 +299,8 @@ const EN: MarketingCopy = {
   ctaProduct: 'See how it works',
   ctaLogin: 'Sign in',
   ctaSignup: 'Create an account',
+  ctaSignupShort: 'Sign up',
+  midSignupLead: 'Ready to start? Open an account — we guide you through activation.',
   langSwitchAria: 'Language',
   langHe: 'עברית',
   langEn: 'English',

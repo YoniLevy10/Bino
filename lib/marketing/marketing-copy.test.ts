@@ -15,6 +15,9 @@ describe('marketing-copy', () => {
     expect(MARKETING_COPY.he.steps).toHaveLength(5)
     expect(MARKETING_COPY.en.steps).toHaveLength(5)
     expect(MARKETING_COPY.he.headline).toBe('יותר בניינים. פחות כאבי ראש.')
+    expect(MARKETING_COPY.he.ctaSignup).toBeTruthy()
+    expect(MARKETING_COPY.he.ctaSignupShort).toBeTruthy()
+    expect(MARKETING_COPY.en.ctaSignupShort).toBeTruthy()
     expect(MARKETING_COPY.he.metrics.every((m) => m.value === '')).toBe(true)
   })
 
