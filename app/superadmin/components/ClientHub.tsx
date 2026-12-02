@@ -11,6 +11,7 @@ import { CopyButton } from './CopyButton'
 const ACTIONS: { task: Exclude<ClientTask, 'hub'>; label: string; danger?: boolean }[] = [
   { task: 'onboarding', label: 'אשף הקמה מלא' },
   { task: 'launch', label: 'צ׳קליסט הקמה' },
+  { task: 'activation', label: 'אישור הפעלה (signup)' },
   { task: 'plan', label: 'מנוי ומכסות' },
   { task: 'nav', label: 'תפריט ניווט' },
   { task: 'addons', label: 'תוספים בתשלום' },

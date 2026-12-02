@@ -1,9 +1,8 @@
 export type MarketingLocale = 'he' | 'en'
 
-type MetricCopy = {
+export type MetricCopy = {
   label: string
-  before: string
-  after: string
+  value: string
   note: string
 }
 
@@ -36,15 +35,19 @@ export type MarketingCopy = {
   navImpact: string
   navHow: string
   proofAria: string
+  painTitle: string
   proofPoints: readonly { title: string; body: string }[]
   headline: string
   support: string
   ctaDemo: string
+  ctaProduct: string
   ctaLogin: string
+  /** Closing / secondary — self-serve signup (PR-B). */
+  ctaSignup: string
   langSwitchAria: string
   langHe: string
   langEn: string
-  audienceTitle: string
+  solutionTitle: string
   audienceLead: string
   audienceBody: readonly string[]
   showcaseTitle: string
@@ -70,256 +73,272 @@ export type MarketingCopy = {
   waDemoText: string
 }
 
+const NORTH_STAR_LABELS_HE: readonly string[] = [
+  'זמן עד שיוך',
+  'זמן עד פתרון',
+  'שיעור תקלות חוזרות',
+  'עלות תחזוקה לבניין',
+  'אחוז התקלות שטופלו ללא התערבות מנהל',
+]
+
+const NORTH_STAR_LABELS_EN: readonly string[] = [
+  'Time to assignment',
+  'Time to resolution',
+  'Recurring-failure rate',
+  'Maintenance cost per building',
+  '% handled without manager intervention',
+]
+
+function placeholderMetrics(labels: readonly string[]): readonly MetricCopy[] {
+  return labels.map((label) => ({ label, value: '', note: '' }))
+}
+
 const HE: MarketingCopy = {
   dir: 'rtl',
   lang: 'he',
   brand: 'BINO',
-  heroEyebrow: 'זיכרון תפעולי לחברות ניהול',
-  heroVisualLabel: 'כך נראית המלצה בתוך BINO',
-  heroBadgeTitle: 'ההמלצה מתחילה בהיסטוריה של הבניין',
-  heroBadgeText: 'מי טיפל, באיזה ציוד, ומה עבד בפעם הקודמת.',
+  heroEyebrow: 'לחברות ניהול ואחזקת בניינים',
+  heroVisualLabel: 'פניות, עובדים ותקלות במסך אחד',
+  heroBadgeTitle: 'דיירים בוואטסאפ — אתם בשליטה',
+  heroBadgeText: 'כל פנייה הופכת לקריאה עם סטטוס, שיוך ומעקב.',
   navLabel: 'ניווט ראשי',
   navProduct: 'המערכת',
   navImpact: 'התוצאות',
   navHow: 'איך זה עובד',
-  proofAria: 'היתרונות המרכזיים של BINO',
+  proofAria: 'אתגרים מוכרים לחברות ניהול',
+  painTitle: 'נשמע מוכר?',
   proofPoints: [
-    { title: 'הבניין זוכר', body: 'ציוד, ספקים, תקלות וזמני טיפול נשמרים בהקשר אחד.' },
-    { title: 'הצעד הבא ברור', body: 'המלצות לשיוך, זיהוי תקלות חוזרות והתרעות SLA.' },
-    { title: 'רואים את ההשפעה', body: 'זמן, עלות ועומס תפעולי — לא רק מספר הקריאות.' },
+    {
+      title: 'פניות מכל הכיוונים',
+      body: 'וואטסאפ, טלפון, מייל — קשה לדעת מה דחוף, מי טיפל ומה נשאר פתוח.',
+    },
+    {
+      title: 'כל בניין חדש מוסיף עומס',
+      body: 'הפורטפוליו גדל, אבל הצוות לא בהכרח — ועוד בניין לא אמור להכניס עוד כאב ראש.',
+    },
+    {
+      title: 'רודפים אחרי סטטוסים',
+      body: 'במקום לנהל את העסק, מבזבזים זמן על תיאומים, תזכורות וחיפושי מידע.',
+    },
   ],
-  headline: 'לא רק מטפלים בתקלות בבניין. לומדים למנוע את הבאה.',
+  headline: 'יותר בניינים. פחות כאבי ראש.',
   support:
-    'BINO בונה זיכרון תפעולי לכל בניין, ממליצה מי יטפל ומראה לחברת הניהול כמה זמן וכסף נחסכו.',
-  ctaDemo: 'לתיאום הדגמה בוואטסאפ',
+    'BINO עוזרת לחברות ניהול ואחזקה לנהל את פניות הדיירים, העובדים והתקלות במקום אחד — כדי שתוכלו להגדיל את העסק בלי שכל העבודה תיפול עליכם.',
+  ctaDemo: 'לתיאום הדגמה אישית',
+  ctaProduct: 'בואו נראה איך זה עובד',
   ctaLogin: 'כניסה למערכת',
+  ctaSignup: 'להרשמה למערכת',
   langSwitchAria: 'בחירת שפה',
   langHe: 'עברית',
   langEn: 'English',
-  audienceTitle: 'למי מיועדת מערכת ניהול הפרויקטים של BINO',
+  solutionTitle: 'הגיע הזמן לנהל את העסק, במקום לרדוף אחרי תקלות.',
   audienceLead:
-    'לחברות ניהול שמתפעלות פורטפוליו של בניינים, מתחמים ושטחים משותפים — ורוצות מודיעין תפעולי, לא עוד יומן תקלות.',
+    'BINO מאחדת פניות דיירים, שיוך לעובדים ומעקב תקלות — עם דיווח בוואטסאפ שדיירים כבר יודעים להשתמש בו.',
   audienceBody: [
-    'BINO בונה זיכרון תפעולי לכל פרויקט ואתר: היסטוריית תקלות, ציוד, ספקים, עלויות וזמני טיפול. מהזיכרון הזה נגזרות המלצות לעובד או ספק, זיהוי תקלות חוזרות, והתראות לפני חריגת SLA — כדי לקצר זמן עד שיוך וזמן עד פתרון.',
-    'זו לא תוכנת ועד בית בלבד וגם לא לוח משימות גנרי. הבידול הוא החלטות על תחזוקה ונכסים: פחות התערבות מנהל בכל קריאה, פחות כשלים שחוזרים, והוכחה כמה זמן וכסף נחסכו על הבניינים והשטחים שבאחריותכם.',
+    'דייר מדווח בוואטסאפ או בטופס אחרי סריקת QR — נפתחת קריאה עם כל ההקשר. המנהל רואה תור עדכני, משייך עובד או ספק, ועוקב עד סגירה בלי לרדוף אחרי הודעות.',
+    'עובדים בשטח מקבלים קריאה, מעדכנים סטטוס וסוגרים עם תמונה או הערה. כך אפשר לצמוח בפורטפוליו בלי להכפיל צוות משרד ולנהל את מה שקורה בכל בניין.',
   ],
-  showcaseTitle: 'מערכת ניהול פרויקטים עם מודיעין תפעולי',
+  showcaseTitle: 'מקום אחד לפניות, עובדים ותקלות',
   showcaseLead:
-    'לא רשימת תקלות לוועד — זיכרון לכל פרויקט, בניין ושטח שממליץ, מתריע ומוכיח כמה זמן וכסף נחסכו.',
+    'לוח ניהול, שיוך לעובדים ומעקב סטטוס — כמו שחברת ניהול צריכה לעבוד יום־יום.',
   shots: [
     {
       src: '/marketing/ops-memory.webp',
-      alt: 'מסך זיכרון תפעולי של BINO: היסטוריית תקלות, ציוד ותובנות לפרויקט ובניין',
-      caption: 'זיכרון תפעולי לכל פרויקט ושטח',
+      alt: 'מסך BINO עם רשימת קריאות וסטטוסים לבניין',
+      caption: 'תור קריאות וסטטוסים לכל בניין',
     },
     {
       src: '/marketing/smart-assign.webp',
-      alt: 'מסך שיוך חכם ב־BINO: המלצה על העובד המתאים לפי היסטוריית האתר',
-      caption: 'המלצה אוטומטית לעובד או ספק',
+      alt: 'מסך שיוך קריאה לעובד ב־BINO',
+      caption: 'שיוך עובד או ספק בלחיצה',
     },
     {
       src: '/marketing/savings-proof.webp',
-      alt: 'דוח חיסכון של BINO עם מדדי כוכב צפוני לפני ואחרי — נתוני דוגמה',
-      caption: 'הוכחת חיסכון לחברת הניהול',
+      alt: 'מסך סיכום פעילות ומדדים ב־BINO',
+      caption: 'תמונת מצב לניהול — בלי אקסלים',
     },
   ],
-  metricsTitle: 'המדדים שמנחים את המוצר',
+  metricsTitle: 'מה שחשוב למדוד',
   metricsLead:
-    'כל פיצ׳ר ב־BINO נמדד לפי מה שחשוב לתפעול פרויקטים, בניינים ושטחים — לא לפי כמה תקלות נפתחו.',
-  sampleNote: 'מספרי דוגמה להמחשה — לא נתוני לקוח אמיתי.',
-  metrics: [
-    { label: 'זמן עד שיוך', before: '48 דק׳', after: '12 דק׳', note: 'ירידה של ~75%' },
-    { label: 'זמן עד פתרון', before: '36 שעות', after: '14 שעות', note: 'ירידה של ~61%' },
-    { label: 'שיעור תקלות חוזרות', before: '28%', after: '11%', note: 'פחות כשלים חוזרים' },
-    {
-      label: 'עלות תחזוקה לבניין',
-      before: '₪4,800 / חודש',
-      after: '₪3,100 / חודש',
-      note: 'חיסכון ~₪1,700 לבניין',
-    },
-    {
-      label: 'אחוז התקלות שטופלו ללא התערבות מנהל',
-      before: '22%',
-      after: '67%',
-      note: 'פחות עומס על המנהל',
-    },
-  ],
-  metricsMore: 'צפו בדוח החיסכון לדוגמה',
-  howTitle: 'איך עובדת מערכת ניהול בניינים ושטחים חכמה',
-  howLead:
-    'שלושה שלבים ממערכת תקלות או ועד — למערכת ניהול פרויקטים ובניינים שמקבלת החלטות.',
+    'אלה המדדים שהמערכת עוקבת אחריהם. כשיהיו מספיק נתונים מצטברים בפלטפורמה, נציג כאן ממוצעים אנונימיים — לא מספרים להמחשה.',
+  sampleNote: '',
+  metrics: placeholderMetrics(NORTH_STAR_LABELS_HE),
+  metricsMore: '',
+  howTitle: 'איך זה עובד בפועל',
+  howLead: 'שלושה שלבים מדיווח דייר ועד סגירה בלי בלגן.',
   steps: [
     {
-      title: 'לומדים את האתר',
-      body: 'BINO בונה זיכרון תפעולי מהיסטוריית תקלות, ציוד, ספקים, עלויות וזמני טיפול — לכל פרויקט, בניין או שטח בנפרד.',
+      title: 'דייר מדווח בוואטסאפ',
+      body: 'הודעה או טופס אחרי QR — נפתחת קריאה עם פרטי הבניין והדייר, בלי אפליקציה להורדה.',
     },
     {
-      title: 'ממליצים ומקצרים החלטות',
-      body: 'המערכת ממליצה על העובד או הספק המתאים, מזהה תקלות חוזרות ומתריעה מוקדם על חריגות SLA.',
+      title: 'שיוך, מעקב וסגירה',
+      body: 'המנהל משייך עובד או ספק; העובד מעדכן וסוגר מהנייד. היסטוריית התקלות נשמרת לאותו בניין — כדי לזרז החלטות בהמשך.',
     },
     {
-      title: 'מוכיחים חיסכון',
-      body: 'חברת הניהול רואה כמה זמן וכסף נחסכו על הפורטפוליו — לא רק רשימת תקלות, אלא מדדים שמניעים החלטות.',
+      title: 'צמיחה באותה צוות',
+      body: 'יותר בניינים באחריותכם, בלי שכל פנייה חדשה תיפול על המנהל — שליטה במקום עוד עבודה.',
     },
   ],
   faqTitle: 'שאלות נפוצות',
-  faqLead: 'מה מבדיל את BINO ממערכת תקלות או תוכנת ועד — ולמה זה חשוב לחברת ניהול.',
+  faqLead: 'תשובות קצרות על איך BINO נכנסת ליום־יום של חברת ניהול.',
   faq: [
     {
-      q: 'במה BINO שונה ממערכת פתיחת תקלות?',
-      a: 'BINO בונה זיכרון תפעולי לכל פרויקט ובניין: לומדת מהיסטוריה, ממליצה על עובד או ספק, מזהה תקלות חוזרות ומוכיחה חיסכון בזמן וכסף — לא רק מתעדת עבודה.',
+      q: 'האם דיירים ועובדים צריכים אפליקציה?',
+      a: 'דיירים מדווחים בוואטסאפ או בטופס ווב אחרי סריקת QR — בלי התקנה. לעובדים יש ממשק נייד לעדכון סטטוס, צילום וסגירת קריאות.',
     },
     {
-      q: 'האם BINO מיועדת רק לוועד בית?',
-      a: 'לא. BINO מיועדת לחברות ניהול שמתפעלות פרויקטים, בניינים ושטחים — מגורים, מתחמים ושטחים משותפים. גבייה היא יכולת נלווית; הבידול הוא מודיעין תפעולי וחיסכון מוכח.',
+      q: 'כמה מסובך לעובדים בשטח?',
+      a: 'מקבלים קריאה, רואים את הפרטים, מעדכנים סטטוס וסוגרים עם תמונה או הערה קצרה — בלי טפסים ארוכים או מערכת נפרדת.',
     },
     {
-      q: 'אילו מדדים BINO מציגה להנהלה?',
-      a: 'זמן עד שיוך, זמן עד פתרון, שיעור תקלות חוזרות, עלות תחזוקה לבניין, ואחוז התקלות שטופלו ללא התערבות מנהל.',
+      q: 'איך מתחילים?',
+      a: 'תיאום הדגמה, הגדרת בניין או שניים וחיבור וואטסאפ לדיירים. לרוב זה ימים ספורים, לא פרויקט חודשים.',
     },
     {
-      q: 'איך דיירים מדווחים?',
-      a: 'דרך וואטסאפ או טופס ווב אחרי סריקת QR לפרויקט. המנהל מקבל את התקלה עם הקשר תפעולי של הבניין.',
+      q: 'אפשר להתחיל בקטן?',
+      a: 'כן — פיילוט על בניין אחד או חלק מהפורטפוליו, ולהרחיב כשמרגישים בנוח.',
     },
     {
-      q: 'האם אפשר להתחיל בהדגמה?',
-      a: 'כן — תיאמו הדגמה בוואטסאפ ונראה את BINO על בניין לדוגמה עם זיכרון תפעולי ומדדי חיסכון.',
+      q: 'אפשר לעבוד לצד מערכות קיימות?',
+      a: 'כן. BINO מתמקדת בפניות דיירים, קריאות ועובדים בשטח. אפשר להתחיל במקביל לכלים שכבר בשימוש.',
+    },
+    {
+      q: 'למי שייכים הנתונים?',
+      a: 'הנתונים שייכים ללקוח (חברת הניהול). הפרדה בין לקוחות, והרשאות לפי משתמשים במערכת.',
     },
   ],
-  closingTitle: 'מוכנים לראות BINO על הפרויקטים והשטחים שלכם?',
-  footerTagline: 'BINO — זיכרון תפעולי לפרויקטים, בניינים ושטחים',
+  closingTitle: 'אתם לא צריכים עוד עבודה. אתם צריכים יותר שליטה.',
+  footerTagline: 'BINO — ניהול פניות, עובדים ותקלות לחברות ניהול',
   privacy: 'פרטיות',
   terms: 'תקנון',
   contact: 'יצירת קשר',
   guides: 'מדריכים',
-  waDemoText:
-    'שלום, אני מעוניין/ת בהדגמה של BINO — זיכרון תפעולי לפרויקטים, בניינים ושטחים',
+  waDemoText: 'שלום, אני מעוניין/ת בתיאום הדגמה אישית של BINO לניהול בניינים ותקלות',
 }
 
 const EN: MarketingCopy = {
   dir: 'ltr',
   lang: 'en',
   brand: 'BINO',
-  heroEyebrow: 'Operational memory for management companies',
-  heroVisualLabel: 'A recommendation inside BINO',
-  heroBadgeTitle: 'The recommendation starts with the building’s history',
-  heroBadgeText: 'Who handled it, which equipment was involved, and what worked before.',
+  heroEyebrow: 'For building management and maintenance companies',
+  heroVisualLabel: 'Residents, workers, and issues in one place',
+  heroBadgeTitle: 'Residents on WhatsApp — you stay in control',
+  heroBadgeText: 'Every message becomes a ticket with status, assignment, and follow-up.',
   navLabel: 'Main navigation',
   navProduct: 'The system',
   navImpact: 'Impact',
   navHow: 'How it works',
-  proofAria: 'BINO’s core benefits',
+  proofAria: 'Familiar challenges for management companies',
+  painTitle: 'Sound familiar?',
   proofPoints: [
-    { title: 'The building remembers', body: 'Equipment, vendors, issues, and response times stay connected.' },
-    { title: 'The next step is clear', body: 'Assignment recommendations, recurring-issue detection, and SLA alerts.' },
-    { title: 'The impact is visible', body: 'Time, cost, and operational load — not just ticket volume.' },
+    {
+      title: 'Messages from everywhere',
+      body: 'WhatsApp, phone, email — it is hard to know what is urgent, who handled it, and what is still open.',
+    },
+    {
+      title: 'Each new building adds load',
+      body: 'The portfolio grows but the team does not always — another building should not mean another headache.',
+    },
+    {
+      title: 'Chasing status updates',
+      body: 'Instead of running the business, you spend time coordinating, reminding, and hunting for information.',
+    },
   ],
-  headline: 'Don’t just resolve issues. Learn how to prevent the next one.',
+  headline: 'More buildings. Fewer headaches.',
   support:
-    'BINO builds operational memory for every building, recommends who should handle the work, and shows management the time and money saved.',
-  ctaDemo: 'Book a WhatsApp demo',
+    'BINO helps management and maintenance companies handle resident requests, field workers, and issues in one place — so you can grow without every task landing on your desk.',
+  ctaDemo: 'Book a personal demo',
+  ctaProduct: 'See how it works',
   ctaLogin: 'Sign in',
+  ctaSignup: 'Create an account',
   langSwitchAria: 'Language',
   langHe: 'עברית',
   langEn: 'English',
-  audienceTitle: 'Who BINO’s project management system is for',
+  solutionTitle: 'Time to run the business — not chase every issue.',
   audienceLead:
-    'Management companies running portfolios of buildings, campuses, and shared spaces — who need operational intelligence, not another fault log.',
+    'BINO unifies resident requests, worker assignment, and issue tracking — with WhatsApp intake residents already use.',
   audienceBody: [
-    'BINO builds operational memory per project and site: ticket history, equipment, vendors, costs, and resolution times. From that memory it recommends the right worker or vendor, spots recurring failures, and alerts before SLA risk — shortening time to assignment and time to resolution.',
-    'It is not committee-only software and not a generic task board. The differentiation is maintenance and asset decisions: less manager intervention on every ticket, fewer repeat failures, and proof of how much time and money were saved across your buildings and spaces.',
+    'A resident reports via WhatsApp or a web form after scanning a QR code — a ticket opens with full context. Managers see a live queue, assign a worker or vendor, and follow through to closure without chasing messages.',
+    'Field workers get the ticket, update status, and close with a photo or note. You can grow the portfolio without doubling office staff or losing sight of each building.',
   ],
-  showcaseTitle: 'A project management system with operational intelligence',
+  showcaseTitle: 'One hub for requests, workers, and issues',
   showcaseLead:
-    'Not a committee fault list — memory for every project, building, and space that recommends, alerts, and proves savings.',
+    'A management board, assignments, and status tracking — built for how management companies work day to day.',
   shots: [
     {
       src: '/marketing/ops-memory.webp',
-      alt: 'BINO operational memory screen: ticket history, equipment, and building insights',
-      caption: 'Operational memory per project and space',
+      alt: 'BINO screen with ticket list and statuses for a building',
+      caption: 'Ticket queue and status per building',
     },
     {
       src: '/marketing/smart-assign.webp',
-      alt: 'BINO smart assignment screen recommending the right worker from site history',
-      caption: 'Auto-recommend worker or vendor',
+      alt: 'BINO screen assigning a ticket to a worker',
+      caption: 'Assign worker or vendor in one click',
     },
     {
       src: '/marketing/savings-proof.webp',
-      alt: 'BINO savings report with north-star metrics before and after — sample data',
-      caption: 'Proof of savings for management',
+      alt: 'BINO activity summary screen',
+      caption: 'Management overview — without spreadsheets',
     },
   ],
-  metricsTitle: 'The metrics that steer the product',
+  metricsTitle: 'What matters to measure',
   metricsLead:
-    'Every BINO feature is judged by what matters for project, building, and space ops — not by how many tickets were opened.',
-  sampleNote: 'Sample figures for illustration — not a real customer dataset.',
-  metrics: [
-    { label: 'Time to assignment', before: '48 min', after: '12 min', note: '~75% faster' },
-    { label: 'Time to resolution', before: '36 hrs', after: '14 hrs', note: '~61% faster' },
-    { label: 'Recurring-failure rate', before: '28%', after: '11%', note: 'Fewer repeat failures' },
-    {
-      label: 'Maintenance cost per building',
-      before: '₪4,800 / mo',
-      after: '₪3,100 / mo',
-      note: '~₪1,700 saved per building',
-    },
-    {
-      label: '% handled without manager intervention',
-      before: '22%',
-      after: '67%',
-      note: 'Less load on the manager',
-    },
-  ],
-  metricsMore: 'See the sample savings report',
-  howTitle: 'How a smart building and space management system works',
-  howLead:
-    'Three steps from ticketing or committee software — to a project and building system that decides.',
+    'These are the metrics the platform tracks. When enough aggregated data is available, we will show anonymous averages here — not made-up numbers.',
+  sampleNote: '',
+  metrics: placeholderMetrics(NORTH_STAR_LABELS_EN),
+  metricsMore: '',
+  howTitle: 'How it works in practice',
+  howLead: 'Three steps from resident report to closure — without the mess.',
   steps: [
     {
-      title: 'Learn the site',
-      body: 'BINO builds operational memory from tickets, equipment, vendors, costs, and resolution times — per project, building, or space.',
+      title: 'Resident reports on WhatsApp',
+      body: 'A message or form after QR scan — a ticket opens with building and resident details, no app install.',
     },
     {
-      title: 'Recommend and decide faster',
-      body: 'It recommends the right worker or vendor, spots recurring failures, and alerts early on SLA risk.',
+      title: 'Assign, track, and close',
+      body: 'Managers assign a worker or vendor; workers update and close from mobile. Ticket history stays with the building to speed decisions over time.',
     },
     {
-      title: 'Prove the savings',
-      body: 'The management company sees how much time and money were saved across the portfolio — metrics that drive decisions, not just a log.',
+      title: 'Grow with the same team',
+      body: 'More buildings under your care without every new request falling on the manager — control instead of more grunt work.',
     },
   ],
   faqTitle: 'FAQ',
-  faqLead: 'What makes BINO different from ticketing or committee-only software — and why management companies care.',
+  faqLead: 'Short answers on how BINO fits a management company’s day to day.',
   faq: [
     {
-      q: 'How is BINO different from a ticketing system?',
-      a: 'BINO builds operational memory per project and building: it learns from history, recommends the right worker or vendor, detects recurring failures, and proves time and money saved — it does not just log work.',
+      q: 'Do residents and workers need an app?',
+      a: 'Residents report via WhatsApp or a web form after scanning a QR code — no install. Workers use a simple mobile UI to update status, attach photos, and close tickets.',
     },
     {
-      q: 'Is BINO only for building committees?',
-      a: 'No. BINO is for management companies running projects, buildings, and shared spaces. Collections can be part of the stack; the differentiation is operational intelligence and proven savings.',
+      q: 'How complex is it for field workers?',
+      a: 'They receive a ticket, see the details, update status, and close with a photo or short note — no long forms or separate system.',
     },
     {
-      q: 'Which metrics does BINO show leadership?',
-      a: 'Time to assignment, time to resolution, recurring-failure rate, maintenance cost per building, and % of tickets handled without manager intervention.',
+      q: 'How do we get started?',
+      a: 'Book a demo, set up one or two buildings, and connect WhatsApp for residents. Usually days, not months.',
     },
     {
-      q: 'How do residents report issues?',
-      a: 'Via WhatsApp or a web form after scanning a building QR. Managers get the ticket with that building’s operational context.',
+      q: 'Can we start small?',
+      a: 'Yes — pilot on one building or part of the portfolio and expand when you are comfortable.',
     },
     {
-      q: 'Can we start with a demo?',
-      a: 'Yes — book a WhatsApp demo and we will walk through BINO on a sample building with operational memory and savings metrics.',
+      q: 'Can we use BINO alongside existing tools?',
+      a: 'Yes. BINO focuses on resident intake, tickets, and field workers. You can start in parallel with tools you already use.',
+    },
+    {
+      q: 'Who owns the data?',
+      a: 'Your data belongs to your company. Tenants are isolated, with access controlled per user.',
     },
   ],
-  closingTitle: 'Ready to see BINO on your projects and spaces?',
-  footerTagline: 'BINO — Building Intelligence & Operations',
+  closingTitle: 'You do not need more work. You need more control.',
+  footerTagline: 'BINO — requests, workers, and issues for management companies',
   privacy: 'Privacy',
   terms: 'Terms',
   contact: 'Contact',
   guides: 'Guides',
-  waDemoText:
-    'Hi — I would like a demo of BINO, operational memory for projects, buildings, and spaces',
+  waDemoText: 'Hi — I would like a personal demo of BINO for building and issue management',
 }
 
 export const MARKETING_COPY: Record<MarketingLocale, MarketingCopy> = {

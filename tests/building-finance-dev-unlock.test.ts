@@ -12,8 +12,10 @@ describe('isBuildingFinanceDevUnlocked (retired no-op)', () => {
     expect(isBuildingFinanceDevUnlocked()).toBe(false)
   })
 
-  it('finance/reports stay enabled as core nav without DEV unlock', () => {
-    expect(isNavFeatureEnabled(['dashboard', 'tickets'], 'finance')).toBe(true)
-    expect(isNavFeatureEnabled(['dashboard', 'tickets'], 'reports')).toBe(true)
+  it('finance/reports follow exact allowlist (not forced on)', () => {
+    expect(isNavFeatureEnabled(['dashboard', 'tickets'], 'finance')).toBe(false)
+    expect(isNavFeatureEnabled(['dashboard', 'tickets', 'finance', 'reports'], 'finance')).toBe(true)
+    expect(isNavFeatureEnabled(['dashboard', 'tickets', 'finance', 'reports'], 'reports')).toBe(true)
+    expect(isNavFeatureEnabled(null, 'finance')).toBe(true)
   })
 })

@@ -22,12 +22,13 @@ describe('marketing SEO meta lengths', () => {
     expect(BINO_MARKETING_DESCRIPTION_EN.length).toBeLessThanOrEqual(160)
   })
 
-  it('puts project/building/space keywords in HE H1 parts and H2s', () => {
+  it('puts building / ops keywords in HE H1 parts and H2s', () => {
     const he = MARKETING_COPY.he
     const h1 = `${he.brand} ${he.headline}`
-    expect(h1).toMatch(/פרויקט|בניין|שטח/)
-    expect(he.showcaseTitle).toMatch(/מערכת ניהול פרויקטים/)
-    expect(he.howTitle).toMatch(/בניינים|שטחים/)
+    expect(h1).toMatch(/פרויקט|בניינ|שטח/)
+    expect(he.showcaseTitle).toMatch(/בניין|תקל|פניות/)
+    expect(he.howTitle).toMatch(/עובד|וואטסאפ|בניין/)
+    expect(he.headline).toBe('יותר בניינים. פחות כאבי ראש.')
     expect(he.shots.every((s) => s.src.endsWith('.webp'))).toBe(true)
   })
 })

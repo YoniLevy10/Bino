@@ -10,6 +10,10 @@ export type ProjectRow = {
 export type ClientRow = {
   id: string
   name: string
+  activation_status: string
+  activation_notes: string | null
+  activated_at: string | null
+  signup_intent: string | null
   plan_tier: string
   whatsapp_phone_number_id: string | null
   manager_phone: string | null
@@ -68,9 +72,15 @@ export type ClientTask =
   | 'invite'
   | 'logo'
   | 'recover'
+  | 'activation'
   | 'delete'
 
-export type ClientFilter = 'all' | 'open_tickets' | 'no_whatsapp' | 'at_worker_limit'
+export type ClientFilter =
+  | 'all'
+  | 'open_tickets'
+  | 'no_whatsapp'
+  | 'at_worker_limit'
+  | 'pending_activation'
 
 export const PLAN_LABELS: Record<string, string> = {
   starter: 'Starter',

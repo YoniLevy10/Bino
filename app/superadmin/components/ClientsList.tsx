@@ -10,6 +10,7 @@ const FILTERS: { id: ClientFilter; label: string }[] = [
   { id: 'open_tickets', label: 'קריאות פתוחות' },
   { id: 'no_whatsapp', label: 'ללא WhatsApp' },
   { id: 'at_worker_limit', label: 'מכסת עובדים' },
+  { id: 'pending_activation', label: 'ממתינים להפעלה' },
 ]
 
 export function ClientsList({
@@ -126,6 +127,9 @@ export function ClientsList({
                     {atWorkerLimit ? <span className="sa-alert-pill">מכסת עובדים</span> : null}
                     {c.open_tickets_count > 0 ? (
                       <span className="sa-alert-pill sa-alert-pill--warn">יש קריאות</span>
+                    ) : null}
+                    {c.activation_status !== 'active' ? (
+                      <span className="sa-alert-pill">הפעלה: {c.activation_status}</span>
                     ) : null}
                   </div>
                 </button>

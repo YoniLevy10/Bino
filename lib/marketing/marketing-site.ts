@@ -19,20 +19,21 @@ export function getMarketingSiteOrigin(): string {
 export const BINO_PUBLIC_HOST = 'bino.casa'
 
 /** ~50–60 chars for SEOptimer / SERP title length. */
-export const BINO_MARKETING_TITLE = 'BINO — מערכת ניהול פרויקטים, בניינים ושטחים בישראל'
+export const BINO_MARKETING_TITLE =
+  'BINO — יותר בניינים, פחות כאבי ראש | ניהול ואחזקה לחברות'
 
 /** ~120–160 chars for meta description. */
 export const BINO_MARKETING_DESCRIPTION =
-  'BINO — מערכת ניהול פרויקטים, בניינים ושטחים לחברות ניהול בישראל. זיכרון תפעולי לכל אתר, שיוך חכם והוכחת חיסכון — לא רק ועד בית.'
+  'BINO עוזרת לחברות ניהול ואחזקה לנהל פניות דיירים, עובדים ותקלות במקום אחד — דיווח בוואטסאפ, שיוך ומעקב. להגדיל פורטפוליו בלי להכפיל עומס.'
 
 export const BINO_MARKETING_OG_DESCRIPTION =
-  'BINO — מערכת ניהול פרויקטים, בניינים ושטחים בישראל. זיכרון תפעולי והוכחת חיסכון — לא רק ועד בית.'
+  'פניות דיירים, עובדים ותקלות במקום אחד — וואטסאפ, שיוך ומעקב לחברות ניהול בישראל.'
 
 export const BINO_MARKETING_TITLE_EN =
-  'BINO — Project, building & space management (Israel)'
+  'BINO — More buildings, fewer headaches | Property ops'
 
 export const BINO_MARKETING_DESCRIPTION_EN =
-  'BINO — management system for projects, buildings, and spaces in Israel. Operational memory, smart assignment, and proven savings — not committee-only software.'
+  'BINO helps management and maintenance companies handle resident requests, workers, and issues in one place — WhatsApp intake, assignment, and tracking.'
 
 export const BINO_MARKETING_OG_DESCRIPTION_EN =
-  'BINO — projects, buildings, and spaces for Israeli management companies. Operational memory and proven savings — not committee-only software.'
+  'Resident requests, workers, and building issues in one place — for management companies in Israel.'

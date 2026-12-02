@@ -8,8 +8,8 @@ import { purgeLegacyAdminSecret } from '@/lib/superadmin/admin-secret-session'
 import { SuperadminMfaGate } from './components/SuperadminMfaGate'
 import { DEFAULT_SIDEBAR_NAV_ORDER, type SidebarNavItemId } from '@/lib/sidebar-nav'
 import {
+  getTicketsHubNavFeatures,
   parseEnabledNavFeaturesFromDb,
-  SETUP_PACKAGE_NAV_FEATURE_IDS,
 } from '@/lib/client/client-nav-features'
 import { SuperadminOpsPanel } from '@/app/components/superadmin/SuperadminOpsPanel'
 import { MetaWhatsAppPendingPanel } from '@/app/components/settings/MetaWhatsAppPendingPanel'
@@ -20,6 +20,7 @@ import { DesktopTabBar } from './components/DesktopTabBar'
 import { ClientsList } from './components/ClientsList'
 import { ClientHub } from './components/ClientHub'
 import { ClientTaskView } from './components/ClientTaskView'
+import { ClientActivationQueuePanel } from './ClientActivationPanel'
 import { ClientLaunchWizard } from './components/ClientLaunchWizard'
 import { SettingsView } from './components/SettingsView'
 import { SalesLeadsPanel } from './components/SalesLeadsPanel'
@@ -165,6 +166,7 @@ function SuperAdminPanel({ email }: { email: string | null }) {
       if (filter === 'at_worker_limit') {
         if (c.max_workers == null || c.workers_active_count < c.max_workers) return false
       }
+      if (filter === 'pending_activation' && c.activation_status === 'active') return false
       return true
     })
   }, [clients, search, filter])
@@ -305,30 +307,6 @@ function SuperAdminPanel({ email }: { email: string | null }) {
     }
   }
 
-  async function clearFeatures() {
-    if (!selectedClient) return
-    setSavingFeatures(true)
-    setFeaturesError('')
-    try {
-      const res = await fetch(`/api/superadmin/client/${selectedClient.id}`, {
-        method: 'PATCH',
-        headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled_nav_features: null }),
-      })
-      const json = (await res.json()) as { error?: string }
-      if (!res.ok) throw new Error(json.error || 'שגיאה')
-      setClients((prev) =>
-        prev.map((c) => (c.id === selectedClient.id ? { ...c, enabled_nav_features: null } : c)),
-      )
-      setFeaturesDraft([...DEFAULT_SIDEBAR_NAV_ORDER])
-      setSuccess('הוחזר למצב לגסי')
-    } catch (err) {
-      setFeaturesError(err instanceof Error ? err.message : 'שגיאה')
-    } finally {
-      setSavingFeatures(false)
-    }
-  }
-
   async function deleteClient() {
     if (!selectedClient) return
     if (deleteConfirmName.trim() !== selectedClient.name.trim()) {
@@ -440,6 +418,8 @@ function SuperAdminPanel({ email }: { email: string | null }) {
         ) : null}
 
         {tab === 'clients' && launchMode === 'off' && !selectedClientId ? (
+          <>
+            <ClientActivationQueuePanel onOpenClient={(id) => openClient(id, 'activation')} />
           <ClientsList
             clients={clients}
             filtered={filtered}
@@ -454,6 +434,7 @@ function SuperAdminPanel({ email }: { email: string | null }) {
             onOpenClient={(id) => openClient(id)}
             onNewClient={startNewLaunch}
           />
+          </>
         ) : null}
 
         {tab === 'clients' && launchMode === 'off' && selectedClient && clientTask === 'hub' ? (
@@ -491,9 +472,8 @@ function SuperAdminPanel({ email }: { email: string | null }) {
             savingFeatures={savingFeatures}
             featuresError={featuresError}
             onSaveFeatures={() => void saveFeatures()}
-            onClearFeatures={() => void clearFeatures()}
-            onApplySetupPreset={() => setFeaturesDraft([...SETUP_PACKAGE_NAV_FEATURE_IDS])}
             onApplyAllFeatures={() => setFeaturesDraft([...DEFAULT_SIDEBAR_NAV_ORDER])}
+            onApplyTicketsHubDraft={() => setFeaturesDraft(getTicketsHubNavFeatures())}
             deleteConfirmName={deleteConfirmName}
             setDeleteConfirmName={setDeleteConfirmName}
             deleting={deleting}
@@ -506,6 +486,7 @@ function SuperAdminPanel({ email }: { email: string | null }) {
             }}
             onBack={backToHub}
             onOpenTask={(task) => openClient(selectedClient.id, task)}
+            onActivationSaved={() => void loadClients()}
           />
         ) : null}
 
