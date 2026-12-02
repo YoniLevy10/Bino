@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { MarketingLanding } from '@/app/components/marketing/MarketingLanding'
 import { MarketingAnalytics } from '@/app/components/marketing/MarketingAnalytics'
-import { getLegalSiteConfig } from '@/lib/legal-site-config'
 import { waDemoUrl } from '@/lib/marketing/marketing-copy'
 import {
   BINO_MARKETING_DESCRIPTION,
@@ -20,8 +19,7 @@ export const metadata: Metadata = {
 }
 
 export default function MarketingLandingPreviewPage() {
-  const legal = getLegalSiteConfig()
-  const whatsappHref = waDemoUrl('he', legal.phoneConfigured ? legal.phone : undefined)
+  const whatsappHref = waDemoUrl('he')
 
   return (
     <>

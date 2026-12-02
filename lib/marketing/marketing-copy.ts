@@ -45,6 +45,8 @@ export type MarketingCopy = {
   headline: string
   support: string
   ctaDemo: string
+  /** Short label for sticky / compact demo button. */
+  ctaDemoShort: string
   ctaProduct: string
   ctaLogin: string
   /** Self-serve signup — primary conversion on landing. */
@@ -139,6 +141,7 @@ const HE: MarketingCopy = {
   support:
     'BINO עוזרת לחברות ניהול ואחזקה לנהל את פניות הדיירים, העובדים והתקלות במקום אחד — כדי שתוכלו להגדיל את העסק בלי שכל העבודה תיפול עליכם.',
   ctaDemo: 'לתיאום הדגמה אישית',
+  ctaDemoShort: 'תיאום הדגמה',
   ctaProduct: 'בואו נראה איך זה עובד',
   ctaLogin: 'כניסה',
   ctaSignup: 'להרשמה למערכת',
@@ -297,6 +300,7 @@ const EN: MarketingCopy = {
   support:
     'BINO helps management and maintenance companies handle resident requests, field workers, and issues in one place — so you can grow without every task landing on your desk.',
   ctaDemo: 'Book a personal demo',
+  ctaDemoShort: 'Book a demo',
   ctaProduct: 'See how it works',
   ctaLogin: 'Sign in',
   ctaSignup: 'Create an account',
@@ -428,20 +432,27 @@ export const MARKETING_COPY: Record<MarketingLocale, MarketingCopy> = {
   en: EN,
 }
 
-function normalizeWhatsAppNumber(phone?: string): string {
-  const digits = (phone || '').replace(/\D/g, '')
-  if (!digits) return '972548102688'
+/**
+ * Sales / demo CTA WhatsApp — independent of LEGAL_PHONE (often an SMS sender id).
+ * Override with MARKETING_WA_DEMO_PHONE in Vercel if needed.
+ */
+export const MARKETING_WA_DEMO_PHONE_DEFAULT = '972548174688'
 
-  const normalized = digits.startsWith('00')
-    ? digits.slice(2)
-    : digits.startsWith('0')
-      ? `972${digits.slice(1)}`
-      : digits
+function resolveMarketingWaDemoPhone(phone?: string): string {
+  const fromEnv = (typeof process !== 'undefined' ? process.env.MARKETING_WA_DEMO_PHONE : '')?.trim()
+  const raw = (phone || fromEnv || MARKETING_WA_DEMO_PHONE_DEFAULT).replace(/\D/g, '')
+  if (!raw) return MARKETING_WA_DEMO_PHONE_DEFAULT
 
-  return /^\d{10,15}$/.test(normalized) ? normalized : '972548102688'
+  const normalized = raw.startsWith('00')
+    ? raw.slice(2)
+    : raw.startsWith('0')
+      ? `972${raw.slice(1)}`
+      : raw
+
+  return /^\d{10,15}$/.test(normalized) ? normalized : MARKETING_WA_DEMO_PHONE_DEFAULT
 }
 
 export function waDemoUrl(locale: MarketingLocale, phone?: string): string {
-  const number = normalizeWhatsAppNumber(phone)
+  const number = resolveMarketingWaDemoPhone(phone)
   return `https://wa.me/${number}?text=${encodeURIComponent(MARKETING_COPY[locale].waDemoText)}`
 }

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { MarketingLanding } from './components/marketing/MarketingLanding'
 import { MarketingAnalytics } from './components/marketing/MarketingAnalytics'
 import { buildMarketingJsonLd } from '@/lib/marketing/marketing-jsonld'
-import { getLegalSiteConfig } from '@/lib/legal-site-config'
 import { waDemoUrl } from '@/lib/marketing/marketing-copy'
 import {
   BINO_MARKETING_DESCRIPTION,
@@ -70,8 +69,8 @@ export const metadata: Metadata = {
 
 export default function MarketingHomePage() {
   const jsonLd = buildMarketingJsonLd()
-  const legal = getLegalSiteConfig()
-  const whatsappHref = waDemoUrl('he', legal.phoneConfigured ? legal.phone : undefined)
+  // Demo CTA uses sales WhatsApp — not LEGAL_PHONE (SMS sender / ops).
+  const whatsappHref = waDemoUrl('he')
 
   return (
     <>

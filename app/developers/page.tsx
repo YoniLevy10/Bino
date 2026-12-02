@@ -5,7 +5,6 @@ import { MarketingLeadLink } from '@/app/components/marketing/MarketingLeadLink'
 import { SeoGuideShell } from '@/app/components/marketing/SeoGuideArticle'
 import '@/app/components/marketing/seo-guide.css'
 import '@/app/components/marketing/developers-page.css'
-import { getLegalSiteConfig } from '@/lib/legal-site-config'
 import { waDemoUrl } from '@/lib/marketing/marketing-copy'
 import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
 import {
@@ -61,8 +60,7 @@ export const metadata: Metadata = {
 
 export default function DevelopersPage() {
   const jsonLd = buildDevelopersJsonLd()
-  const legal = getLegalSiteConfig()
-  const whatsappHref = waDemoUrl('he', legal.phoneConfigured ? legal.phone : undefined)
+  const whatsappHref = waDemoUrl('he')
 
   return (
     <>

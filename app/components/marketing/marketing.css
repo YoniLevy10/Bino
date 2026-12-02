@@ -1183,6 +1183,7 @@
 
 .bino-marketing--refresh .bino-principles__title-wrap {
   padding-block-start: clamp(28px, 4vw, 44px);
+  padding-inline: clamp(20px, 5.4vw, 82px);
 }
 
 .bino-marketing--refresh .bino-principles__title {
@@ -1198,9 +1199,10 @@
 .bino-marketing--refresh .bino-principles__inner {
   width: min(100%, 1320px);
   margin-inline: auto;
-  padding: 6px clamp(20px, 5.4vw, 82px);
+  padding: clamp(18px, 2.4vw, 28px) clamp(20px, 5.4vw, 82px) clamp(28px, 4vw, 44px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.8vw, 36px);
 }
 
 .bino-marketing--refresh .bino-principle {
@@ -1209,10 +1211,6 @@
   display: flex;
   align-items: flex-start;
   gap: 15px;
-  border-inline-start: 1px solid var(--bino-line);
-}
-
-.bino-marketing--refresh .bino-principle:first-child {
   border-inline-start: 0;
 }
 
@@ -1918,6 +1916,15 @@
     justify-content: center;
     text-align: center;
   }
+
+  .bino-marketing--refresh .bino-principles__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .bino-marketing--refresh .bino-principle {
+    border-inline-start: 0;
+  }
 }
 
 @media (max-width: 620px) {
@@ -1955,32 +1962,34 @@
   }
 
   .bino-marketing--refresh .bino-home-hero__grid {
-    gap: 34px;
-    padding: 46px 18px 64px;
+    gap: 28px;
+    padding: 36px 18px 52px;
   }
 
   .bino-marketing--refresh .bino-eyebrow {
-    margin-bottom: 16px;
-    font-size: 0.76rem;
+    margin-bottom: 14px;
+    font-size: 0.74rem;
   }
 
   .bino-marketing--refresh .bino-home-hero__title {
-    max-width: 13ch;
-    font-size: clamp(2.45rem, 11.5vw, 3.65rem);
-    line-height: 1.1;
+    max-width: 14ch;
+    font-size: clamp(2.05rem, 9.2vw, 2.85rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
   }
 
   .bino-marketing--refresh .bino-home-hero__support {
-    margin-top: 17px;
-    font-size: 1rem;
-    line-height: 1.68;
+    margin-top: 14px;
+    max-width: 36ch;
+    font-size: 0.98rem;
+    line-height: 1.65;
   }
 
   .bino-marketing--refresh .bino-cta {
     align-items: stretch;
     flex-direction: column;
-    gap: 9px;
-    margin-top: 22px;
+    gap: 10px;
+    margin-top: 20px;
   }
 
   .bino-marketing--refresh .bino-cta__primary,
@@ -2048,19 +2057,32 @@
     font-size: 0.68rem;
   }
 
+  .bino-marketing--refresh .bino-principles__title-wrap {
+    padding-block-start: 24px;
+    padding-inline: 18px;
+  }
+
+  .bino-marketing--refresh .bino-principles__title {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+
   .bino-marketing--refresh .bino-principles__inner {
-    padding: 7px 18px;
+    padding: 16px 18px 28px;
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 
   .bino-marketing--refresh .bino-principle {
-    padding: 18px 2px;
+    padding: 18px 16px;
     border-inline-start: 0;
-    border-bottom: 1px solid var(--bino-line);
+    border-bottom: 0;
+    gap: 12px;
   }
 
-  .bino-marketing--refresh .bino-principle:last-child {
-    border-bottom: 0;
+  .bino-marketing--refresh .bino-principle p {
+    max-width: none;
+    font-size: 0.92rem;
+    line-height: 1.6;
   }
 
   .bino-marketing--refresh .bino-audience-section,
@@ -2068,7 +2090,7 @@
   .bino-marketing--refresh .bino-results,
   .bino-marketing--refresh .bino-how-section,
   .bino-marketing--refresh .bino-faq-section {
-    padding: 64px 20px;
+    padding: 56px 18px;
   }
 
   .bino-marketing--refresh .bino-audience-section h2,
@@ -2254,7 +2276,7 @@
   position: fixed;
   z-index: 50;
   inset-inline: 12px;
-  bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   display: none;
   gap: 8px;
   padding: 10px;
@@ -2274,11 +2296,14 @@
   justify-content: center;
   gap: 6px;
   min-height: 46px;
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-radius: 12px;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 750;
   text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bino-marketing--refresh .bino-sticky-signup__btn {
@@ -2293,6 +2318,10 @@
 }
 
 @media (max-width: 900px) {
+  .bino-marketing--refresh main {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
   .bino-marketing--refresh .bino-sticky-signup {
     display: flex;
   }
