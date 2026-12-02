@@ -35,13 +35,13 @@
 
 - `lib/palgate/*` — credentials per client / env pilot, derived token, `open-gate` server-only
 - `/parking` — רישום רכבים + כפתור פתיחה
-- Middleware / allowlist — פיילוט סביון; אין iframe
+- Middleware / allowlist — פיילוט סביון; Management iframe = מחקר נפרד (`BINO_ACCESS_PALGATE_FEASIBILITY_HE.md`)
 
 | אפשרות מיזוג | יתרון | חיסרון | המלצה |
 |--------------|--------|---------|--------|
 | **A. API רשמי** (אם יאושר) | זיכרון תפעולי ב־BINO, open-gate כמו PalGate | תלוי חוזה + docs | **מועדף** אם יש API אמיתי |
 | **B. Deep-link / אפליקציה** | מהיר, בלי reverse-engineer | בלי operational memory | מקובל כ־MVP זמני |
-| **C. iframe Management** | — | X-Frame / auth / בלי בידול | **נדחה** (כמו PalGate) |
+| **C. iframe Management** | חיכוך נמוך בלבד | auth נפרד / cookies / בלי בידול / ToS | PalGate: POC iframe **כן נצבע** — ראו `BINO_ACCESS_PALGATE_FEASIBILITY_HE.md`; לא ברירת מחדל ל־Ofer בלי בדיקה מקבילה |
 | **D. Reverse-engineer** | — | שביר / ToS | לא להרחיב מעבר לפיילוט PalGate |
 
 ### MVP מוצע (רק אחרי אישור API בכתב)
@@ -61,6 +61,6 @@
 
 ## המלצת סגירה
 
-1. **PalGate:** להישאר פיילוט לא־רשמי סביון; בלי iframe; בלי כפר דוד.
+1. **PalGate:** פיילוט Linked Device סביון נשאר נפרד; iframe לפורטל — ראו `BINO_ACCESS_PALGATE_FEASIBILITY_HE.md` (POC נצבע; מודול מלא רק אחרי אישור). בלי כפר דוד.
 2. **עופר שערים:** לפנות בכתב לאישור API (docs + sandbox) — אם יש → תכנון אינטגרציה לפי אפשרות A; אם אין → deep-link בלבד או ספק אחר.
 3. **עד החלטה:** אין קוד מוצר, אין paid signup, אין live open.

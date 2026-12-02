@@ -8,7 +8,7 @@
 | **Grow** | עמלת כרטיס אשראי **זר** (~2.5% לפי רן) | טרם נשלח | **ממתין לשאילתה** | אין UI עמלה; אחרי תשובה — שורת קריאה בלבד בכרטיס חיוב אם יש שדה ב־webhook/`getTransactionInfo` |
 | **Financy / Open Finance** | B2B 50–60 חשבונות ועד | נשלח 18.11 ל־`ask@open-finance.ai` | **ממתין לתשובה** | AIS/העברות חברת ניהול; לא סליקת דיירים |
 | **Financy** | מנוי | Pro עד 17/12/2026 → Starter שנתי | פעיל | תזכורת מכסות לפני הדמוטינג |
-| **PalGate** | API רשמי | בעלים אישר: **אין API מסחרי** | **אין API רשמי — confirmed** | פיילוט סביון בלבד (Linked Device לא־רשמי). **אין iframe** ל־Management. בלי כפר דוד / הרחבה |
+| **PalGate** | API רשמי | בעלים אישר: **אין API מסחרי** | **אין API רשמי — confirmed** | פיילוט Linked Device סביון + **Management = deep-link בלבד** ל־`portal.pal-es.com` (ToS §5.3/§7.6 **אוסרים iframe**). ראו [`BINO_ACCESS_PALGATE_FEASIBILITY_HE.md`](./planning/BINO_ACCESS_PALGATE_FEASIBILITY_HE.md). בלי כפר דוד / הרחבה |
 | **עופר שערים** | שערים / בקרת כניסה | — | **אין חיבור בקוד** (probe 2026-12-02) | מחקר: [`docs/planning/OFER_GATES_INTEGRATION_RESEARCH_HE.md`](./planning/OFER_GATES_INTEGRATION_RESEARCH_HE.md) |
 | **אינטרקום / ביומטרי** | כניסה לבניינים (כפר דוד) | טרם זוהה יצרן | **מחקר** | אין קוד; לאסוף דגם/יצרן מרן |
 | **Feezback** | בנקאות פתוחה | השיבו 17.11 | PIS בלי רישיון; AIS דורש רישיון ISA | לא מסלול פעיל כרגע |
@@ -27,10 +27,12 @@
 
 ## PalGate
 
-- **אין API רשמי** (אישור בעלים 2026-12). iframe ל־PalGate Management — **נדחה** (X-Frame / auth נפרד / בלי זיכרון תפעולי).
-- פיילוט סביון: Linked Device + `api1.pal-es.com` לא־רשמי בלבד; מסך `/parking` מזהיר על כך.
+- **אין API רשמי** (אישור בעלים 2026-12).
+- **Management (2026-12-02):** POC טכני הראה ש־iframe נצבע, אך [תנאי השימוש של PAL](https://www.pal-es.com/he/terms/) §5.3 ו־§7.6 **אוסרים במפורש** הצגת תוכן האפליקציה באתר חיצוני / ב־iframe. Phase 2: **עצירת embed** → deep-link בלבד מ־`/parking`. דוח: [`planning/BINO_ACCESS_PALGATE_FEASIBILITY_HE.md`](./planning/BINO_ACCESS_PALGATE_FEASIBILITY_HE.md).
+- פיילוט סביון: Linked Device + `api1.pal-es.com` לא־רשמי בלבד; מסך `/parking` מפריד במפורש בין פורטל רשמי לבין פיילוט פתיחת שער.
 - Device ID / טלפון לפיילוט סביון נשמרו אצל הבעלים — session token דורש Device Linking.
 - **כפר דוד:** לא ב־allowlist (`lib/palgate/pilot.ts`) עד ספק עם API אמיתי + החלטת בעלים.
+- **המשך:** רק אחרי אישור כתוב מ־PAL להטמעה או API מסחרי.
 
 ## עופר שערים
 

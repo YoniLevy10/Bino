@@ -1,8 +1,8 @@
 'use client'
 
 /**
- * חניונים — Savion PalGate pilot only.
- * Add a vehicle plate / identifier, then open the home gate via PalGate cloud.
+ * חניונים — PAL portal deep-link (official) + Savion Linked Device pilot (unofficial).
+ * No iframe: PAL ToS §5.3 / §7.6 forbid embedding portal content on external sites.
  */
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { toast } from '@/lib/errors/error-handler'
@@ -18,6 +18,8 @@ import {
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { PageTransitionLoader } from '@/app/components/page-skeleton'
+
+const PAL_PORTAL_URL = 'https://portal.pal-es.com/'
 
 type Vehicle = {
   id: string
@@ -88,6 +90,10 @@ export default function ParkingPage() {
     void load()
   }, [load])
 
+  function openPalPortal() {
+    window.open(PAL_PORTAL_URL, '_blank', 'noopener,noreferrer')
+  }
+
   async function onAdd(e: FormEvent) {
     e.preventDefault()
     if (!plate.trim()) {
@@ -157,15 +163,82 @@ export default function ParkingPage() {
       ) : (
         <PageHeader
           title="חניונים"
-          subtitle="פיילוט סביון — ממתין לחיבור ספק / Linked Device"
+          subtitle="ניהול בפורטל PAL הרשמי · פיילוט פתיחת שער נפרד"
         />
       )}
 
       <div style={{ padding: isMobile ? '12px 16px' : '0 0 24px', maxWidth: 720, margin: '0 auto' }}>
+        {/* Primary: official PAL portal — deep-link only (ToS forbid iframe) */}
+        <Card style={{ marginBottom: 20, padding: 16 }}>
+          <h2
+            style={{
+              margin: '0 0 8px',
+              fontSize: 17,
+              fontWeight: 700,
+              color: theme.colors.textPrimary,
+            }}
+          >
+            ניהול בפורטל PAL
+          </h2>
+          <p
+            style={{
+              margin: '0 0 10px',
+              fontSize: 14,
+              lineHeight: 1.55,
+              color: theme.colors.textSecondary,
+            }}
+          >
+            הוספת והסרת רכבים, משתמשים מורשים ושערים מתבצעים בחשבון PAL שלכם. התחברות אחת
+            לפורטל מכסה את כל השערים שכבר משויכים לאותו חשבון — אין צורך בהתחברות נפרדת לכל
+            בניין מתוך BINO.
+          </p>
+          <p
+            style={{
+              margin: '0 0 12px',
+              fontSize: 13,
+              lineHeight: 1.5,
+              color: theme.colors.textMuted,
+            }}
+          >
+            BINO לא שומר סיסמאות או Session של PAL, לא מסנכרן פעולות מהפורטל, ואינו מציג
+            סטטוס «מחובר» (לא ניתן לאמת בלי לקרוא Session של PAL). הטמעת הפורטל בתוך העמוד
+            אסורה לפי תנאי השימוש של PAL — לכן נפתח חלון/לשונית נפרדים.
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button type="button" onClick={openPalPortal}>
+              פתח פורטל PAL
+            </Button>
+            <a
+              href={PAL_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              style={{
+                fontSize: 13,
+                color: theme.colors.primary,
+                wordBreak: 'break-all',
+              }}
+            >
+              {PAL_PORTAL_URL}
+            </a>
+          </div>
+        </Card>
+
         {loading ? (
           <PageTransitionLoader />
         ) : (
           <>
+            <h2
+              style={{
+                margin: '0 0 10px',
+                fontSize: 16,
+                fontWeight: 700,
+                color: theme.colors.textPrimary,
+              }}
+            >
+              פיילוט פתיחת שער (לא רשמי)
+            </h2>
+
             <Card style={{ marginBottom: 16, padding: 16 }}>
               <p
                 style={{
@@ -177,10 +250,12 @@ export default function ParkingPage() {
                 }}
               >
                 פיילוט לא־רשמי: אין API מסחרי מ־PalGate. פתיחת שער דורשת Linked Device + משתני
-                שרת. עד אישור ספק / הגדרת env — השער לא ייפתח מהענן.
+                שרת. עד אישור ספק / הגדרת env — השער לא ייפתח מהענן. זה נפרד מניהול ההרשאות
+                בפורטל PAL למעלה.
               </p>
               <p style={{ margin: '0 0 8px', fontSize: 14, color: theme.colors.textSecondary, lineHeight: 1.5 }}>
-                הוסיפו מספר רכב (או מזהה) לרישום פנימי ב־BINO. הפיילוט פעיל רק בלקוח סביון.
+                הוסיפו מספר רכב (או מזהה) לרישום פנימי ב־BINO. הפיילוט פעיל רק בלקוח סביון /
+                לקוחות עם PalGate מופעל.
               </p>
               <p
                 style={{
