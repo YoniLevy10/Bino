@@ -217,6 +217,7 @@ export async function runClientWhatsAppAiChat(
   })
   if (!decision) return { kind: 'passthrough' }
 
+  // Never re-search buildings when the resident/session already has a project.
   if (!project && decision.search_query) {
     const matches = await searchBuildings(decision.search_query, supabaseAdmin, clientId)
     if (matches.length === 1) {
@@ -234,6 +235,7 @@ export async function runClientWhatsAppAiChat(
     latestUserText: text,
     project,
     portalUrl,
+    history,
   })
 
   if (turn.kind === 'reply') {

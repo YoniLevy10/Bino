@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import {
+  applyDetectedLanguage,
+  isVagueTicketDescription,
+  resolveAiChatTurn,
+  type AiChatDecision,
+} from '@/lib/whatsapp-ai-chat/decision'
+
+const PROJECT = { id: 'proj-1', name: 'Tower A' }
+
+describe('isVagueTicketDescription', () => {
+  it('treats short issue without location as vague (EN)', () => {
+    expect(isVagueTicketDescription('There is a broken Windows')).toBe(true)
+    expect(isVagueTicketDescription('broken window')).toBe(true)
+  })
+
+  it('treats Hebrew short issue without location as vague', () => {
+    expect(isVagueTicketDescription('חלון שבור')).toBe(true)
+  })
+
+  it('accepts detailed issue with location', () => {
+    expect(
+      isVagueTicketDescription('Broken window in apartment 5 living room, glass on the floor')
+    ).toBe(false)
+    expect(isVagueTicketDescription('חלון שבור בדירה 12 בסלון, זכוכית על הרצפה')).toBe(false)
+  })
+})
+
+describe('resolveAiChatTurn — multilingual ticket intake', () => {
+  it('does not emit generic English help after a ticket-like message when language wipe cleared Hebrew', () => {
+    const staleHebrew: AiChatDecision = {
+      reply: 'יוני, הבנתי שיש חלון שבור. באיזה חדר?',
+      language: 'he',
+      action: 'reply',
+      ticket_description: null,
+      search_query: null,
+    }
+    const decision = applyDetectedLanguage(staleHebrew, 'There is a broken Windows')
+    expect(decision.reply).toBe('')
+    expect(decision.language).toBe('en')
+
+    const turn = resolveAiChatTurn({
+      decision,
+      latestUserText: 'There is a broken Windows',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind !== 'reply') return
+    expect(turn.language).toBe('en')
+    expect(turn.text).toMatch(/where exactly/i)
+    expect(turn.text).not.toMatch(/how can i help/i)
+  })
+
+  it('opens with merged history after location answer (keeps original issue)', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'en',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'Living room, 3rd floor',
+      project: PROJECT,
+      portalUrl: null,
+      history: [
+        { role: 'user', text: 'There is a broken Windows' },
+        { role: 'assistant', text: 'Got it: “There is a broken Windows”. Where exactly?' },
+      ],
+    })
+    expect(turn.kind).toBe('open_ticket')
+    if (turn.kind === 'open_ticket') {
+      expect(turn.description).toMatch(/broken Windows/i)
+      expect(turn.description).toMatch(/Living room/i)
+    }
+  })
+
+  it('opens when description is already technician-ready', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'en',
+        action: 'open_ticket',
+        ticket_description:
+          'Broken window in apt 5 living room, glass on floor, kids at home',
+        search_query: null,
+      },
+      latestUserText: 'Broken window in apt 5 living room, glass on floor, kids at home',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('open_ticket')
+  })
+
+  it('clarifies Hebrew short reports instead of opening immediately', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'he',
+        action: 'open_ticket',
+        ticket_description: 'חלון שבור',
+        search_query: null,
+      },
+      latestUserText: 'חלון שבור',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text).toMatch(/איפה בדיוק/)
+    }
+  })
+})

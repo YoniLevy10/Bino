@@ -91,7 +91,7 @@ import {
   reporterDisplayNameForNotification,
 } from '@/lib/residents/residents-whatsapp'
 import { isWhatsAppAiIntakeEnabled } from '@/lib/whatsapp/whatsapp-ai'
-import { isClientWhatsAppAiChatEnabled } from '@/lib/whatsapp-ai-chat/gate'
+import { isWhatsAppAiChatEnabledForInbound } from '@/lib/whatsapp-ai-chat/gate'
 import { runClientWhatsAppAiChat } from '@/lib/whatsapp-ai-chat/run'
 import { runUnknownResidentAiIntake } from '@/lib/whatsapp-webhook/ai-unknown-resident-intake'
 import { translateToHebrew } from '@/lib/google/google-translate'
@@ -861,7 +861,11 @@ export async function runWhatsAppInboundBackground(
     // so every live number keeps the flow below. Any failure falls through.
     let clientAiChatOn = false
     try {
-      clientAiChatOn = await isClientWhatsAppAiChatEnabled(supabaseAdmin, webhookClientId)
+      clientAiChatOn = await isWhatsAppAiChatEnabledForInbound(
+        supabaseAdmin,
+        webhookClientId,
+        from
+      )
     } catch (chatGateErr) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat gate failed; using existing flow', {
         err: chatGateErr instanceof Error ? chatGateErr.message : String(chatGateErr),

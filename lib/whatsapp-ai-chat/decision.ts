@@ -32,18 +32,46 @@ export type AiChatPromptInput = {
   projectKnown: boolean
 }
 
-const CHAT_SYSTEM = `אתה נציג WhatsApp של Bino, מערכת תחזוקת בניינים.
-דבר בשפת הדייר (עברית, צרפתית, אנגלית, או השפה שבה פנה). הודעות קצרות, עד 3 משפטים, טון חם ומקצועי.
-תפקידך בקצה: לפתוח תקלה. בנוסף מותר רק לבקש קישור לאזור הדיירים.
+const CHAT_SYSTEM = `You are Bino WhatsApp support for building maintenance.
+LANGUAGE (critical): Match the Latest resident message only.
+- English text → language="en" and reply in English.
+- French text → language="fr" and reply in French.
+- Hebrew text → language="he" and reply in Hebrew.
+Do NOT keep answering in Hebrew just because earlier history was Hebrew.
+Max 2 short sentences. Professional tone.
 
-חוקים:
-- אל תמציא קישורים, כתובות, מספרי תקלה או בניינים.
-- אל תכלול URL בתשובה. השרת מוסיף קישור אמיתי רק כש-action=portal_link.
-- ברכה או שיחת חולין: action=reply, בלי לפתוח תקלה.
-- בקשה לאזור דיירים / לינק / פורטל: action=portal_link.
-- תיאור תקלה: action=open_ticket ו-ticket_description עם תיאור קצר.
-- אם אין בניין מזוהה והדייר נתן רחוב או שם בניין: search_query עם הטקסט לחיפוש.
-- החזר JSON בלבד, בלי markdown.`
+ONLY job: open a maintenance ticket, or give the resident-area link.
+
+ALLOWED:
+1) If building is UNKNOWN: ask for street+number OR set search_query from their text.
+2) If the issue is NOT detailed enough for a technician (missing where in the building and/or what exactly broke): action=reply and ask 1 short clarifying question (location, then what/urgency). Cap at 2–3 questions total in the whole chat, then open.
+3) When detailed enough for a tech (what + where, or a long clear description): action=open_ticket + ticket_description (merge details from earlier messages).
+4) Resident asks for portal/resident area: action=portal_link.
+5) Greeting only on first turn; do not re-greet if history already has a greeting.
+
+HARD RULES when Known building is set:
+- NEVER ask which building.
+- NEVER set search_query.
+- Do not restart the flow or re-ask "do you want to open a ticket?".
+- A problem description in ANY language (e.g. "There is a broken window") is NOT a greeting — clarify or open_ticket; never a generic "how can I help".
+
+FORBIDDEN:
+- Invent ticket numbers, statuses, building names, addresses, worker names, or URLs.
+- Promise arrival times, prices, or outcomes.
+- Say a ticket was closed / assigned / in progress.
+- Free chat off maintenance / ticket / portal.
+- Put a URL in reply (server adds portal link only for portal_link).
+- Repeating the same generic help line after the resident already described a problem.
+
+Vague issues (e.g. TV / door / water / broken window without location): ask clarifying questions first; keep their words; open when location + issue are clear OR after 2–3 bot turns.
+
+Actions:
+- greeting / clarify: reply
+- portal link: portal_link
+- clear issue: open_ticket + ticket_description
+- building text while building unknown: search_query
+
+Return JSON only, no markdown.`
 
 export function stripModelUrls(text: string): string {
   return text
@@ -51,6 +79,53 @@ export function stripModelUrls(text: string): string {
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+/** Detect he/fr/en from the latest message script. Null when too short/ambiguous. */
+export function detectResidentLangFromText(text: string): ResidentLang | null {
+  const t = text.trim()
+  if (!t) return null
+  const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
+  const latin = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length
+  if (hebrew === 0 && latin === 0) return null
+  if (hebrew >= 2 && hebrew >= latin) return 'he'
+  if (latin >= 2 && latin > hebrew) {
+    const lower = t.toLowerCase()
+    if (
+      /[àâäéèêëïîôùûüçœ]/i.test(t) ||
+      /\b(bonjour|merci|salut|oui|non|appartement|immeuble|panne|ascenseur|s'il|svp|pour|avec|dans)\b/i.test(
+        lower
+      )
+    ) {
+      return 'fr'
+    }
+    return 'en'
+  }
+  return null
+}
+
+export function replyMatchesLanguage(reply: string, lang: ResidentLang): boolean {
+  const t = reply.trim()
+  if (!t) return true
+  const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
+  const latin = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length
+  if (lang === 'he') return hebrew > 0
+  return latin > 0 && hebrew === 0
+}
+
+/** Prefer script of latest message over model language / stale Hebrew history. */
+export function applyDetectedLanguage(
+  decision: AiChatDecision,
+  latestUserText: string
+): AiChatDecision {
+  const detected = detectResidentLangFromText(latestUserText)
+  if (!detected) return decision
+  const next: AiChatDecision = { ...decision, language: detected }
+  if (!replyMatchesLanguage(next.reply, detected)) {
+    // Drop wrong-language model reply — server templates fill clarify/help text.
+    next.reply = ''
+  }
+  return next
 }
 
 function stripJsonFence(raw: string): string {
@@ -105,6 +180,49 @@ export function needIssueReply(lang: ResidentLang, buildingName: string): string
   return `הבניין: ${buildingName}. כתבו בקצרה מה התקלה ואפתח אותה.`
 }
 
+const LOCATION_HINT =
+  /\b(floor|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stair|entrance|unit)\b|קומה|דירה|חדר|סלון|לובי|מסדרון|חניה|מעלית|מטבח|שירותים|מרתף|גג|מדרגות|כניסה|שטח\s*משותף|\b(étage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall)\b/i
+
+/** Too thin for a technician alone — ask where / what before opening. */
+export function isVagueTicketDescription(text: string): boolean {
+  const t = text.trim()
+  if (!t) return true
+  if (t.length < 10) return true
+  const words = t.split(/\s+/).filter(Boolean)
+  if (words.length <= 2 && t.length < 24) return true
+  // Short reports without a place in the building still need a follow-up.
+  if (t.length < 80 && words.length <= 8 && !LOCATION_HINT.test(t)) return true
+  return false
+}
+
+export function needClarifyIssueReply(lang: ResidentLang, partial: string): string {
+  const hint = partial.trim().slice(0, 40)
+  if (lang === 'fr') {
+    return hint
+      ? `Compris : « ${hint} ». Où exactement (étage / appartement / parties communes) ? Y a-t-il un danger immédiat ?`
+      : 'Pouvez-vous préciser où et ce qui ne fonctionne pas ?'
+  }
+  if (lang === 'en') {
+    return hint
+      ? `Got it: “${hint}”. Where exactly (floor / apt / common area)? Any immediate danger or leak?`
+      : 'Can you say where it is and what exactly is wrong?'
+  }
+  return hint
+    ? `הבנתי: «${hint}». איפה בדיוק (קומה / דירה / שטח משותף)? יש סכנה מיידית או נזילה?`
+    : 'אפשר לפרט איפה זה ומה בדיוק לא תקין?'
+}
+
+/** Second clarify — access / urgency so a tech can prepare. */
+export function needClarifyAccessReply(lang: ResidentLang): string {
+  if (lang === 'fr') {
+    return "Merci. Faut-il entrer chez vous, et c'est urgent aujourd'hui ?"
+  }
+  if (lang === 'en') {
+    return 'Thanks. Do we need access to your apartment, and is it urgent today?'
+  }
+  return 'תודה. צריך כניסה לדירה, והאם זה דחוף להיום?'
+}
+
 export type ResolvedAiChatTurn =
   | { kind: 'reply'; text: string; language: ResidentLang }
   | { kind: 'open_ticket'; description: string; language: ResidentLang; projectId: string }
@@ -113,15 +231,41 @@ export type ResolvedAiChatTurn =
  * Server policy. portalUrl is attached only when the server already resolved a project.
  * Model URLs are never forwarded.
  */
+/** Merge resident answers from this chat so clarifies don't drop the original issue. */
+export function mergeResidentTicketDescription(
+  latestUserText: string,
+  history: AiChatHistoryItem[] = [],
+  modelDescription?: string | null
+): string {
+  const parts: string[] = []
+  for (const h of history) {
+    if (h.role !== 'user') continue
+    const t = h.text.trim()
+    if (t && acceptTicketDescriptionInSession(t)) parts.push(t)
+  }
+  const latest = latestUserText.trim()
+  if (latest && acceptTicketDescriptionInSession(latest) && parts[parts.length - 1] !== latest) {
+    parts.push(latest)
+  }
+  const fromModel = modelDescription?.trim()
+  if (fromModel && acceptTicketDescriptionInSession(fromModel) && !parts.includes(fromModel)) {
+    parts.unshift(fromModel)
+  }
+  return parts.join(' — ').trim()
+}
+
 export function resolveAiChatTurn(input: {
   decision: AiChatDecision
   latestUserText: string
   project: { id: string; name: string } | null
   portalUrl: string | null
+  /** Prior turns — used to cap clarifying questions at 3 bot replies. */
+  history?: AiChatHistoryItem[]
 }): ResolvedAiChatTurn {
-  const { decision, latestUserText, project, portalUrl } = input
+  const { decision, latestUserText, project, portalUrl, history = [] } = input
   const lang = decision.language
   const reply = stripModelUrls(decision.reply)
+  const botTurns = history.filter((h) => h.role === 'assistant').length
 
   if (decision.action === 'portal_link') {
     if (project && portalUrl) {
@@ -141,17 +285,52 @@ export function resolveAiChatTurn(input: {
     if (!project) {
       return { kind: 'reply', language: lang, text: reply || needBuildingReply(lang) }
     }
-    const fromModel = decision.ticket_description?.trim() || ''
-    const description = acceptTicketDescriptionInSession(fromModel)
-      ? fromModel
-      : acceptTicketDescriptionInSession(latestUserText)
-        ? latestUserText.trim()
-        : null
+    const description = mergeResidentTicketDescription(
+      latestUserText,
+      history,
+      decision.ticket_description
+    )
     if (!description) {
       return {
         kind: 'reply',
         language: lang,
         text: reply || needIssueReply(lang, project.name),
+      }
+    }
+    // Max ~2–3 clarifying turns; after that open with what we have.
+    if (isVagueTicketDescription(description) && botTurns < 3) {
+      const clarify =
+        reply ||
+        (botTurns >= 1
+          ? needClarifyAccessReply(lang)
+          : needClarifyIssueReply(lang, latestUserText.trim() || description))
+      return {
+        kind: 'reply',
+        language: lang,
+        text: clarify,
+      }
+    }
+    return {
+      kind: 'open_ticket',
+      description,
+      language: lang,
+      projectId: project.id,
+    }
+  }
+
+  // Model said "reply" (or language wipe emptied Hebrew) but the resident
+  // already described a problem — continue ticket intake, not generic help.
+  if (project && acceptTicketDescriptionInSession(latestUserText)) {
+    const description = mergeResidentTicketDescription(latestUserText, history)
+    if (isVagueTicketDescription(description) && botTurns < 3) {
+      return {
+        kind: 'reply',
+        language: lang,
+        text:
+          reply ||
+          (botTurns >= 1
+            ? needClarifyAccessReply(lang)
+            : needClarifyIssueReply(lang, latestUserText.trim())),
       }
     }
     return {
@@ -188,6 +367,8 @@ ${history}
 
 Known resident: ${input.residentName || '(unknown)'}
 Known building: ${input.projectKnown ? input.projectName || '(yes)' : '(none)'}
+${input.projectKnown ? 'Building already known — do not ask about building or set search_query.' : 'Building unknown — ask address or set search_query.'}
+Reply language MUST match the Latest resident message (not older history).
 
 Return JSON:
 {
@@ -204,6 +385,7 @@ export async function decideClientAiChatTurn(
 ): Promise<AiChatDecision | null> {
   const resolved = resolveWhatsAppAiModel('chat')
   if (!resolved) return null
+  const detected = detectResidentLangFromText(input.latestUserText)
   try {
     const { text } = await generateText({
       model: resolved.model,
@@ -214,7 +396,9 @@ export async function decideClientAiChatTurn(
       abortSignal: AbortSignal.timeout(12_000),
     })
     if (!text?.trim()) return null
-    return parseAiChatDecision(text)
+    const parsed = parseAiChatDecision(text, detected || 'he')
+    if (!parsed) return null
+    return applyDetectedLanguage(parsed, input.latestUserText)
   } catch (e) {
     console.warn(
       '[whatsapp-ai-chat] decision failed:',
