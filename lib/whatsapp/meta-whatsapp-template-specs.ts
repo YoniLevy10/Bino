@@ -37,9 +37,12 @@ export const META_WHATSAPP_TEMPLATE_SPECS: MetaTemplateSpec[] = [
     languageLabel: 'עברית',
     purpose: 'עדכון לדייר שהתקלה נסגרה (אוטומטי + תיבת WhatsApp + קמפיין)',
     body:
-      'שלום, התקלה שדיווחתם בבניין {{1}} טופלה ונסגרה.\n\n' +
+      'שלום, התקלה מספר #{{1}} שדיווחתם בבניין {{2}} טופלה ונסגרה.\n\n' +
       'אם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
-    variables: [{ index: 1, label: 'שם בניין / פרויקט', sample: 'מקור חיים 40ב' }],
+    variables: [
+      { index: 1, label: 'מספר תקלה', sample: '128' },
+      { index: 2, label: 'שם בניין / פרויקט', sample: 'מקור חיים 40ב' },
+    ],
     header: null,
     footer: null,
     buttonComponents: null,
@@ -48,6 +51,7 @@ export const META_WHATSAPP_TEMPLATE_SPECS: MetaTemplateSpec[] = [
       'ללא אימוג\'ים — Meta דוחה לפעמים.',
       'קטגוריה Utility בלבד — לא Marketing.',
       'שם התבנית ב-Meta חייב להיות בדיוק: ticket_closed',
+      '{{1}} = מספר תקלה, {{2}} = שם בניין — סדר הפרמטרים בשליחה חייב להתאים.',
     ],
   },
   {

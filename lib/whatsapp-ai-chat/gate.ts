@@ -1,14 +1,14 @@
 /**
- * Opt-in gate for the per-client WhatsApp chatbot.
+ * Gate for the WhatsApp chatbot.
  *
- * Required for any AI chat turn:
+ * On when:
  *   1. WHATSAPP_AI_CHAT_ENABLED=true
- *   2. client_whatsapp_ai_chat.enabled for that client
+ *   2. The client has no row, or client_whatsapp_ai_chat.enabled is not false
+ *      (enabled=false is the only opt-out)
  *
- * Optional pilot lock (safe try-before-rollout):
- *   3. If WHATSAPP_AI_CHAT_PILOT_PHONES is set (comma-separated digits),
- *      only those sender phones get AI; everyone else stays on templates.
- *      Empty / unset = all phones on an enabled client.
+ * Optional phone lock:
+ *   3. If WHATSAPP_AI_CHAT_PILOT_PHONES is set, only those senders get AI.
+ *      Empty / unset = every phone.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLogger } from '@/lib/shared/logging'
@@ -60,7 +60,9 @@ export async function isClientWhatsAppAiChatEnabled(
     return false
   }
 
-  return (data as { enabled?: boolean } | null)?.enabled === true
+  const row = data as { enabled?: boolean } | null
+  if (!row) return true
+  return row.enabled !== false
 }
 
 /** Full inbound gate: client opt-in + optional pilot phone allowlist. */

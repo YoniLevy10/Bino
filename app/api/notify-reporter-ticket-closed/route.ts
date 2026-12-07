@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     const { data: ticket, error: ticketError } = await supabaseAdmin
       .from('tickets')
-      .select('id, status, reporter_phone, project_id, client_id, projects (name)')
+      .select('id, status, reporter_phone, ticket_number, language, project_id, client_id, projects (name)')
       .eq('id', ticket_id)
       .eq('client_id', clientId)
       .is('deleted_at', null)
@@ -57,6 +57,8 @@ export async function POST(req: Request) {
 
     const t = ticket as {
       reporter_phone?: string | null
+      ticket_number?: number | null
+      language?: string | null
       projects?: { name?: string | null } | { name?: string | null }[] | null
     }
     const proj = t.projects
@@ -68,6 +70,8 @@ export async function POST(req: Request) {
       reporterPhone: t.reporter_phone,
       projectName: projectName || 'הבניין',
       ticketId: ticket_id,
+      ticketNumber: t.ticket_number,
+      language: t.language,
     })
 
     logger.info('NOTIFY_CLOSED', 'Reporter notify after close', {

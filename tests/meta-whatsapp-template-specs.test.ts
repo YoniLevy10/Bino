@@ -29,8 +29,9 @@ describe('meta whatsapp template specs (Composio create)', () => {
     const body0 = payload.components[0]
     expect(body0?.type).toBe('BODY')
     if (body0?.type === 'BODY') {
-      expect(body0.text).toContain('{{1}}')
-      expect(body0.example?.body_text?.[0]?.[0]).toBeTruthy()
+      expect(body0.text).toContain('#{{1}}')
+      expect(body0.text).toContain('{{2}}')
+      expect(body0.example?.body_text?.[0]).toEqual(['128', 'מקור חיים 40ב'])
     }
   })
 

@@ -159,11 +159,13 @@ export function inboxTemplateParamsFromContext(
   if (templateId === 'manager_reply') {
     values = [ctx.resident_name, '']
   } else if (templateId === 'ticket_closed') {
+    const closed = ctx.recent_closed_ticket
+    const ticketNumber = closed ? String(closed.ticket_number) : ''
     const building =
+      closed?.building_name ||
       ctx.building_name ||
-      ctx.recent_closed_ticket?.building_name ||
       'הבניין'
-    values = [building.slice(0, 60)]
+    values = [ticketNumber.slice(0, 20), building.slice(0, 60)]
   } else if (templateId === 'sla_escalation') {
     const t = ctx.open_ticket
     values = t ? [String(t.ticket_number), t.description] : ['', '']

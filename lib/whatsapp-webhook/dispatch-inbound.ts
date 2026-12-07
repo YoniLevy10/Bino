@@ -70,6 +70,8 @@ import {
 import type { WhatsAppTemplateKey } from '@/lib/whatsapp/whatsapp-template-keys'
 import { WHATSAPP_TEMPLATE_EDITOR_DEFAULTS, SMS_TEMPLATE_EDITOR_DEFAULTS } from '@/lib/whatsapp/whatsapp-template-keys'
 import { resolveWhatsAppTemplateMessage, resolveSmsTemplateMessage } from '@/lib/whatsapp/whatsapp-templates'
+import { sendResidentTextOrTemplate } from '@/lib/whatsapp/whatsapp-resident-outbound'
+import { buildTicketOpenedResidentMessage } from '@/lib/whatsapp/whatsapp-ticket-opened-message'
 import { sendManagerSMS, getManagerPhoneFromEnv } from '@/lib/sms/sms-send'
 import { autoAssignTicketFromProject } from '@/lib/assign-ticket-worker'
 import { notifyAlertWorkersOnNewTicket } from '@/lib/notify/notify-field-workers-new-ticket'
@@ -857,9 +859,10 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
-    // Opt-in chatbot for one new tenant. Master env + client row both default off,
-    // so every live number keeps the flow below. Any failure falls through.
+    // AI chat is on for every client when the master flag is true, unless that
+    // client opted out. Any failure falls through to the template flow.
     let clientAiChatOn = false
+    let aiLanguageLocked = false
     try {
       clientAiChatOn = await isWhatsAppAiChatEnabledForInbound(
         supabaseAdmin,
@@ -884,6 +887,7 @@ export async function runWhatsAppInboundBackground(
         if (chatResult.kind === 'open_ticket') {
           openTicketAfterBuildingSearch = chatResult.description
           residentLang = chatResult.language
+          aiLanguageLocked = true
         }
       } catch (chatErr) {
         logger.warn('WEBHOOK', 'WhatsApp AI chat failed; using existing flow', {
@@ -896,7 +900,9 @@ export async function runWhatsAppInboundBackground(
 
     // סשן פעיל = אחרי סריקת QR או אחרי בחירת בניין בחיפוש (1/2/3 / התאמה אוטומטית)
     session = await getActiveSession(from, supabaseAdmin, webhookClientId)
-    residentLang = await getResidentLanguage(supabaseAdmin, webhookClientId, from, session)
+    if (!aiLanguageLocked) {
+      residentLang = await getResidentLanguage(supabaseAdmin, webhookClientId, from, session)
+    }
 
     // זיכרון דייר: אם הטלפון כבר ב-residents — דלג על QR / חיפוש בניין
     if (!session && !isTestWhatsAppSender) {
@@ -931,11 +937,11 @@ export async function runWhatsAppInboundBackground(
 
         if (!insErr) {
           session = await getActiveSession(from, supabaseAdmin, webhookClientId)
-          residentLang = sessionLang
+          if (!aiLanguageLocked) residentLang = sessionLang
           if (session?.id) {
             await afterResidentSessionCreated(from, session.id, supabaseAdmin, webhookClientId)
           }
-          if (session) {
+          if (session && !openTicketAfterBuildingSearch) {
             if (isClarificationQuestion(textBody)) {
               try {
                 await sendWa(waRecipient, 'clarification_reply', residentWhatsAppCreds, {}, sessionLang)
@@ -1024,7 +1030,7 @@ export async function runWhatsAppInboundBackground(
             await completeBuildingSearchForResident(stashedSearch, inferred)
             if (openTicketAfterBuildingSearch) {
               session = await getActiveSession(from, supabaseAdmin, webhookClientId)
-              residentLang = inferred
+              if (!aiLanguageLocked) residentLang = inferred
             } else {
               return
             }
@@ -1032,7 +1038,7 @@ export async function runWhatsAppInboundBackground(
             await continueAfterLanguageResolved(inferred)
             if (openTicketAfterBuildingSearch) {
               session = await getActiveSession(from, supabaseAdmin, webhookClientId)
-              residentLang = inferred
+              if (!aiLanguageLocked) residentLang = inferred
             } else {
               return
             }
@@ -1181,7 +1187,7 @@ export async function runWhatsAppInboundBackground(
           await completeBuildingSearchForResident(textBody, lang)
           if (openTicketAfterBuildingSearch) {
             session = await getActiveSession(from, supabaseAdmin, webhookClientId)
-            residentLang = lang
+            if (!aiLanguageLocked) residentLang = lang
           } else {
             return
           }
@@ -1488,7 +1494,7 @@ export async function runWhatsAppInboundBackground(
 
       const projectNameForWa = (projRow as { name?: string } | null)?.name || ''
 
-      let ticketOpenedBody = resolveMessageForLanguage(
+      let ticketOpenedBody = buildTicketOpenedResidentMessage(
         await resolveWhatsAppTemplateMessage(
           supabaseAdmin,
           webhookClientId,
@@ -1528,13 +1534,45 @@ export async function runWhatsAppInboundBackground(
         ticketOpenedBody += pendingNote
       }
 
-      await sendWhatsAppTextMessage(
-        waRecipient,
-        ticketOpenedBody,
-        residentWhatsAppCreds,
-        { clientId: webhookClientId }
-      )
-    } catch { /* WA send failure is non-fatal; ticket was already created */ }
+      const phoneNumberId = residentWhatsAppCreds.phoneNumberId
+      const accessToken = residentWhatsAppCreds.accessToken
+      if (!phoneNumberId || !accessToken) {
+        logger.warn('WEBHOOK', 'ticket_opened notify skipped, WhatsApp credentials missing', {
+          clientId: webhookClientId,
+          ticketNumber: createdTicket.ticket_number,
+        })
+      } else {
+        const send = await sendResidentTextOrTemplate(supabaseAdmin, {
+          clientId: webhookClientId,
+          phone: waRecipient,
+          textBody: ticketOpenedBody,
+          templateName: 'ticket_opened',
+          templateParams: [
+            String(createdTicket.ticket_number),
+            projectNameForWa || 'הבניין',
+          ],
+          templateLanguage: residentLang,
+          creds: { phoneNumberId, accessToken },
+          failureLog: { clientId: webhookClientId },
+          persistOutbound: true,
+          ticketId: createdTicket.id,
+        })
+        if (!send.sent) {
+          logger.warn('WEBHOOK', 'ticket_opened notify failed', {
+            clientId: webhookClientId,
+            ticketNumber: createdTicket.ticket_number,
+            mode: send.mode,
+            error: send.errorMessage,
+          })
+        }
+      }
+    } catch (openedErr) {
+      logger.warn('WEBHOOK', 'ticket_opened notify threw', {
+        clientId: webhookClientId,
+        ticketNumber: createdTicket.ticket_number,
+        err: openedErr instanceof Error ? openedErr.message : String(openedErr),
+      })
+    }
 
     // Product rule: if no image is sent, session must reset after ticket creation confirmation.
     // If an image is sent later, it will attach to the most recent open ticket for this phone.

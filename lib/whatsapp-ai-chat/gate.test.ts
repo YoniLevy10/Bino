@@ -33,7 +33,7 @@ describe('whatsapp ai chat gate', () => {
     expect(queried).toBe(false)
   })
 
-  it('stays off when the client row is missing or the read fails', async () => {
+  it('turns on when the client row is missing, and stays off when the read fails', async () => {
     process.env.WHATSAPP_AI_CHAT_ENABLED = 'true'
     const missing = {
       from() {
@@ -46,7 +46,7 @@ describe('whatsapp ai chat gate', () => {
         }
       },
     }
-    expect(await isClientWhatsAppAiChatEnabled(missing as never, 'client-1')).toBe(false)
+    expect(await isClientWhatsAppAiChatEnabled(missing as never, 'client-1')).toBe(true)
 
     const failed = {
       from() {
@@ -60,6 +60,22 @@ describe('whatsapp ai chat gate', () => {
       },
     }
     expect(await isClientWhatsAppAiChatEnabled(failed as never, 'client-1')).toBe(false)
+  })
+
+  it('stays off only when the client row explicitly disables the bot', async () => {
+    process.env.WHATSAPP_AI_CHAT_ENABLED = 'true'
+    const admin = {
+      from() {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { enabled: false }, error: null }),
+            }),
+          }),
+        }
+      },
+    }
+    expect(await isClientWhatsAppAiChatEnabled(admin as never, 'client-1')).toBe(false)
   })
 
   it('turns on only for an enabled client row', async () => {

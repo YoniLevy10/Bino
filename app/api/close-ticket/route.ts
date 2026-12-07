@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
     const ticketQuery = supabaseAdmin
       .from('tickets')
-      .select('id, ticket_number, status, reporter_phone, project_id, client_id, projects (name)')
+      .select('id, ticket_number, status, reporter_phone, language, project_id, client_id, projects (name)')
       .eq('id', ticket_id)
       .eq('client_id', bamakorClientId)
       .is('deleted_at', null)
@@ -117,6 +117,7 @@ export async function POST(req: Request) {
     type TicketWithProject = {
       ticket_number?: number | null
       reporter_phone?: string | null
+      language?: string | null
       project_id?: string | null
       projects?: { name?: string | null } | { name?: string | null }[] | null
     }
@@ -160,6 +161,8 @@ export async function POST(req: Request) {
         reporterPhone: trow.reporter_phone,
         projectName: projectName || 'הבניין',
         ticketId: ticket_id,
+        ticketNumber: trow.ticket_number,
+        language: trow.language,
       })
 
       const [managerSettled, reporterSettled] = await Promise.allSettled([managerSmsTask, reporterTask])

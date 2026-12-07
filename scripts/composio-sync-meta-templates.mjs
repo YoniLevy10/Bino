@@ -22,9 +22,9 @@ const SPECS = {
   ticket_closed: {
     name: 'ticket_closed',
     body:
-      'שלום, התקלה שדיווחתם בבניין {{1}} טופלה ונסגרה.\n\n' +
+      'שלום, התקלה מספר #{{1}} שדיווחתם בבניין {{2}} טופלה ונסגרה.\n\n' +
       'אם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
-    samples: ['מקור חיים 40ב'],
+    samples: ['128', 'מקור חיים 40ב'],
   },
   sla_escalation_resident: {
     name: 'sla_escalation_resident',

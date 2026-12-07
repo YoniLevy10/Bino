@@ -55,8 +55,14 @@ export const WHATSAPP_INBOX_META_TEMPLATES: InboxMetaTemplate[] = [
     language: 'he',
     resolveMetaName: metaTemplateNameTicketClosed,
     preview:
-      'שלום, התקלה בדירתכם בבניין {{בניין}} טופלה ונסגרה. אם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
+      'שלום, התקלה מספר #{{מספר}} שדיווחתם בבניין {{בניין}} טופלה ונסגרה. אם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
     params: [
+      {
+        key: 'ticket_number',
+        label: 'מספר תקלה',
+        placeholder: 'למשל: 128',
+        maxLength: 20,
+      },
       {
         key: 'building',
         label: 'שם בניין / פרויקט',
@@ -142,8 +148,9 @@ export function buildInboxTemplatePreview(template: InboxMetaTemplate, paramValu
     )
   }
   if (template.id === 'ticket_closed') {
-    const building = paramValues[0]?.trim() || '[שם בניין]'
-    return `שלום, התקלה בדירתכם בבניין ${building} טופלה ונסגרה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.`
+    const ticketNumber = paramValues[0]?.trim() || '[מספר]'
+    const building = paramValues[1]?.trim() || '[שם בניין]'
+    return `שלום, התקלה מספר #${ticketNumber} שדיווחתם בבניין ${building} טופלה ונסגרה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.`
   }
   if (template.id === 'sla_escalation') {
     const num = paramValues[0]?.trim() || '[מספר]'

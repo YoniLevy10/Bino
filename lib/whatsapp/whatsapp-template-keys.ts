@@ -328,7 +328,7 @@ export const SMS_TEMPLATE_EDITOR_DEFAULTS: Record<SmsTemplateKey, string> = {
   sms_manager_ticket_closed:
     'תקלה #{{ticket_number}} נסגרה\nפרויקט: {{project_name}}',
   sms_resident_ticket_closed:
-    'שלום! התקלה שדיווחת בבניין {{project_name}} טופלה וסגורה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
+    'שלום! התקלה #{{ticket_number}} שדיווחת בבניין {{project_name}} טופלה וסגורה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
 }
 
 /** טקסט ברירת מחדל לטעינה ראשונית בעורך (כשאין שורה ב-DB) — עברית | français | English */
@@ -367,17 +367,32 @@ export const WHATSAPP_TEMPLATE_EDITOR_DEFAULTS: Record<WhatsAppTemplateKey, stri
       'After a request is opened, you can also send a photo or video of the issue.'
   ),
   ticket_opened: joinTrilingualTemplate(
-    '✅ תקלה #{{ticket_number}} נפתחה{{building_line}}\n{{description}}\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו.',
-    '✅ Ticket #{{ticket_number}} ouvert{{building_line}}\n{{description}}\n\n📷 Vous pouvez envoyer une photo ou vidéo.',
-    '✅ Ticket #{{ticket_number}} opened{{building_line}}\n{{description}}\n\n📷 You can send a photo or video now.'
+    '✅ *התקלה נפתחה*\n' +
+      'מספר: *#{{ticket_number}}*\n' +
+      'בניין: {{project_name}}{{building_line}}\n' +
+      'תיאור: {{description}}\n\n' +
+      '📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר.',
+    '✅ *Demande ouverte*\n' +
+      'N° : *#{{ticket_number}}*\n' +
+      'Immeuble : {{project_name}}{{building_line}}\n' +
+      'Description : {{description}}\n\n' +
+      '📷 Vous pouvez envoyer une photo ou une vidéo maintenant.',
+    '✅ *Request opened*\n' +
+      'Number: *#{{ticket_number}}*\n' +
+      'Building: {{project_name}}{{building_line}}\n' +
+      'Description: {{description}}\n\n' +
+      '📷 You can send a photo or video now — it helps us fix it faster.'
   ),
   ticket_closed: joinTrilingualTemplate(
-    '✅ שלום! התקלה שדיווחת בבניין {{project_name}} טופלה וסגורה.\n\n' +
-      'אם יש בעיה נוספת, ניתן לפנות אלינו בכל עת 🙏',
-    'Bonjour ! Le problème signalé dans {{project_name}} a été traité et clos.\n\n' +
-      'Pour tout autre problème, contactez-nous à tout moment.',
-    'Hello! The issue you reported in {{project_name}} has been resolved and closed.\n\n' +
-      'If you have another problem, you can contact us at any time.'
+    '✅ *התקלה #{{ticket_number}} נסגרה*\n' +
+      'בניין: {{project_name}}\n\n' +
+      'הטיפול הושלם. אם יש בעיה נוספת — כתבו לנו כאן.',
+    '✅ *Demande #{{ticket_number}} clôturée*\n' +
+      'Immeuble : {{project_name}}\n\n' +
+      'Le traitement est terminé. Pour un autre problème — écrivez-nous ici.',
+    '✅ *Request #{{ticket_number}} closed*\n' +
+      'Building: {{project_name}}\n\n' +
+      'The issue has been resolved. If something else comes up — message us here.'
   ),
   worker_assigned:
     'תקלה חדשה ב{{project_name}}\n' +

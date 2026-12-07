@@ -5,8 +5,16 @@ import { getLogger } from '@/lib/shared/logging'
 import { sendResidentTextOrTemplate } from '@/lib/whatsapp/whatsapp-resident-outbound'
 import { metaTemplateNameTicketClosed } from '@/lib/whatsapp/meta-whatsapp-pending-actions'
 import { sendResidentSMS } from '@/lib/sms/sms-send'
-import { SMS_TEMPLATE_EDITOR_DEFAULTS } from '@/lib/whatsapp/whatsapp-template-keys'
+import {
+  SMS_TEMPLATE_EDITOR_DEFAULTS,
+  WHATSAPP_TEMPLATE_EDITOR_DEFAULTS,
+} from '@/lib/whatsapp/whatsapp-template-keys'
 import { whatsAppConversationPhoneKey } from '@/lib/whatsapp/whatsapp-message-store'
+import {
+  normalizeResidentLang,
+  resolveMessageForLanguage,
+  type ResidentLang,
+} from '@/lib/whatsapp/whatsapp-bilingual-template'
 
 export type ReporterClosedNotifyResult = {
   whatsappSent: boolean
@@ -26,10 +34,17 @@ export const CLOSE_NOTIFY_DEDUPE_WINDOW_MS = 15 * 60 * 1000
 
 const RECENT_CLOSE_MESSAGE_LIMIT = 20
 
-const TICKET_CLOSED_WA_FALLBACK =
-  'שלום! התקלה שדיווחת בבניין {{project_name}} טופלה וסגורה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.'
+const TICKET_CLOSED_WA_FALLBACK = WHATSAPP_TEMPLATE_EDITOR_DEFAULTS.ticket_closed
 
-const CLOSE_BODY_MARKERS = ['טופלה וסגורה', 'טופלה ונסגרה'] as const
+const CLOSE_BODY_MARKERS = [
+  'טופלה וסגורה',
+  'טופלה ונסגרה',
+  'התקלה #',
+  'נסגרה',
+  'clôturée',
+  'Request #',
+  'closed',
+] as const
 
 function resolveProjectName(
   projects: { name?: string | null } | { name?: string | null }[] | null | undefined
@@ -107,7 +122,8 @@ async function tryResidentSmsFallback(
   supabaseAdmin: SupabaseClient,
   clientId: string,
   reporterPhone: string,
-  projectName: string
+  projectName: string,
+  ticketNumber: string
 ): Promise<{ smsSent: boolean; smsError?: string }> {
   const { data: clientRow } = await supabaseAdmin
     .from('clients')
@@ -127,7 +143,7 @@ async function tryResidentSmsFallback(
     clientId,
     'sms_resident_ticket_closed',
     SMS_TEMPLATE_EDITOR_DEFAULTS.sms_resident_ticket_closed,
-    { project_name: projectName }
+    { project_name: projectName, ticket_number: ticketNumber }
   )
 
   const smsSent = await sendResidentSMS(reporterPhone, smsBody, smsSenderName, clientId)
@@ -214,6 +230,9 @@ export async function notifyReporterTicketClosed(
     reporterPhone: string | null | undefined
     projectName: string
     ticketId?: string | null
+    ticketNumber?: number | string | null
+    /** Language the ticket was opened in — close text uses this block only. */
+    language?: string | null
   }
 ): Promise<ReporterClosedNotifyResult> {
   const reporterPhone = opts.reporterPhone?.trim()
@@ -230,6 +249,11 @@ export async function notifyReporterTicketClosed(
   const building = opts.projectName?.trim() || 'הבניין'
   const logger = getLogger()
   const ticketId = opts.ticketId?.trim() || undefined
+  const ticketNumber =
+    opts.ticketNumber != null && String(opts.ticketNumber).trim()
+      ? String(opts.ticketNumber).trim()
+      : ''
+  const residentLang: ResidentLang = normalizeResidentLang(opts.language)
   const templateName = metaTemplateNameTicketClosed()
 
   const recent = await findRecentCloseForBuilding(
@@ -265,20 +289,23 @@ export async function notifyReporterTicketClosed(
     result.whatsappError = 'WhatsApp credentials missing for client'
   } else {
     try {
-      const waBody = await resolveWhatsAppTemplateMessage(
+      const waRaw = await resolveWhatsAppTemplateMessage(
         supabaseAdmin,
         clientId,
         'ticket_closed',
         TICKET_CLOSED_WA_FALLBACK,
-        { project_name: building }
+        { project_name: building, ticket_number: ticketNumber || '—' }
       )
+      // One language only — never dump HE+EN+FR into the same bubble.
+      const waBody = resolveMessageForLanguage(waRaw, residentLang)
 
       const send = await sendResidentTextOrTemplate(supabaseAdmin, {
         clientId,
         phone: reporterPhone,
         textBody: waBody,
         templateName,
-        templateParams: [building],
+        // Meta ticket_closed: {{1}} ticket number, {{2}} building
+        templateParams: [ticketNumber || '—', building],
         creds: { phoneNumberId, accessToken },
         failureLog: { clientId },
         persistOutbound: true,
@@ -313,7 +340,13 @@ export async function notifyReporterTicketClosed(
 
   if (!result.whatsappSent) {
     try {
-      const sms = await tryResidentSmsFallback(supabaseAdmin, clientId, reporterPhone, building)
+      const sms = await tryResidentSmsFallback(
+        supabaseAdmin,
+        clientId,
+        reporterPhone,
+        building,
+        ticketNumber || '—'
+      )
       result.smsSent = sms.smsSent
       if (sms.smsError) result.smsError = sms.smsError
       if (sms.smsSent) {
@@ -355,7 +388,7 @@ export async function notifyReporterIfTicketNewlyClosed(
 
   const { data: ticket, error } = await supabaseAdmin
     .from('tickets')
-    .select('status, reporter_phone, projects(name)')
+    .select('status, reporter_phone, ticket_number, language, projects(name)')
     .eq('id', ticketId)
     .eq('client_id', clientId)
     .is('deleted_at', null)
@@ -367,6 +400,8 @@ export async function notifyReporterIfTicketNewlyClosed(
 
   const row = ticket as {
     reporter_phone?: string | null
+    ticket_number?: number | null
+    language?: string | null
     projects?: { name?: string | null } | { name?: string | null }[] | null
   }
 
@@ -374,5 +409,7 @@ export async function notifyReporterIfTicketNewlyClosed(
     reporterPhone: row.reporter_phone,
     projectName: resolveProjectName(row.projects),
     ticketId,
+    ticketNumber: row.ticket_number,
+    language: row.language,
   })
 }

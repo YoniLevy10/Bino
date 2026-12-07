@@ -13,8 +13,14 @@ vi.mock('@/lib/sms/sms-send', () => ({
 
 vi.mock('@/lib/whatsapp/whatsapp-templates', () => ({
   resolveWhatsAppTemplateMessage: vi.fn(
-    async (_admin: unknown, _clientId: unknown, _key: unknown, _fallback: unknown, vars: { project_name: string }) =>
-      `שלום! התקלה שדיווחת בבניין ${vars.project_name} טופלה וסגורה.`
+    async (
+      _admin: unknown,
+      _clientId: unknown,
+      _key: unknown,
+      _fallback: unknown,
+      vars: { project_name: string; ticket_number?: string }
+    ) =>
+      `שלום! התקלה #${vars.ticket_number || '—'} שדיווחת בבניין ${vars.project_name} טופלה וסגורה.`
   ),
   resolveSmsTemplateMessage: vi.fn(async () => 'sms-body'),
 }))
@@ -97,8 +103,8 @@ function makeAdmin(opts: {
   return { admin, inserts }
 }
 
-function closeBody(building: string) {
-  return `שלום! התקלה שדיווחת בבניין ${building} טופלה וסגורה.`
+function closeBody(building: string, ticketNumber = '42') {
+  return `✅ *התקלה #${ticketNumber} נסגרה*\nבניין: ${building}\n\nהטיפול הושלם. אם יש בעיה נוספת — כתבו לנו כאן.`
 }
 
 describe('isRecentCloseNotifyForBuilding', () => {
@@ -121,13 +127,14 @@ describe('notifyReporterTicketClosed', () => {
     mockSendSms.mockResolvedValue(false)
   })
 
-  it('sends once with a single building template param when nothing recent exists', async () => {
+  it('sends once with ticket number then building template params when nothing recent exists', async () => {
     const { admin, inserts } = makeAdmin({ messages: { data: [], error: null } })
 
     const result = await notifyReporterTicketClosed(admin as never, CLIENT_ID, {
       reporterPhone: PHONE,
       projectName: BUILDING,
       ticketId: TICKET_ID,
+      ticketNumber: 128,
     })
 
     expect(result.whatsappSent).toBe(true)
@@ -139,7 +146,7 @@ describe('notifyReporterTicketClosed', () => {
       ticketId: string
     }
     expect(sendOpts.templateName).toBe('ticket_closed')
-    expect(sendOpts.templateParams).toEqual([BUILDING])
+    expect(sendOpts.templateParams).toEqual(['128', BUILDING])
     expect(sendOpts.ticketId).toBe(TICKET_ID)
     expect(inserts.map((row) => row.table)).toEqual(['ticket_logs'])
     expect(mockSendSms).not.toHaveBeenCalled()
