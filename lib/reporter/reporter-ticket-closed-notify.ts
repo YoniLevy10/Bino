@@ -304,8 +304,14 @@ export async function notifyReporterTicketClosed(
         phone: reporterPhone,
         textBody: waBody,
         templateName,
-        // Meta ticket_closed: {{1}} ticket number, {{2}} building
-        templateParams: [ticketNumber || '—', building],
+        // Bamakor WABA:
+        // - ticket_closed (APPROVED): {{1}} = building only
+        // - ticket_closed_v2 (PENDING→APPROVED): {{1}} ticket number, {{2}} building
+        // Free-text body above still includes the ticket number inside the 24h window.
+        templateParams:
+          templateName === 'ticket_closed'
+            ? [building]
+            : [ticketNumber || '—', building],
         creds: { phoneNumberId, accessToken },
         failureLog: { clientId },
         persistOutbound: true,

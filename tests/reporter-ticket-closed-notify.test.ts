@@ -146,7 +146,7 @@ describe('notifyReporterTicketClosed', () => {
       ticketId: string
     }
     expect(sendOpts.templateName).toBe('ticket_closed')
-    expect(sendOpts.templateParams).toEqual(['128', BUILDING])
+    expect(sendOpts.templateParams).toEqual([BUILDING])
     expect(sendOpts.ticketId).toBe(TICKET_ID)
     expect(inserts.map((row) => row.table)).toEqual(['ticket_logs'])
     expect(mockSendSms).not.toHaveBeenCalled()

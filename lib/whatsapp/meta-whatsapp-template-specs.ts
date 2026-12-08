@@ -50,8 +50,9 @@ export const META_WHATSAPP_TEMPLATE_SPECS: MetaTemplateSpec[] = [
     notes: [
       'ללא אימוג\'ים — Meta דוחה לפעמים.',
       'קטגוריה Utility בלבד — לא Marketing.',
-      'שם התבנית ב-Meta חייב להיות בדיוק: ticket_closed',
-      '{{1}} = מספר תקלה, {{2}} = שם בניין — סדר הפרמטרים בשליחה חייב להתאים.',
+      'ב־WABA של Bamakor (1310695487595011) התבנית ticket_closed המאושרת היא עדיין {{1}}=בניין בלבד.',
+      'תבנית ticket_closed_v2 הוגשה לאותו WABA עם {{1}}=מספר תקלה ו־{{2}}=בניין — אחרי APPROVED לעדכן WHATSAPP_META_TEMPLATE_TICKET_CLOSED=ticket_closed_v2.',
+      'אין לבלבל עם WABA של מספר הבדיקה ב־Composio moked-test.',
     ],
   },
   {
