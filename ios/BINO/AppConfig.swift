@@ -46,13 +46,13 @@ enum AppConfig {
     static func isOAuthNavigation(_ url: URL) -> Bool {
         guard isAllowedOAuthStart(url) else { return false }
         let host = url.host?.lowercased() ?? ""
-        if host == "accounts.google.com" { return true }
+        if host == "accounts.google.com" || host == "appleid.apple.com" { return true }
         return url.path.contains("/auth/v1/authorize")
     }
 
     static func isAllowedOAuthStart(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
-        if host == "accounts.google.com" { return true }
+        if host == "accounts.google.com" || host == "appleid.apple.com" { return true }
         return host == "supabase.co" || host.hasSuffix(".supabase.co")
     }
 

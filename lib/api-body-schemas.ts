@@ -1065,3 +1065,10 @@ export const bankMatchRemindersBodySchema = z.object({
   project_id: z.string().uuid(),
   charge_ids: z.array(z.string().uuid()).max(100).optional(),
 })
+
+/** App Store 5.1.1(v) — in-app account deletion. Phrase must match DELETE_ACCOUNT_CONFIRM_PHRASE. */
+export const deleteAccountBodySchema = z.object({
+  confirm_phrase: z.string().min(1).max(80),
+  apple_refresh_token: z.string().min(1).max(4000).optional(),
+  apple_authorization_code: z.string().min(1).max(4000).optional(),
+})

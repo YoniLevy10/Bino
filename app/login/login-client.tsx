@@ -6,7 +6,12 @@ import styles from './login.module.css'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { getClientPublicOrigin } from '@/lib/shared/public-origin'
-import { googleOAuthRedirect, isBinoIosShell, postOAuthURLToNativeShell } from '@/lib/native-shell'
+import {
+  isBinoIosShell,
+  isIosWebClient,
+  oauthRedirect,
+  postOAuthURLToNativeShell,
+} from '@/lib/native-shell'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 import { unsubscribeManagerPushBestEffort } from '@/lib/manager-push-client'
 import { TENANT_ACCESS_DENIED_HE, TENANT_MULTI_CLIENT_DENIED_HE } from '@/lib/tenant/tenant-access'
@@ -34,6 +39,19 @@ function GoogleIcon() {
   )
 }
 
+function AppleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M16.365 1.43c0 1.14-.42 2.2-1.18 3.02-.8.88-2.12 1.56-3.3 1.46-.14-1.1.44-2.26 1.18-3.04.8-.86 2.2-1.5 3.3-1.44zM20.9 17.2c-.56 1.28-.82 1.84-1.54 2.96-1 1.56-2.4 3.5-4.14 3.52-1.54.02-1.94-.98-4.04-.96-2.1.02-2.54.98-4.08.96-1.74-.02-3.08-1.78-4.08-3.34C1.4 17.1.4 12.74 2.5 9.7c1.06-1.54 2.74-2.52 4.36-2.52 1.62 0 2.64.98 4 0.98 1.32 0 2.12-.98 4.04-.98 1.44 0 2.96.78 4.02 2.14-3.52 1.92-2.94 6.94.98 8.08z"
+      />
+    </svg>
+  )
+}
+
+type OAuthProvider = 'google' | 'apple'
+
 export function LoginClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -44,6 +62,11 @@ export function LoginClient() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  // App Store 4.8: SIWA with equal prominence on iOS shell / iOS web. Desktop keeps Google + password.
+  const [showApple] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return isBinoIosShell() || isIosWebClient()
+  })
   const [error, setError] = useState(
     authError === 'auth'
       ? 'ההתחברות נכשלה. נסו שוב.'
@@ -75,9 +98,10 @@ export function LoginClient() {
     }
   }, [authError, redirectTo, router])
 
-  async function signInWithGoogle() {
+  async function signInWithProvider(provider: OAuthProvider) {
     setError('')
     setLoading(true)
+    const label = provider === 'apple' ? 'Apple' : 'Google'
     try {
       const supabase = createClient()
       // Prevent stale sessions from a previous tenant showing after a failed login attempt.
@@ -87,23 +111,23 @@ export function LoginClient() {
       const next =
         redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
       const shell = isBinoIosShell()
-      const { redirectTo: oauthRedirect, skipBrowserRedirect } = googleOAuthRedirect(
+      const { redirectTo: oauthRedirectTo, skipBrowserRedirect } = oauthRedirect(
         next,
         getClientPublicOrigin(),
         shell,
       )
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: {
           // Explicit next keeps post-login landings stable; callback attaches cookies
           // onto the redirect response (see app/auth/callback/route.ts).
-          redirectTo: oauthRedirect,
+          redirectTo: oauthRedirectTo,
           skipBrowserRedirect,
         },
       })
       if (oauthError) throw oauthError
       if (skipBrowserRedirect && !postOAuthURLToNativeShell(data?.url ?? '')) {
-        throw new Error('לא הצלחנו לפתוח את ההתחברות עם Google')
+        throw new Error(`לא הצלחנו לפתוח את ההתחברות עם ${label}`)
       }
     } catch (err) {
       const msg =
@@ -213,15 +237,29 @@ export function LoginClient() {
               <span>או להמשיך באמצעות</span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void signInWithGoogle()}
-              disabled={loading}
-              className={styles.googleButton}
-            >
-              <GoogleIcon />
-              {loading ? 'מפנים…' : 'המשך עם Google'}
-            </button>
+            <div className={styles.oauthStack}>
+              {showApple ? (
+                <button
+                  type="button"
+                  onClick={() => void signInWithProvider('apple')}
+                  disabled={loading}
+                  className={styles.appleButton}
+                >
+                  <AppleIcon />
+                  {loading ? 'מפנים…' : 'המשך עם Apple'}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => void signInWithProvider('google')}
+                disabled={loading}
+                className={styles.googleButton}
+              >
+                <GoogleIcon />
+                {loading ? 'מפנים…' : 'המשך עם Google'}
+              </button>
+            </div>
 
             {error ? (
               <p id="login-error" className={styles.errorMessage} role="alert">

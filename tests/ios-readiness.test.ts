@@ -14,6 +14,8 @@ describe('buildIosReadinessReport', () => {
     const report = buildIosReadinessReport({ appleTeamId: 'AB12CD34EF', aasaHttpOk: true })
     expect(report.teamIdConfigured).toBe(true)
     expect(report.items.find((i) => i.id === 'aasa_route')?.status).toBe('ok')
+    expect(report.items.find((i) => i.id === 'account_deletion')?.status).toBe('ok')
+    expect(report.items.find((i) => i.id === 'siwa')?.status).toBe('info')
     expect(report.items.find((i) => i.id === 'app_store')?.status).toBe('info')
   })
 })

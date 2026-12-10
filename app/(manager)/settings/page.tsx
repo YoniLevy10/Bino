@@ -37,6 +37,7 @@ import { loadGrowOnboardDraft, saveGrowOnboardDraft } from '@/lib/payments/grow-
 import { FinancySettingsPanel } from '@/app/components/settings/FinancySettingsPanel'
 import { SettingsConnectionsHub } from '@/app/components/settings/SettingsConnectionsHub'
 import { ParkingSettingsPanel } from '@/app/components/settings/ParkingSettingsPanel'
+import { AccountDeletionPanel } from '@/app/components/settings/AccountDeletionPanel'
 import { useSidebarNav } from '@/app/components/SidebarNavContext'
 
 type ClientRow = SettingsReadRow
@@ -978,6 +979,10 @@ function SettingsPageInner() {
               </div>
             </div>
           </Card>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <AccountDeletionPanel />
         </div>
 
         {loading ? (
