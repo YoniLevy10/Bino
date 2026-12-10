@@ -33,4 +33,21 @@ describe('native iOS shell oauth', () => {
   it('is not the shell under vitest', () => {
     expect(isBinoIosShell()).toBe(false)
   })
+
+  it('detects the BinoIOS user-agent token', () => {
+    const prevWindow = globalThis.window
+    // @ts-expect-error minimal stubs
+    globalThis.window = {}
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 BinoIOS/1.0' },
+    })
+    expect(isBinoIosShell()).toBe(true)
+    // @ts-expect-error restore
+    globalThis.window = prevWindow
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: undefined,
+    })
+  })
 })
