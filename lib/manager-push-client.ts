@@ -5,6 +5,7 @@ import {
   isIosSafariLike,
   isStandalonePwa,
 } from '@/lib/service-worker-register'
+import { isBinoIosShell, notifyNativeSessionReady, requestNativePushRegistration } from '@/lib/native-shell'
 
 
 let subscribeInflight: Promise<{ ok: boolean; error?: string }> | null = null
@@ -145,6 +146,13 @@ export async function subscribeManagerPush(): Promise<{ ok: boolean; error?: str
 }
 
 async function subscribeManagerPushInner(): Promise<{ ok: boolean; error?: string }> {
+  if (isBinoIosShell()) {
+    notifyNativeSessionReady()
+    requestNativePushRegistration()
+    markManagerPushEnabled()
+    return { ok: true }
+  }
+
   const vapid = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim()
   if (!vapid) return { ok: false, error: 'התראות לא מוגדרות בשרת' }
 
@@ -204,6 +212,12 @@ async function subscribeManagerPushInner(): Promise<{ ok: boolean; error?: strin
  * (prevents Client A pushes after switching to Client B).
  */
 export async function syncManagerPushIfGranted(): Promise<boolean> {
+  // iOS App Store shell uses APNs — ask native to upload the device token.
+  if (isBinoIosShell()) {
+    notifyNativeSessionReady()
+    requestNativePushRegistration()
+    return true
+  }
   if (typeof Notification === 'undefined') return false
   if (Notification.permission !== 'granted' || !isManagerPushSupported()) return false
   try {

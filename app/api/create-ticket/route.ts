@@ -539,6 +539,7 @@ export async function POST(req: Request) {
 
     void notifyNewTicketPush(supabaseAdmin, project.client_id as string, initialDescription, {
       ticketNumber: createdTicket.ticket_number as number,
+      ticketId: createdTicket.id as string,
     }).catch(() => {})
 
     return NextResponse.json({

@@ -73,6 +73,21 @@ export function buildIosReadinessReport(opts?: {
               : 'ממתין ל־APPLE_TEAM_ID',
     },
     {
+      id: 'apns',
+      labelHe: 'APNs (מעטפת iOS)',
+      status: process.env.APNS_KEY_ID?.trim() && process.env.APNS_PRIVATE_KEY?.trim() ? 'ok' : 'todo',
+      detailHe:
+        process.env.APNS_KEY_ID?.trim() && process.env.APNS_PRIVATE_KEY?.trim()
+          ? 'מפתחות APNs מוגדרים — dual-send עם VAPID'
+          : 'חסרים APNS_KEY_ID / APNS_PRIVATE_KEY / APNS_TEAM_ID — ראו docs/IOS_APNS.md',
+    },
+    {
+      id: 'native_elevation',
+      labelHe: 'העלאה ל־4.2 (מצלמה + פס ops)',
+      status: 'ok',
+      detailHe: 'SwiftUI ops strip + מצלמה מקורית + APNs registration ב־ios/BINO',
+    },
+    {
       id: 'capacitor',
       labelHe: 'Capacitor / rewrite',
       status: 'info',

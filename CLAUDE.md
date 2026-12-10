@@ -229,6 +229,11 @@ Auth token is at `%APPDATA%\com.vercel.cli\Data\auth.json` — use with REST API
 | `VAPID_PRIVATE_KEY` | Web push server private key |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web push browser key (same as public) |
 | `VAPID_SUBJECT` | `mailto:levyyoni5@gmail.com` |
+| `APNS_KEY_ID` | Apple Push key ID (iOS shell) — see `docs/IOS_APNS.md` |
+| `APNS_TEAM_ID` | Apple Team ID for APNs JWT (often same as `APPLE_TEAM_ID`) |
+| `APNS_PRIVATE_KEY` | APNs `.p8` PEM (`\n` newlines in Vercel) — **never commit** |
+| `APNS_BUNDLE_ID` | Optional; default `casa.bino.app` |
+| `APNS_PRODUCTION` | Exact `true` for production APNs host; else sandbox |
 | `CRON_SECRET` | Cron job auth secret |
 | `ADMIN_SETUP_SECRET` | Superadmin routes secret |
 | `BAMAKOR_CLIENT_ID` | Dev fallback client ID (legacy env name; keep for compatibility) |
