@@ -73,6 +73,19 @@ export function buildIosReadinessReport(opts?: {
               : 'ממתין ל־APPLE_TEAM_ID',
     },
     {
+      id: 'siwa',
+      labelHe: 'Sign in with Apple (4.8)',
+      status: 'info',
+      detailHe:
+        'כפתור SIWA ב־/login ב־iOS/shell · יש להפעיל Apple provider ב־Supabase + Services ID / Key',
+    },
+    {
+      id: 'account_deletion',
+      labelHe: 'מחיקת חשבון (5.1.1v)',
+      status: 'ok',
+      detailHe: 'הגדרות → מחק חשבון · POST /api/account/delete (+ revoke SIWA כשיש טוקן/קוד)',
+    },
+    {
       id: 'capacitor',
       labelHe: 'Capacitor / rewrite',
       status: 'info',
