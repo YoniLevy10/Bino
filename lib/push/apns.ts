@@ -86,11 +86,11 @@ function ecdsaDerToJose(der: Buffer): Buffer {
     offset += n
   }
   if (der[offset++] !== 0x02) throw new Error('APNs JWT: bad DER r')
-  let rLen = der[offset++]
+  const rLen = der[offset++]
   let r = der.subarray(offset, offset + rLen)
   offset += rLen
   if (der[offset++] !== 0x02) throw new Error('APNs JWT: bad DER s')
-  let sLen = der[offset++]
+  const sLen = der[offset++]
   let s = der.subarray(offset, offset + sLen)
   // Strip leading zero padding; left-pad to 32 bytes
   while (r.length > 1 && r[0] === 0x00) r = r.subarray(1)
