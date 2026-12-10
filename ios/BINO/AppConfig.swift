@@ -10,6 +10,15 @@ enum AppConfig {
     static let homeURL = URL(string: "https://bino.casa/")!
     static let loginURL = URL(string: "https://bino.casa/login")!
 
+    /// Matches server APNS_PRODUCTION: Debug → sandbox, Release → production.
+    static var apnsEnvironment: String {
+        #if DEBUG
+        return "sandbox"
+        #else
+        return "production"
+        #endif
+    }
+
     enum NavigationDecision {
         case allow
         case openExternally
@@ -71,20 +80,62 @@ enum AppConfig {
         return false
     }
 
+    /// Absolute https URL for a first-party path (`/tickets?ticket=…`).
+    static func absoluteURL(path: String) -> URL? {
+        var normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.isEmpty { return homeURL }
+        if normalized.hasPrefix("https://") || normalized.hasPrefix("http://") {
+            return URL(string: normalized).flatMap { isFirstPartyHost($0.host ?? "") ? $0 : nil }
+        }
+        if !normalized.hasPrefix("/") { normalized = "/" + normalized }
+        return URL(string: "https://\(authCallbackHost)\(normalized)")
+    }
+
+    /// Universal Link / https product URL → load in-app (not Safari).
+    static func inAppURL(fromOpenURL url: URL) -> URL? {
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == nativeScheme {
+            if let auth = httpsCallback(fromNative: url) { return auth }
+            // bino://tickets/… → https://bino.casa/tickets/…
+            var components = URLComponents()
+            components.scheme = "https"
+            components.host = authCallbackHost
+            let host = url.host ?? ""
+            let path = url.path
+            if host.isEmpty {
+                components.path = path.isEmpty ? "/" : path
+            } else {
+                components.path = "/" + host + (path == "/" ? "" : path)
+            }
+            components.percentEncodedQuery = url.query
+            return components.url
+        }
+        if scheme == "https", let host = url.host?.lowercased(), isFirstPartyHost(host) {
+            return url
+        }
+        return nil
+    }
+
     /// `bino://auth/callback?code=&next=` → `https://bino.casa/auth/callback?...`
     static func httpsCallback(fromNative url: URL) -> URL? {
         guard url.scheme?.lowercased() == nativeScheme else { return nil }
+        let host = (url.host ?? "").lowercased()
+        let path = url.path
+        // Only auth deep links — do not treat bino://tickets as auth.
+        let isAuthHost = host == "auth"
+        let isAuthPath = path == authCallbackPath || path.hasPrefix(authCallbackPath + "/")
+        let isBareAuth = host.isEmpty && (path.isEmpty || path == "/" || isAuthPath)
+        guard isAuthHost || isAuthPath || isBareAuth else { return nil }
+
         var components = URLComponents()
         components.scheme = "https"
         components.host = authCallbackHost
-        let host = url.host ?? ""
-        let path = url.path
-        if host == "auth" {
-            components.path = "/auth" + path
-        } else if path.isEmpty {
-            components.path = authCallbackPath
+        if isAuthHost {
+            components.path = "/auth" + (path.isEmpty ? "/callback" : path)
+        } else if isAuthPath {
+            components.path = path
         } else {
-            components.path = path.hasPrefix("/") ? path : "/" + path
+            components.path = authCallbackPath
         }
         components.percentEncodedQuery = url.query
         guard let resolved = components.url, resolved.host == authCallbackHost else { return nil }
@@ -94,3 +145,4 @@ enum AppConfig {
         return resolved
     }
 }
+

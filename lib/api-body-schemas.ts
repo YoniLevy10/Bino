@@ -254,6 +254,28 @@ export const pushSubscribeBodySchema = z.object({
   client_id: z.string().uuid().optional(),
 })
 
+/** iOS shell APNs device token registration (casa.bino.app). */
+export const nativePushRegisterBodySchema = z.object({
+  device_token: z
+    .string()
+    .min(64)
+    .max(128)
+    .regex(/^[0-9a-fA-F\s]+$/),
+  platform: z.literal('ios').optional().default('ios'),
+  bundle_id: z.string().min(3).max(128).optional(),
+  environment: z.enum(['sandbox', 'production']).optional(),
+})
+
+export const nativePushUnregisterBodySchema = z.object({
+  device_token: z
+    .string()
+    .min(64)
+    .max(128)
+    .regex(/^[0-9a-fA-F\s]+$/)
+    .optional(),
+})
+
+
 /** Worker portal push — authenticated via access token, not Supabase session. */
 export const workerPushSubscribeBodySchema = z.object({
   token: z.string().uuid(),

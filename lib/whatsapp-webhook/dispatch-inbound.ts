@@ -1471,7 +1471,10 @@ export async function runWhatsAppInboundBackground(
           supabaseAdmin,
           webhookClientId,
           ticketDescription || 'ללא פירוט',
-          { ticketNumber: createdTicket.ticket_number }
+          {
+            ticketNumber: createdTicket.ticket_number,
+            ticketId: createdTicket.id as string,
+          }
         ).catch((pushErr) =>
           logger.warn('WEBHOOK', 'new-ticket push failed', {
             err: pushErr instanceof Error ? pushErr.message : String(pushErr),

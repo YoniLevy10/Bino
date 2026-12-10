@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { isApnsConfigured, sendApnsNotification, type ApnsPayload } from '@/lib/push/apns'
+import { listNativePushTokensForClient } from '@/lib/push/native-push-tokens'
+import { ticketDetailPath } from '@/lib/tickets/ticket-deep-link'
 
 function initWebPush() {
   const publicKey = process.env.VAPID_PUBLIC_KEY?.trim()
@@ -34,8 +37,28 @@ async function sendPushPayload(
   )
 }
 
+async function sendApnsPayloadToClient(
+  admin: SupabaseClient,
+  clientId: string,
+  payload: ApnsPayload
+): Promise<void> {
+  if (!isApnsConfigured()) return
+  const rows = await listNativePushTokensForClient(admin, clientId)
+  if (!rows.length) return
+
+  await Promise.allSettled(
+    rows.map(async (row) => {
+      const result = await sendApnsNotification(row.device_token, payload, row.environment)
+      if (!result.ok && result.expired && row.id) {
+        await admin.from('native_push_tokens').delete().eq('id', row.id)
+      }
+    })
+  )
+}
+
 type NewTicketPushOpts = {
   ticketNumber?: number | null
+  ticketId?: string | null
 }
 
 function buildNewTicketPushTitle(clientName: string, ticketLabel: string): string {
@@ -46,9 +69,16 @@ function buildNewTicketPushTitle(clientName: string, ticketLabel: string): strin
   return 'טיקט חדש נפתח'
 }
 
+function managerTicketUrl(opts?: NewTicketPushOpts): string {
+  const id = typeof opts?.ticketId === 'string' ? opts.ticketId.trim() : ''
+  if (id) return ticketDetailPath(id)
+  return '/tickets'
+}
+
 /**
- * Notify everyone who installed the PWA and enabled push when a new ticket opens
+ * Notify everyone who installed the PWA and/or iOS shell when a new ticket opens
  * (dashboard managers + subscribed field workers for THIS client_id only).
+ * Dual-send: VAPID web push + APNs native tokens when each channel is configured.
  */
 export async function notifyNewTicketPush(
   admin: SupabaseClient,
@@ -56,7 +86,9 @@ export async function notifyNewTicketPush(
   description: string | null,
   opts?: NewTicketPushOpts
 ): Promise<void> {
-  if (!initWebPush()) return
+  const vapidOk = initWebPush()
+  const apnsOk = isApnsConfigured()
+  if (!vapidOk && !apnsOk) return
 
   const ticketLabel =
     typeof opts?.ticketNumber === 'number' && opts.ticketNumber > 0
@@ -79,42 +111,56 @@ export async function notifyNewTicketPush(
     typeof opts?.ticketNumber === 'number' && opts.ticketNumber > 0
       ? `new-ticket-${clientId}-${opts.ticketNumber}`
       : `new-ticket-${clientId}`
+  const managerUrl = managerTicketUrl(opts)
 
-  const [managerRes, workerRes] = await Promise.all([
-    admin.from('push_subscriptions').select('id, subscription').eq('client_id', clientId),
-    admin.from('worker_push_subscriptions').select('id, subscription').eq('client_id', clientId),
-  ])
+  if (vapidOk) {
+    const [managerRes, workerRes] = await Promise.all([
+      admin.from('push_subscriptions').select('id, subscription').eq('client_id', clientId),
+      admin.from('worker_push_subscriptions').select('id, subscription').eq('client_id', clientId),
+    ])
 
-  const managerRows = managerRes.error ? [] : managerRes.data || []
-  const workerRows = workerRes.error ? [] : workerRes.data || []
+    const managerRows = managerRes.error ? [] : managerRes.data || []
+    const workerRows = workerRes.error ? [] : workerRes.data || []
 
-  if (managerRows.length) {
-    const payload = JSON.stringify({
-      title,
-      body,
-      url: '/tickets',
-      tag,
-      badge: 1,
-    })
-    await sendPushPayload(managerRows, payload, async (row) => {
-      if (row.id) {
-        await admin.from('push_subscriptions').delete().eq('id', row.id)
-      }
-    })
+    if (managerRows.length) {
+      const payload = JSON.stringify({
+        title,
+        body,
+        url: managerUrl,
+        tag,
+        badge: 1,
+      })
+      await sendPushPayload(managerRows, payload, async (row) => {
+        if (row.id) {
+          await admin.from('push_subscriptions').delete().eq('id', row.id)
+        }
+      })
+    }
+
+    if (workerRows.length) {
+      const payload = JSON.stringify({
+        title,
+        body,
+        url: '/worker',
+        tag: `worker-${tag}`,
+        badge: 1,
+      })
+      await sendPushPayload(workerRows, payload, async (row) => {
+        if (row.id) {
+          await admin.from('worker_push_subscriptions').delete().eq('id', row.id)
+        }
+      })
+    }
   }
 
-  if (workerRows.length) {
-    const payload = JSON.stringify({
+  // iOS shell managers: APNs to native_push_tokens for this tenant.
+  if (apnsOk) {
+    await sendApnsPayloadToClient(admin, clientId, {
       title,
       body,
-      url: '/worker',
-      tag: `worker-${tag}`,
+      url: managerUrl,
       badge: 1,
-    })
-    await sendPushPayload(workerRows, payload, async (row) => {
-      if (row.id) {
-        await admin.from('worker_push_subscriptions').delete().eq('id', row.id)
-      }
+      tag,
     })
   }
 }

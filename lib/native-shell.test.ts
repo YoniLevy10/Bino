@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { googleOAuthRedirect, isAllowedOAuthURL, isBinoIosShell } from '@/lib/native-shell'
+import {
+  googleOAuthRedirect,
+  isAllowedOAuthURL,
+  isBinoIosShell,
+  requestNativeCameraCapture,
+  requestNativePushRegistration,
+} from '@/lib/native-shell'
 
 describe('native iOS shell oauth', () => {
   it('keeps the browser on the https callback', () => {
@@ -32,5 +38,10 @@ describe('native iOS shell oauth', () => {
 
   it('is not the shell under vitest', () => {
     expect(isBinoIosShell()).toBe(false)
+  })
+
+  it('no-ops native push/camera helpers outside the shell', () => {
+    expect(requestNativePushRegistration()).toBe(false)
+    expect(requestNativeCameraCapture('11111111-1111-4111-8111-111111111111')).toBe(false)
   })
 })

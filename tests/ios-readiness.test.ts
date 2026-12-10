@@ -15,5 +15,7 @@ describe('buildIosReadinessReport', () => {
     expect(report.teamIdConfigured).toBe(true)
     expect(report.items.find((i) => i.id === 'aasa_route')?.status).toBe('ok')
     expect(report.items.find((i) => i.id === 'app_store')?.status).toBe('info')
+    expect(report.items.find((i) => i.id === 'native_elevation')?.status).toBe('ok')
+    expect(report.items.find((i) => i.id === 'apns')?.status).toBe('todo')
   })
 })

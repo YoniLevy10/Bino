@@ -1,35 +1,99 @@
 import SwiftUI
+import UIKit
+
+final class BinoAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        BinoPushManager.shared.configure()
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { @MainActor in
+            BinoPushManager.shared.handleDeviceToken(deviceToken)
+        }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Task { @MainActor in
+            BinoPushManager.shared.handleRegistrationError(error)
+        }
+    }
+}
 
 @main
 struct BINOApp: App {
+    @UIApplicationDelegateAdaptor(BinoAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             BinoRootView()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { @MainActor in
+                    BinoPushManager.shared.clearBadge()
+                }
+            }
         }
     }
 }
 
 struct BinoRootView: View {
     @StateObject private var model = BinoShellModel()
+    @ObservedObject private var push = BinoPushManager.shared
 
     var body: some View {
-        ZStack(alignment: .top) {
-            BinoWebRepresentable(model: model)
-                .background(BinoColor.background)
+        VStack(spacing: 0) {
+            BinoOpsStripView(model: model)
 
-            if model.isLoading {
-                ProgressView(value: model.progress)
-                    .progressViewStyle(.linear)
-                    .tint(BinoColor.blue)
-                    .frame(height: 3)
-            }
+            ZStack(alignment: .top) {
+                BinoWebRepresentable(model: model)
+                    .background(BinoColor.background)
 
-            if model.showOffline {
-                offlineOverlay
+                if model.isLoading {
+                    ProgressView(value: model.progress)
+                        .progressViewStyle(.linear)
+                        .tint(BinoColor.blue)
+                        .frame(height: 3)
+                }
+
+                if model.showOffline {
+                    offlineOverlay
+                }
+
+                if let message = model.cameraStatusMessage {
+                    Text(message)
+                        .font(.footnote.weight(.medium))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .padding(.top, 12)
+                        .onTapGesture { model.cameraStatusMessage = nil }
+                }
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
         .onOpenURL { model.handleOpenURL($0) }
+        .onAppear {
+            BinoPushManager.shared.requestAuthorizationAndRegister()
+        }
+        .onChange(of: push.pendingRoutePath) { _, path in
+            if path != nil {
+                model.applyPendingNotificationRouteIfNeeded()
+            }
+        }
+        .fullScreenCover(isPresented: $model.showCamera) {
+            BinoCameraCaptureView(
+                onImage: { model.handleCapturedImage($0) },
+                onCancel: { model.cancelCamera() }
+            )
+            .ignoresSafeArea()
+        }
     }
 
     private var offlineOverlay: some View {
