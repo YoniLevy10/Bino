@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 import {
   ResidentAlert,
   ResidentCard,
@@ -25,7 +26,24 @@ type Charge = {
   invoice: { available: boolean; url: string | null }
 }
 
+function PaymentsUnavailable() {
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <ResidentPageTitle>תשלומים</ResidentPageTitle>
+      <ResidentCard>
+        <p style={{ margin: 0, lineHeight: 1.5 }}>
+          תשלומים דרך הפורטל עדיין לא פעילים. אפשר לעקוב אחרי תקלות, הודעות ואישורים מהמסך הראשי.
+        </p>
+        <div style={{ marginTop: 14, maxWidth: 280 }}>
+          <ResidentPrimaryButton href="/resident">חזרה לבית</ResidentPrimaryButton>
+        </div>
+      </ResidentCard>
+    </div>
+  )
+}
+
 function PaymentsInner() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const returned = searchParams.get('returned') === '1'
   const [charges, setCharges] = useState<Charge[]>([])
@@ -34,6 +52,10 @@ function PaymentsInner() {
   const [payingId, setPayingId] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!isResidentPaymentsEnabled()) {
+      router.replace('/resident')
+      return
+    }
     let cancelled = false
     ;(async () => {
       try {
@@ -53,7 +75,11 @@ function PaymentsInner() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [router])
+
+  if (!isResidentPaymentsEnabled()) {
+    return <PaymentsUnavailable />
+  }
 
   async function pay(chargeId: string) {
     setPayingId(chargeId)
@@ -153,6 +179,9 @@ function statusLabel(c: Charge): string {
 }
 
 export default function ResidentPaymentsPage() {
+  if (!isResidentPaymentsEnabled()) {
+    return <PaymentsUnavailable />
+  }
   return (
     <Suspense fallback={<ResidentMuted>טוען…</ResidentMuted>}>
       <PaymentsInner />

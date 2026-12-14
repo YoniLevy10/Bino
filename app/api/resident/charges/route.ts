@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server'
 import { requireResidentContext } from '@/lib/resident-portal/context'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
+import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 
 export async function GET(req: Request) {
+  if (!isResidentPaymentsEnabled()) {
+    return NextResponse.json({ error: 'תשלומים בפורטל עדיין לא פעילים' }, { status: 404 })
+  }
+
   const auth = await requireResidentContext({ request: req, allowPicker: true })
   if (!auth.ok) return auth.response
 

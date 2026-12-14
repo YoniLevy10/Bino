@@ -16,6 +16,7 @@ import {
 } from '@/app/components/resident/residentUi'
 
 const SECTORS = residentMidragSectors()
+const PREVIEW_LIMIT = 3
 
 export default function ResidentInformationPage() {
   const [announcements, setAnnouncements] = useState<
@@ -36,6 +37,8 @@ export default function ResidentInformationPage() {
   const [sectorId, setSectorId] = useState<number>(SECTORS[0]?.sectorId ?? 4)
   const [error, setError] = useState('')
   const [contact, setContact] = useState<{ phone?: string | null; email?: string | null }>({})
+  const [showAllAnnouncements, setShowAllAnnouncements] = useState(false)
+  const [showAllDocuments, setShowAllDocuments] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -79,6 +82,12 @@ export default function ResidentInformationPage() {
   }
 
   const midrag = residentMidragSearchHref({ sectorId, city })
+  const visibleAnnouncements = showAllAnnouncements
+    ? announcements
+    : announcements.slice(0, PREVIEW_LIMIT)
+  const visibleDocuments = showAllDocuments ? documents : documents.slice(0, PREVIEW_LIMIT)
+  const hiddenAnnouncements = Math.max(0, announcements.length - PREVIEW_LIMIT)
+  const hiddenDocuments = Math.max(0, documents.length - PREVIEW_LIMIT)
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
@@ -90,14 +99,38 @@ export default function ResidentInformationPage() {
         {announcements.length === 0 ? (
           <ResidentMuted>אין הודעות שפורסמו</ResidentMuted>
         ) : (
-          announcements.map((a) => (
-            <div key={a.id} style={{ marginBottom: 12 }}>
-              <div style={{ fontWeight: 700 }}>{a.title}</div>
-              <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', color: residentTheme.colors.textSecondary }}>
-                {a.body}
-              </p>
-            </div>
-          ))
+          <>
+            {visibleAnnouncements.map((a) => (
+              <div key={a.id} style={{ marginBottom: 12 }}>
+                <div style={{ fontWeight: 700 }}>{a.title}</div>
+                <p
+                  style={{
+                    margin: '4px 0 0',
+                    whiteSpace: 'pre-wrap',
+                    color: residentTheme.colors.textSecondary,
+                  }}
+                >
+                  {a.body}
+                </p>
+              </div>
+            ))}
+            {announcements.length > PREVIEW_LIMIT ? (
+              <button
+                type="button"
+                onClick={() => setShowAllAnnouncements((v) => !v)}
+                style={{
+                  ...residentShellStyles.headerAction,
+                  width: '100%',
+                  marginTop: 4,
+                  minHeight: 44,
+                }}
+              >
+                {showAllAnnouncements
+                  ? 'הצג פחות הודעות'
+                  : `הצג את כל ההודעות (+${hiddenAnnouncements})`}
+              </button>
+            ) : null}
+          </>
         )}
       </ResidentCard>
 
@@ -106,14 +139,32 @@ export default function ResidentInformationPage() {
         {documents.length === 0 ? (
           <ResidentMuted>אין מסמכים שפורסמו לדיירים</ResidentMuted>
         ) : (
-          documents.map((d) => (
-            <ResidentDocumentPreviewButton
-              key={d.id}
-              fileName={d.file_name}
-              category={d.category}
-              onClick={() => void openDoc(d.id)}
-            />
-          ))
+          <>
+            {visibleDocuments.map((d) => (
+              <ResidentDocumentPreviewButton
+                key={d.id}
+                fileName={d.file_name}
+                category={d.category}
+                onClick={() => void openDoc(d.id)}
+              />
+            ))}
+            {documents.length > PREVIEW_LIMIT ? (
+              <button
+                type="button"
+                onClick={() => setShowAllDocuments((v) => !v)}
+                style={{
+                  ...residentShellStyles.headerAction,
+                  width: '100%',
+                  marginTop: 8,
+                  minHeight: 44,
+                }}
+              >
+                {showAllDocuments
+                  ? 'הצג פחות מסמכים'
+                  : `הצג את כל המסמכים (+${hiddenDocuments})`}
+              </button>
+            ) : null}
+          </>
         )}
       </ResidentCard>
 

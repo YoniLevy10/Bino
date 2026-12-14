@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server'
 import { requireResidentContext } from '@/lib/resident-portal/context'
 import { getPayableChargeToken } from '@/lib/resident-portal/charges'
+import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 
 /** Returns pay path only after membership owns the charge. */
 export async function POST(
   req: Request,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  if (!isResidentPaymentsEnabled()) {
+    return NextResponse.json({ error: 'תשלומים בפורטל עדיין לא פעילים' }, { status: 404 })
+  }
+
   const auth = await requireResidentContext({ request: req })
   if (!auth.ok) return auth.response
   const { id } = await ctx.params

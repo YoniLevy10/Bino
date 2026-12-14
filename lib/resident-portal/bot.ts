@@ -4,6 +4,7 @@ import { createTicketShared } from '@/lib/tickets/create-ticket-service'
 import { listPublishedAnnouncementsForMembership } from '@/lib/resident-portal/announcements'
 import { listAmenitiesForMembership } from '@/lib/resident-portal/amenities'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
+import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 import { parseSectorId, residentMidragSearchHref } from '@/lib/resident-portal/midrag'
 
 export type BotReply = {
@@ -107,6 +108,15 @@ export async function handleResidentBotTurn(
   }
 
   if (wantsPayments(message)) {
+    if (!isResidentPaymentsEnabled()) {
+      const out: BotReply = {
+        reply:
+          'תשלומים דרך הפורטל עדיין לא פעילים. אפשר לפתוח תקלה או לעקוב אחרי תקלות קיימות ממסך התקלות.',
+        actions: [{ type: 'none', label: 'למעקב תקלות', href: '/resident/tickets' }],
+      }
+      await persistAssistant(admin, conversationId, out.reply)
+      return out
+    }
     const { openBalance, charges } = await listChargesForMembership(admin, membership)
     const open = charges.filter((c) => c.status === 'sent' || c.status === 'failed').length
     const reply =
@@ -237,7 +247,11 @@ export async function handleResidentBotTurn(
   }
 
   const scopeLabel =
-    scope === 'common' ? 'שטח משותף' : scope === 'private' ? 'דירה פרטית' : 'לא ברור'
+    scope === 'common'
+      ? 'בשטח המשותף של הבניין'
+      : scope === 'private'
+        ? 'בתוך הדירה'
+        : 'מיקום לא ברור'
   const reply = `נשמע כמו תקלה (${scopeLabel}). אפשר לתקן את הסיווג ולאשר פתיחת קריאה. אם השירות נכשל — השתמשו בטופס התקלות.`
   const out: BotReply = {
     reply,

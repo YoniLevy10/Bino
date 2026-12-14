@@ -17,7 +17,7 @@ export default function ResidentChatPage() {
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       role: 'assistant',
-      content: 'שלום! אפשר לשאול על תקלה, תשלומים, הודעות או שעות מתקנים. לא אמציא נתונים חסרים.',
+      content: 'שלום! אפשר לשאול על תקלה, הודעות או שעות מתקנים. לא אמציא נתונים חסרים.',
     },
   ])
   const [input, setInput] = useState('')

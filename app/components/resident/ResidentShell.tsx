@@ -15,6 +15,7 @@ import {
   residentShellStyles,
   residentTheme,
 } from '@/app/components/resident/residentUi'
+import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 
 type MembershipSummary = {
   id: string
@@ -24,12 +25,18 @@ type MembershipSummary = {
   client_logo_url: string | null
 }
 
-const NAV = [
+const NAV_ALL = [
   {
     href: '/resident',
     label: 'בית',
     icon: 'home' as const,
     match: (p: string) => p === '/resident',
+  },
+  {
+    href: '/resident/tickets',
+    label: 'תקלות',
+    icon: 'tickets' as const,
+    match: (p: string) => p.startsWith('/resident/tickets'),
   },
   {
     href: '/resident/decisions',
@@ -42,12 +49,7 @@ const NAV = [
     label: 'תשלומים',
     icon: 'payments' as const,
     match: (p: string) => p.startsWith('/resident/payments'),
-  },
-  {
-    href: '/resident/tickets',
-    label: 'תקלות',
-    icon: 'tickets' as const,
-    match: (p: string) => p.startsWith('/resident/tickets'),
+    paymentsOnly: true,
   },
   {
     href: '/resident/information',
@@ -177,6 +179,8 @@ export function ResidentShell({ children }: { children: ReactNode }) {
   }
 
   const active = memberships.find((m) => m.id === activeId) || memberships[0]
+  const paymentsOn = isResidentPaymentsEnabled()
+  const nav = NAV_ALL.filter((item) => !('paymentsOnly' in item && item.paymentsOnly) || paymentsOn)
   const mainStyle = {
     ...residentShellStyles.main,
     ...(isMobile
@@ -189,7 +193,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
   }
   const tabbarStyle = {
     ...residentShellStyles.tabbar,
-    gridTemplateColumns: `repeat(${NAV.length}, 1fr)`,
+    gridTemplateColumns: `repeat(${nav.length}, 1fr)`,
     ...(isMobile
       ? null
       : {
@@ -308,7 +312,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav className="lg-tabbar" aria-label="ניווט פורטל דיירים" style={tabbarStyle}>
-        {NAV.map((item) => {
+        {nav.map((item) => {
           const activeNav = item.match(pathname || '')
           const showBadge =
             item.href === '/resident/decisions' && pendingApprovals > 0
