@@ -4,7 +4,11 @@ import {
   resolveAiChatTurn,
   stripModelUrls,
 } from '@/lib/whatsapp-ai-chat/decision'
-import { runClientWhatsAppAiChat } from '@/lib/whatsapp-ai-chat/run'
+import {
+  AI_CHAT_HISTORY_MAX_AGE_MS,
+  filterAiChatHistoryMessages,
+  runClientWhatsAppAiChat,
+} from '@/lib/whatsapp-ai-chat/run'
 
 describe('whatsapp ai chat decision', () => {
   it('drops model URLs and parses a portal action', () => {
@@ -92,6 +96,34 @@ describe('whatsapp ai chat decision', () => {
       portalUrl: null,
     })
     expect(greeting.kind).toBe('reply')
+  })
+})
+
+describe('filterAiChatHistoryMessages', () => {
+  it('drops months-old closed-ticket messages (ticket #357)', () => {
+    const now = Date.parse('2026-12-14T17:50:20.000Z')
+    const items = filterAiChatHistoryMessages(
+      [
+        {
+          direction: 'in',
+          body: 'יש בעייה בשריקה של הדלתות של המעליות בחלץ 12',
+          created_at: '2026-07-13T12:10:23.948Z',
+        },
+        {
+          direction: 'in',
+          body: 'יש נזילה בלובי',
+          created_at: '2026-09-24T09:27:15.678Z',
+        },
+        {
+          direction: 'in',
+          body: 'היי',
+          created_at: '2026-12-14T17:50:20.506Z',
+        },
+      ],
+      now,
+      AI_CHAT_HISTORY_MAX_AGE_MS
+    )
+    expect(items).toEqual([{ role: 'user', text: 'היי' }])
   })
 })
 
