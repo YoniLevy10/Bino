@@ -2,6 +2,9 @@
  * Weekly Friday ops digest SMS for pilot managers (Sarah / Bamakor).
  * Plain Hebrew — no emoji (019SMS). Never auto-WhatsApp.
  *
+ * Cron: Vercel `0 10 * * 5` = Fri 10:00 UTC → 12:00 Asia/Jerusalem in IST
+ * (UTC+2); during IDT (UTC+3) the same UTC slot is 13:00 IL. See route comment.
+ *
  * The numbers are the Israeli work week (Sunday 00:00 Asia/Jerusalem → now)
  * and the tickets still open right now. "Past handling time" is the ticket age
  * against the building SLA, not the sla_alerted flag: that flag is set only
