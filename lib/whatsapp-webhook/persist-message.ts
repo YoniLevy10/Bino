@@ -13,7 +13,7 @@ export type WebhookOutboundPersisters = {
     body: string,
     waResponse: Record<string, unknown> | null,
     messageType?: string
-  ) => void
+  ) => Promise<void>
   sendInteractiveProjectList: (
     to: string,
     projects: ProjectRow[],
@@ -28,8 +28,8 @@ export function createWebhookOutboundPersisters(
   fromPhone: string
 ): WebhookOutboundPersisters {
   return {
-    persistOutboundText(phone, body, waResponse, messageType = 'text') {
-      void persistWhatsAppMessage(admin, {
+    async persistOutboundText(phone, body, waResponse, messageType = 'text') {
+      await persistWhatsAppMessage(admin, {
         clientId,
         phone,
         direction: 'out',
@@ -47,7 +47,7 @@ export function createWebhookOutboundPersisters(
         creds.accessToken,
         payload
       )
-      void persistWhatsAppMessage(admin, {
+      await persistWhatsAppMessage(admin, {
         clientId,
         phone: fromPhone,
         direction: 'out',
