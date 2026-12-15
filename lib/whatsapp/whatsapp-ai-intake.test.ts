@@ -524,6 +524,48 @@ describe('E2E unknown resident AI intake', () => {
     expect(result.kind).toBe('open_ticket')
     if (result.kind === 'open_ticket') {
       expect(result.description).toMatch(/הסקה/)
+      expect(result.description).toMatch(/לאעל|טמפרטורה/)
+      expect(result.session.project_id).toBe('p-alroy-a')
+    }
+  })
+
+  it('BINO-79: host opens after building confirm even when model forgot open_ticket', async () => {
+    process.env.WHATSAPP_AI_ENABLED = 'true'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test'
+    const pA = {
+      id: 'p-alroy-a',
+      name: 'אלרואי 5א',
+      project_code: 'BMK1',
+      address: 'אלרואי 5א',
+      address_en: null,
+    }
+    const heatingHistory = [
+      {
+        role: 'user' as const,
+        text: 'שלום\nההסקה באלרואי 5א לאעל בלילה למרות טמפרטורה מתחת ל-14 מעלות',
+      },
+      { role: 'assistant' as const, text: 'נמצאו כמה בניינים...' },
+    ]
+
+    const result = await runUnknownResidentAiIntake({
+      supabaseAdmin: mockSupabase([pA]) as never,
+      clientId: 'c1',
+      from: '972501234567',
+      textBody: '1',
+      historyOverride: heatingHistory,
+      decideTurn: async () => ({
+        reply: 'הבניין זוהה',
+        language: 'he',
+        search_query: null,
+        select_project_id: null,
+        select_project_index: 1,
+        ticket_description: null,
+        open_ticket: false,
+      }),
+    })
+    expect(result.kind).toBe('open_ticket')
+    if (result.kind === 'open_ticket') {
+      expect(result.description).toMatch(/הסקה/)
       expect(result.session.project_id).toBe('p-alroy-a')
     }
   })
