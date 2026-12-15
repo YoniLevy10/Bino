@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findResidentByPhoneClient, normalizePhone } from '@/lib/residents/residents-whatsapp'
+import { getLogger } from '@/lib/shared/logging'
 
 /** Canonical phone key for whatsapp_conversations — preserves wa_test_* keys. */
 export function whatsAppConversationPhoneKey(phone: string): string {
@@ -78,6 +79,7 @@ export async function persistWhatsAppMessage(
   admin: SupabaseClient,
   input: PersistWhatsAppMessageInput
 ): Promise<{ conversationId: string; messageId: string } | null> {
+  const logger = getLogger()
   try {
     const now = new Date().toISOString()
     const storagePhone = whatsAppConversationPhoneKey(input.phone)
@@ -89,6 +91,9 @@ export async function persistWhatsAppMessage(
       }
     }
 
+    // Ensure conversation row exists first — but do NOT bump last_message_* until
+    // the message insert succeeds (otherwise inbox preview can show a bubble that
+    // never appears in whatsapp_messages, as seen on ticket #359 ops recovery).
     const { data: conv, error: convErr } = await admin
       .from('whatsapp_conversations')
       .upsert(
@@ -96,8 +101,6 @@ export async function persistWhatsAppMessage(
           client_id: input.clientId,
           phone: storagePhone,
           resident_id: residentId,
-          last_message_at: now,
-          last_message_preview: previewText(input.body),
           updated_at: now,
         },
         { onConflict: 'client_id,phone' }
@@ -106,6 +109,12 @@ export async function persistWhatsAppMessage(
       .single()
 
     if (convErr || !conv?.id) {
+      logger.warn('WA_INBOX', 'persistWhatsAppMessage conversation upsert failed', {
+        clientId: input.clientId,
+        direction: input.direction,
+        phoneTail: storagePhone.slice(-4),
+        err: convErr?.message ?? 'missing conversation id',
+      })
       return null
     }
 
@@ -132,9 +141,44 @@ export async function persistWhatsAppMessage(
       .select('id')
       .single()
 
-    if (msgErr || !msg?.id) return null
+    if (msgErr || !msg?.id) {
+      logger.warn('WA_INBOX', 'persistWhatsAppMessage message insert failed', {
+        clientId: input.clientId,
+        conversationId: conv.id,
+        direction: input.direction,
+        waMessageId: input.waMessageId ?? null,
+        ticketId: input.ticketId ?? null,
+        err: msgErr?.message ?? 'missing message id',
+      })
+      return null
+    }
+
+    const { error: previewErr } = await admin
+      .from('whatsapp_conversations')
+      .update({
+        resident_id: residentId,
+        last_message_at: now,
+        last_message_preview: previewText(input.body),
+        updated_at: now,
+      })
+      .eq('id', conv.id)
+
+    if (previewErr) {
+      logger.warn('WA_INBOX', 'persistWhatsAppMessage conversation preview update failed', {
+        clientId: input.clientId,
+        conversationId: conv.id,
+        messageId: msg.id,
+        err: previewErr.message,
+      })
+    }
+
     return { conversationId: conv.id as string, messageId: msg.id as string }
-  } catch {
+  } catch (err) {
+    logger.warn('WA_INBOX', 'persistWhatsAppMessage threw', {
+      clientId: input.clientId,
+      direction: input.direction,
+      err: err instanceof Error ? err.message : String(err),
+    })
     return null
   }
 }
