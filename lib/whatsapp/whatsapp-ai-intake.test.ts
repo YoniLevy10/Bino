@@ -436,4 +436,95 @@ describe('E2E unknown resident AI intake', () => {
       expect(result.description).toContain('נזילה')
     }
   })
+
+  it('BINO-79: refuses model-only heating invent on list pick without resident issue history', async () => {
+    process.env.WHATSAPP_AI_ENABLED = 'true'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test'
+    const pA = {
+      id: 'p-alroy-a',
+      name: 'אלרואי 5א',
+      project_code: 'BMK1',
+      address: 'אלרואי 5א',
+      address_en: null,
+    }
+    const pG = {
+      id: 'p-alroy-g',
+      name: 'אלרואי 5ג',
+      project_code: 'BMK2',
+      address: 'אלרואי 5ג',
+      address_en: null,
+    }
+
+    const inventOnly = await runUnknownResidentAiIntake({
+      supabaseAdmin: mockSupabase([pA, pG]) as never,
+      clientId: 'c1',
+      from: '972501234567',
+      textBody: '1. אלרואי 5א',
+      historyOverride: [],
+      decideTurn: async () => ({
+        reply: 'תודה. אני אפתח תקלת תחזוקה לבעיית ההסקה באלרואי 5א. התקלה בדרך לטכנאי.',
+        language: 'he',
+        search_query: null,
+        select_project_id: null,
+        select_project_index: 1,
+        ticket_description: 'בעיית ההסקה',
+        open_ticket: true,
+      }),
+    })
+    expect(inventOnly.kind).toBe('handled')
+  })
+
+  it('BINO-79: list pick opens ticket using heating text from earlier resident history', async () => {
+    process.env.WHATSAPP_AI_ENABLED = 'true'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test'
+    const pA = {
+      id: 'p-alroy-a',
+      name: 'אלרואי 5א',
+      project_code: 'BMK1',
+      address: 'אלרואי 5א',
+      address_en: null,
+    }
+    const pG = {
+      id: 'p-alroy-g',
+      name: 'אלרואי 5ג',
+      project_code: 'BMK2',
+      address: 'אלרואי 5ג',
+      address_en: null,
+    }
+
+    const heatingHistory = [
+      {
+        role: 'user' as const,
+        text: 'שלום\nההסקה באלרואי 5א לאעל בלילה למרות טמפרטורה מתחת ל-14 מעלות',
+      },
+      {
+        role: 'assistant' as const,
+        text: 'שלום, אני רוצה לפתוח לך כרטיס תחזוקה. אנא אשר את כתובת הבניין.',
+      },
+      { role: 'user' as const, text: 'דוד אלרואי 5א' },
+      { role: 'assistant' as const, text: 'נמצאו כמה בניינים...' },
+    ]
+
+    const result = await runUnknownResidentAiIntake({
+      supabaseAdmin: mockSupabase([pA, pG]) as never,
+      clientId: 'c1',
+      from: '972501234567',
+      textBody: '1. אלרואי 5א',
+      historyOverride: heatingHistory,
+      decideTurn: async () => ({
+        reply: 'תודה. אני אפתח תקלת תחזוקה לבעיית ההסקה באלרואי 5א. התקלה בדרך לטכנאי.',
+        language: 'he',
+        search_query: null,
+        select_project_id: null,
+        select_project_index: 1,
+        ticket_description: 'בעיית ההסקה',
+        open_ticket: true,
+      }),
+    })
+    expect(result.kind).toBe('open_ticket')
+    if (result.kind === 'open_ticket') {
+      expect(result.description).toMatch(/הסקה/)
+      expect(result.session.project_id).toBe('p-alroy-a')
+    }
+  })
 })

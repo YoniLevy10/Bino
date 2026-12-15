@@ -193,6 +193,14 @@ export function looksLikeTicketDescription(text: string): boolean {
   return true
 }
 
+/** "1" / "2." / "1. אלרואי 5א" — building list pick, not an issue description. */
+export function isBuildingListPickText(text: string): boolean {
+  const t = text.trim()
+  if (!t || t.length > 60) return false
+  if (/^\d{1,2}$/.test(t)) return true
+  return /^\d{1,2}[.)]\s*\S+/.test(t)
+}
+
 /** Permissive check once building is identified — minimize back-and-forth. */
 export function acceptTicketDescriptionInSession(text: string): boolean {
   const t = text.trim()
@@ -200,6 +208,8 @@ export function acceptTicketDescriptionInSession(text: string): boolean {
   if (isStatusQuestion(t)) return false
   if (isGreetingSmallTalk(t)) return false
   if (isEmojiOnlyOrShortAck(t)) return false
+  if (isBuildingListPickText(t)) return false
+  if (isTicketConfirmText(t)) return false
   if (isAddressLikeTextForTicketGuard(t)) return false
   return true
 }
@@ -211,6 +221,16 @@ function isAddressLikeTextForTicketGuard(text: string): boolean {
   if (!/\d/.test(t)) return false
   const words = t.split(/\s+/).filter(Boolean)
   if (words.length <= 4 && /^(?:רח(?:וב)?|רח׳|בניין|כתובת)/i.test(t)) return true
+  // Short street + house number with no issue words (e.g. "דוד אלרואי 5א").
+  if (
+    words.length <= 5 &&
+    /[\u0590-\u05FF]{2,}/.test(t) &&
+    !/(נזיל|דלת|מעלית|הסקה|ריח|תקלה|שבור|לא\s*עובד|מים|חשמל|leak|broken|heating|door|elevator|smell)/i.test(
+      t
+    )
+  ) {
+    return true
+  }
   return false
 }
 

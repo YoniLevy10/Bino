@@ -19,7 +19,9 @@ import {
 import {
   acceptTicketDescriptionInSession,
   inferResidentLanguageFromText,
+  isBuildingListPickText,
 } from '@/lib/whatsapp/whatsapp-intent'
+import { mergeResidentTicketDescription } from '@/lib/whatsapp-ai-chat/decision'
 import { getLogger } from '@/lib/shared/logging'
 import type { ProjectRow } from '@/lib/whatsapp/whatsapp-interactive'
 import {
@@ -62,6 +64,8 @@ export type UnknownResidentAiIntakeArgs = {
   decideTurn?: typeof decideUnknownResidentAiTurn
   /** Test seam — defaults to searchProjectsByBuilding */
   searchBuildings?: typeof searchProjectsByBuilding
+  /** Test seam — defaults to WhatsApp thread history */
+  historyOverride?: AiIntakeHistoryItem[]
 }
 
 function toCandidate(p: ProjectRow): AiIntakeBuildingCandidate {
@@ -202,28 +206,53 @@ function looksLikeAskBuildingReply(reply: string): boolean {
   )
 }
 
-/** After a building is bound, reuse resident text as ticket description when the model forgot open_ticket. */
+function isFalseTicketOpenedClaim(reply: string): boolean {
+  const t = reply.trim()
+  if (!t) return false
+  return /אפתח|נפתח|נפתחה|בדרך\s*לטכנאי|opened\s+(a\s+)?(ticket|request)|demande\s+ouverte|on\s+va\s+ouvrir/i.test(
+    t
+  )
+}
+
+/**
+ * After a building is bound, open only from resident-authored text (history + latest).
+ * Model ticket_description is polish only — never the sole source (parity with known AI chat #357).
+ */
 function resolveHostTicketDescription(
   textBody: string,
   selected: ProjectRow,
-  decision: AiIntakeDecision
+  decision: AiIntakeDecision,
+  history: AiIntakeHistoryItem[]
 ): string | null {
-  const fromModel =
-    decision.open_ticket && decision.ticket_description?.trim()
-      ? decision.ticket_description.trim()
-      : null
-  if (fromModel && fromModel.length >= 3) return fromModel
+  const historyForMerge = history.filter((h) => {
+    if (h.role !== 'user') return false
+    const t = h.text.trim()
+    if (!t || isBuildingListPickText(t)) return false
+    const compact = t.replace(/\s+/g, '')
+    const name = (selected.name || '').replace(/\s+/g, '')
+    const addr = (selected.address || selected.address_en || '').replace(/\s+/g, '')
+    if (compact && (compact === name || (addr && compact === addr))) return false
+    return true
+  })
 
-  const raw = textBody.trim()
-  if (!raw || /^\d{1,2}$/.test(raw)) return null
-  if (!acceptTicketDescriptionInSession(raw)) return null
+  const latest = textBody.trim()
+  const latestForMerge =
+    latest && !isBuildingListPickText(latest) ? latest : ''
 
-  const compact = raw.replace(/\s+/g, '')
+  const merged = mergeResidentTicketDescription(
+    latestForMerge,
+    historyForMerge,
+    decision.open_ticket ? decision.ticket_description : null
+  )
+  if (merged.length >= 3) return merged
+
+  // Host fallback when model forgot open_ticket but latest text is a real issue.
+  if (!latestForMerge || !acceptTicketDescriptionInSession(latestForMerge)) return null
+  const compact = latestForMerge.replace(/\s+/g, '')
   const name = (selected.name || '').replace(/\s+/g, '')
   const addr = (selected.address || selected.address_en || '').replace(/\s+/g, '')
   if (compact && (compact === name || (addr && compact === addr))) return null
-
-  return raw
+  return latestForMerge
 }
 
 function resolveSelectedProject(
@@ -260,6 +289,7 @@ export async function runUnknownResidentAiIntake(
     waCreds,
     decideTurn = decideUnknownResidentAiTurn,
     searchBuildings = searchProjectsByBuilding,
+    historyOverride,
   } = args
 
   const pending = await getPendingSelection(from, supabaseAdmin, clientId)
@@ -268,7 +298,8 @@ export async function runUnknownResidentAiIntake(
   )
 
   const lastReporter = await readLastReporterProject(supabaseAdmin, clientId, from)
-  const history = await loadHistory(supabaseAdmin, clientId, from)
+  const history =
+    historyOverride ?? (await loadHistory(supabaseAdmin, clientId, from))
 
   let decision =
     (await decideTurn({
@@ -364,7 +395,12 @@ export async function runUnknownResidentAiIntake(
       return { kind: 'handled' }
     }
 
-    const description = resolveHostTicketDescription(textBody, selected, decision)
+    const description = resolveHostTicketDescription(
+      textBody,
+      selected,
+      decision,
+      history
+    )
 
     if (description && description.length >= 3) {
       return {
@@ -377,7 +413,9 @@ export async function runUnknownResidentAiIntake(
 
     const modelReply = decision.reply.trim()
     const askIssue =
-      modelReply && !looksLikeAskBuildingReply(modelReply)
+      modelReply &&
+      !looksLikeAskBuildingReply(modelReply) &&
+      !isFalseTicketOpenedClaim(modelReply)
         ? modelReply
         : defaultAskIssuePrompt(lang, selected.name)
 
