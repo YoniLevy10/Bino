@@ -58,6 +58,8 @@ export type PersistWhatsAppMessageInput = {
   residentId?: string | null
   whatsappMediaId?: string | null
   whatsappMediaKind?: 'image' | 'video' | null
+  /** Outbound attribution — manager_inbox | manager_ticket | ai_chat | automation */
+  outboundSource?: 'manager_inbox' | 'manager_ticket' | 'ai_chat' | 'automation' | null
 }
 
 function previewText(body: string | null | undefined, max = 120): string | null {
@@ -137,6 +139,8 @@ export async function persistWhatsAppMessage(
         ticket_id: input.ticketId ?? null,
         status: 'sent',
         created_at: now,
+        outbound_source:
+          input.direction === 'out' && input.outboundSource ? input.outboundSource : null,
       })
       .select('id')
       .single()
@@ -190,7 +194,9 @@ export async function listWhatsAppConversations(
 ) {
   const { data, error } = await admin
     .from('whatsapp_conversations')
-    .select('id, phone, resident_id, last_message_at, last_message_preview, residents(full_name, apartment_number)')
+    .select(
+      'id, phone, resident_id, last_message_at, last_message_preview, manager_takeover_until, residents(full_name, apartment_number)'
+    )
     .eq('client_id', clientId)
     .order('last_message_at', { ascending: false })
     .limit(limit)

@@ -20,6 +20,7 @@ import {
 import { insertWhatsAppSendFailure } from '@/lib/errors/error-logs-db'
 import { metaTemplateNameWorkerCompletionPhoto } from '@/lib/whatsapp/meta-whatsapp-pending-actions'
 import { getLogger } from '@/lib/shared/logging'
+import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
 
 export type TicketReplySendResult = ResidentOutboundResult & {
   reporterPhone?: string
@@ -157,6 +158,8 @@ export async function sendTicketResidentWhatsAppReply(
     messageTypeForPersist: tryFreeTextFirst ? 'text' : 'template',
     ticketId: opts.ticketId,
     preferTemplate: !tryFreeTextFirst,
+    outboundSource: 'manager_ticket',
+    managerTakeover: true,
   })
 
   if (result.sent) {
@@ -246,7 +249,9 @@ export async function sendTicketResidentWhatsAppImage(
       messageType: 'image',
       waMessageId: extractMetaWaMessageId(wa),
       ticketId: opts.ticketId,
+      outboundSource: 'manager_ticket',
     })
+    void enterManagerTakeover(admin, opts.clientId, reporterPhone)
   }
 
   if (inSession) {

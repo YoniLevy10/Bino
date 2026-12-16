@@ -7,6 +7,7 @@ import {
   extractMetaWaMessageId,
   isWithinWhatsAppSessionWindow,
 } from '@/lib/whatsapp/whatsapp-message-store'
+import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import { sendWhatsAppTextMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
 import { insertWhatsAppSendFailure } from '@/lib/errors/error-logs-db'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
@@ -84,7 +85,9 @@ export async function POST(req: Request) {
     body: parsed.data.body,
     messageType: 'text',
     waMessageId,
+    outboundSource: 'manager_inbox',
   })
+  await enterManagerTakeover(admin, auth.ctx.clientId, phone)
   if (!persisted) {
     return NextResponse.json(
       {

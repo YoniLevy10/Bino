@@ -6,7 +6,19 @@ export type WhatsAppInboxConversation = {
   phone: string
   last_message_at: string
   last_message_preview: string | null
+  /** When set and in the future, bot automation is off for this thread. */
+  manager_takeover_until?: string | null
   residents?: { full_name?: string; apartment_number?: string | null } | { full_name?: string; apartment_number?: string | null }[] | null
+}
+
+export function isConversationBotSilenced(
+  c: Pick<WhatsAppInboxConversation, 'manager_takeover_until'>,
+  nowMs = Date.now()
+): boolean {
+  const until = c.manager_takeover_until
+  if (!until) return false
+  const t = Date.parse(until)
+  return Number.isFinite(t) && t > nowMs
 }
 
 export type WhatsAppInboxMessage = {

@@ -9,6 +9,7 @@ import {
   isWithinWhatsAppSessionWindow,
   persistWhatsAppMessage,
 } from '@/lib/whatsapp/whatsapp-message-store'
+import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import { insertWhatsAppSendFailure } from '@/lib/errors/error-logs-db'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
 import { whatsappDbPhoneKey } from '@/lib/whatsapp/whatsapp-test-phone'
@@ -137,7 +138,9 @@ export async function POST(req: Request) {
       upload.mediaId,
       kind === 'document' ? 'document' : 'image'
     ),
+    outboundSource: 'manager_inbox',
   })
+  await enterManagerTakeover(admin, auth.ctx.clientId, phone)
 
   return NextResponse.json({
     ok: true,

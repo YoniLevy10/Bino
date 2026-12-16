@@ -10,6 +10,7 @@ import {
   isWithinWhatsAppSessionWindow,
   persistWhatsAppMessage,
 } from '@/lib/whatsapp/whatsapp-message-store'
+import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
 import { getLogger } from '@/lib/shared/logging'
 import { whatsAppMetaErrorHint } from '@/lib/whatsapp/whatsapp-meta-errors'
@@ -57,6 +58,9 @@ export async function sendResidentTextOrTemplate(
     ticketId?: string | null
     /** Always try Meta template first; free text only as fallback inside 24h session. */
     preferTemplate?: boolean
+    outboundSource?: 'manager_inbox' | 'manager_ticket' | 'ai_chat' | 'automation' | null
+    /** When true, silence bot on this thread after a successful send. */
+    managerTakeover?: boolean
   }
 ): Promise<ResidentOutboundResult> {
   const to = normalizePhone(opts.phone.trim())
@@ -93,6 +97,7 @@ export async function sendResidentTextOrTemplate(
           messageType: opts.messageTypeForPersist ?? 'text',
           waMessageId: extractMetaWaMessageId(wa),
           ticketId: opts.ticketId,
+          outboundSource: opts.outboundSource ?? (opts.managerTakeover ? 'manager_ticket' : 'automation'),
         })
         if (!persisted) {
           logger.warn('WA_SEND', 'Meta text sent but inbox persist failed', {
@@ -102,6 +107,9 @@ export async function sendResidentTextOrTemplate(
             waMessageId: extractMetaWaMessageId(wa),
           })
         }
+      }
+      if (opts.managerTakeover) {
+        void enterManagerTakeover(admin, opts.clientId, to)
       }
       return { sent: true, mode: 'text' }
     }
@@ -135,6 +143,7 @@ export async function sendResidentTextOrTemplate(
           messageType: 'template',
           waMessageId: extractMetaWaMessageId(wa),
           ticketId: opts.ticketId,
+          outboundSource: opts.outboundSource ?? (opts.managerTakeover ? 'manager_ticket' : 'automation'),
         })
         if (!persisted) {
           logger.warn('WA_SEND', 'Meta template sent but inbox persist failed', {
@@ -145,6 +154,9 @@ export async function sendResidentTextOrTemplate(
             waMessageId: extractMetaWaMessageId(wa),
           })
         }
+      }
+      if (opts.managerTakeover) {
+        void enterManagerTakeover(admin, opts.clientId, to)
       }
       return { sent: true, mode: 'template' }
     }

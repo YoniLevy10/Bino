@@ -44,6 +44,7 @@ import {
   waDayLabel,
   displayPhone,
   formatInboxMessageBody,
+  isConversationBotSilenced,
   type WhatsAppInboxConversation as Conversation,
   type WhatsAppInboxMessage as Message,
 } from './whatsapp-inbox-helpers'
@@ -200,6 +201,22 @@ export function WhatsAppInboxPanel() {
   const refreshConversations = useCallback(async () => {
     await invalidateConversations()
   }, [invalidateConversations])
+
+  const returnConversationToBot = useCallback(
+    async (conversationId: string) => {
+      const res = await whatsappUiMutate(
+        `/api/whatsapp/conversations/${encodeURIComponent(conversationId)}/return-to-bot`,
+        { method: 'POST' }
+      )
+      if (!res.ok) {
+        toast.error('לא הצלחנו להחזיר את הבוט לשיחה')
+        return
+      }
+      toast.success('הבוט חזר לשיחה')
+      await invalidateConversations()
+    },
+    [invalidateConversations]
+  )
 
   const refreshMessages = useCallback(async (conversationId: string) => {
     await Promise.all([
@@ -469,6 +486,9 @@ export function WhatsAppInboxPanel() {
           <span style={styles.threadTitle}>{residentLabel(selected)}</span>
           <span style={styles.threadMetaRow}>
             <span style={styles.threadSub}>{displayPhone(selected.phone)}</span>
+            {isConversationBotSilenced(selected) ? (
+              <span style={{ ...styles.sessionChip, ...styles.botOffChip }}>בוט כבוי</span>
+            ) : null}
             {!sessionLoading ? (
               <span
                 style={{
@@ -481,6 +501,16 @@ export function WhatsAppInboxPanel() {
             ) : null}
           </span>
         </span>
+        {isConversationBotSilenced(selected) ? (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void returnConversationToBot(selected.id)}
+            style={{ marginInlineStart: 'auto', flexShrink: 0 }}
+          >
+            החזר לבוט
+          </Button>
+        ) : null}
       </div>
       <div
         ref={messagesScrollRef}
@@ -843,6 +873,7 @@ export function WhatsAppInboxPanel() {
                       <span style={styles.listTime}>{waListTime(c.last_message_at)}</span>
                     </span>
                     <span style={styles.listPreview}>
+                      {isConversationBotSilenced(c) ? 'בוט כבוי · ' : ''}
                       {inboxV2 && row.building_name ? `${row.building_name} · ` : ''}
                       {c.last_message_preview || '—'}
                     </span>
