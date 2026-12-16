@@ -19,7 +19,7 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 | Manager takeover silence (~30m) | Verified | `whatsapp-manager-takeover` |
 | Takeover check fail → bot silent | **Fixed** (fail-closed) | `dispatch-inbound.ts` |
 | Gateway 12s timeout + serverFallback | Verified | `#331/#332` + tests |
-| Per-tenant chat gate | **Fixed** to explicit opt-in | `gate.ts` (`enabled===true`) |
+| Per-tenant chat gate | **Default-on** (owner): no row → on; `enabled=false` opts out | `gate.ts` |
 | Pilot phone allowlist | Verified | `gate.ts` |
 | History 2h / last 8 + topic split after ticket-opened | **Improved** | `filterAiChatHistoryMessages` |
 | Model invent guard on ticket description | **Fixed** | `modelDescriptionIsFaithfulToResident` |
@@ -36,7 +36,7 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 | # | Claim | Verdict | Severity | Root cause |
 |---|-------|---------|----------|------------|
 | 1 | AI chat bypasses unknown-resident registration | **Confirmed** | P0 | Chat could bind building + `open_ticket` without name FSM |
-| 2 | AI on without tenant config row | **Confirmed** | P1 | `!row → true` in gate |
+| 2 | AI on without tenant config row | **Kept** (owner: default-on) | — | Missing row inherits master; only `enabled=false` opts out |
 | 3 | History mixes unrelated issues | **Partial** | P1 | 2h window kept prior issues; no topic cut |
 | 4 | Failed Meta marked handled | **Confirmed (intentional)** | P2 | Avoid template double-reply; logging improved |
 | 5 | Incorrect FR/EN detection | **Partial** | P1 | Unaccented FR often → `en` |
@@ -55,7 +55,7 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 1. **P0** Unknown resident: AI chat starts name registration instead of opening.
 2. **P0** Takeover DB/check errors → fail-closed (no bot).
 3. **P0** Faithful model description only; inventing polish dropped.
-4. **P1** Tenant chat requires `client_whatsapp_ai_chat.enabled === true`.
+4. **P1** Tenant chat **default-on** when master env is set: missing row → on; `enabled=false` opts out (owner rejected breaking opt-in-only).
 5. **P1** History sliced after prior “ticket opened” bot confirmation.
 6. **P1** Ticket priority from merged AI/register description + latest text.
 7. **P1** Location follow-ups merge into ticket description.
@@ -63,7 +63,7 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 9. **P1** Stronger FR detection + location hints (`etage`, `entree`, `interphone`).
 10. **P1** `דחופה` maps to URGENT priority.
 11. Testing Lab + offline eval framework + regression tests.
-12. **Follow-up from [Audit](e4b3a55a-2dbc-4766-a2fa-c3efae5e2f58):** await inbound persist; 90s reporter open-ticket window; migration `161` comment aligns opt-in with `gate.ts`.
+12. **Follow-up from [Audit](e4b3a55a-2dbc-4766-a2fa-c3efae5e2f58):** await inbound persist; 90s reporter open-ticket window; migration `161` comment aligns default-on with `gate.ts`.
 
 ---
 
@@ -122,7 +122,7 @@ Code: `lib/whatsapp-ai-lab/*`, `app/dev/whatsapp-ai-lab/page.tsx`, `app/api/dev/
 
 ## 6) Remaining risks
 
-- Opt-in gate change: tenants that relied on “no row = on” will lose chat until an explicit `enabled=true` row is inserted (**Yoni**).
+- Gate remains default-on (`no row` → chat on when master env is set); use `enabled=false` or pilot phones to limit blast radius.
 - FR without markers can still look like EN.
 - Meta fail → handled is correct for anti-double-send but residents may see silence.
 - Fail-closed takeover may drop automation during transient DB errors.
@@ -146,11 +146,11 @@ Code: `lib/whatsapp-ai-lab/*`, `app/dev/whatsapp-ai-lab/page.tsx`, `app/api/dev/
 
 ---
 
-## 8) Production rollout checklist (no auto-enable)
+## 8) Production rollout checklist
 
-- [ ] Confirm **no** global `WHATSAPP_AI_CHAT_ENABLED` flip in this PR deploy
-- [ ] For each pilot tenant: insert/update `client_whatsapp_ai_chat.enabled=true`
-- [ ] Set `WHATSAPP_AI_CHAT_PILOT_PHONES` during pilot
+- [ ] Confirm whether global `WHATSAPP_AI_CHAT_ENABLED` should stay as-is (this PR does not flip it)
+- [ ] Optional: set `enabled=false` on tenants that must stay off; otherwise missing row = on
+- [ ] Set `WHATSAPP_AI_CHAT_PILOT_PHONES` during pilot to limit phones
 - [ ] Gateway auth present (`AI_GATEWAY_API_KEY` / OIDC) — do not print secrets
 - [ ] Bamakor smoke after deploy: `npm run test:bamakor-smoke`
 - [ ] Vercel runtime errors window: no webhook 5xx / `CLIENTS_ACTIVE_QUERY_FAILED`
@@ -163,8 +163,8 @@ Code: `lib/whatsapp-ai-lab/*`, `app/dev/whatsapp-ai-lab/page.tsx`, `app/api/dev/
 ## 9) Tasks requiring Yoni
 
 1. Approve merge when CI + Vercel green.
-2. Decide pilot tenants and insert `client_whatsapp_ai_chat` opt-in rows (breaking change vs old no-row=on).
-3. Confirm env flags for pilot (`WHATSAPP_AI_CHAT_ENABLED`, pilot phones) without enabling all tenants.
+2. Confirm pilot scope via `WHATSAPP_AI_CHAT_PILOT_PHONES` and/or per-tenant `enabled=false` opt-outs (default-on when master env is set).
+3. Confirm env flags for pilot (`WHATSAPP_AI_CHAT_ENABLED`, pilot phones).
 4. Optional: authorize live-model eval run / lab real-model flag.
 5. Optional: wire template rewrite later (out of scope).
 

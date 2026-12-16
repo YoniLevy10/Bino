@@ -97,12 +97,12 @@ describe('stabilization: priority from earlier turn (#10)', () => {
   })
 })
 
-describe('stabilization: tenant opt-in (#2)', () => {
-  it('master on + missing row → chat off', async () => {
+describe('stabilization: tenant default-on (#2)', () => {
+  it('master on + missing row → chat on; enabled=false → off', async () => {
     const prev = process.env.WHATSAPP_AI_CHAT_ENABLED
     process.env.WHATSAPP_AI_CHAT_ENABLED = 'true'
     try {
-      const admin = {
+      const missing = {
         from() {
           return {
             select: () => ({
@@ -113,7 +113,20 @@ describe('stabilization: tenant opt-in (#2)', () => {
           }
         },
       }
-      expect(await isClientWhatsAppAiChatEnabled(admin as never, 'c1')).toBe(false)
+      expect(await isClientWhatsAppAiChatEnabled(missing as never, 'c1')).toBe(true)
+
+      const disabled = {
+        from() {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { enabled: false }, error: null }),
+              }),
+            }),
+          }
+        },
+      }
+      expect(await isClientWhatsAppAiChatEnabled(disabled as never, 'c1')).toBe(false)
     } finally {
       if (prev === undefined) delete process.env.WHATSAPP_AI_CHAT_ENABLED
       else process.env.WHATSAPP_AI_CHAT_ENABLED = prev

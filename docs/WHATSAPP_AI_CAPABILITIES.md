@@ -27,7 +27,7 @@ Three AI surfaces share Vercel AI Gateway (`AI_GATEWAY_API_KEY` or `VERCEL_OIDC_
 
 | Surface | What it does | Gate |
 |---------|--------------|------|
-| **AI chat** (opt-in chatbot) | Structured actions for maintenance conversation | `WHATSAPP_AI_CHAT_ENABLED` + client + optional pilot phones |
+| **AI chat** (default-on chatbot) | Structured actions for maintenance conversation | `WHATSAPP_AI_CHAT_ENABLED` + client opt-out + optional pilot phones |
 | **Unknown-resident intake** | Building search/pick → name register → ticket | `WHATSAPP_AI_ENABLED` (+ intake flag) |
 | **Template rewrite** | Soften outbound template copy (Hebrew) | `WHATSAPP_AI_ENABLED` — helper exists; see [§8](#8-gaps--caveats) |
 
@@ -116,7 +116,7 @@ flowchart TD
 | `WHATSAPP_AI_ENABLED=true` | Enables Gateway AI for **intake** (and rewrite helper). Requires Gateway auth. |
 | `WHATSAPP_AI_INTAKE_ENABLED` | `false` → intake off (rewrite-only intent). `true` → requires `WHATSAPP_AI_ENABLED`. Unset → follows `WHATSAPP_AI_ENABLED`. |
 | `WHATSAPP_AI_CHAT_ENABLED=true` | Master for **AI chat** chatbot. Independent of `WHATSAPP_AI_ENABLED`, but chat still needs Gateway auth to call the model. |
-| `client_whatsapp_ai_chat.enabled` | Per-tenant **explicit opt-in**: row with `enabled=true` required. Missing row / unreadable row / `enabled=false` → chat **off**. |
+| `client_whatsapp_ai_chat.enabled` | Per-tenant flag: **missing row → ON** (inherits master). `enabled=true` → on; `enabled=false` → **off**. Unreadable row → off (fail-closed). |
 | `WHATSAPP_AI_CHAT_PILOT_PHONES` | Optional comma/space allowlist of digits. **Empty / unset = all phones.** When set → **pilot-only**. |
 
 Gate implementation: `lib/whatsapp-ai-chat/gate.ts` → `isWhatsAppAiChatEnabledForInbound`.
