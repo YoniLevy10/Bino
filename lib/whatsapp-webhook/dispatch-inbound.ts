@@ -76,9 +76,13 @@ import { WHATSAPP_TEMPLATE_EDITOR_DEFAULTS, SMS_TEMPLATE_EDITOR_DEFAULTS } from 
 import { resolveWhatsAppTemplateMessage, resolveSmsTemplateMessage } from '@/lib/whatsapp/whatsapp-templates'
 import { sendResidentTextOrTemplate } from '@/lib/whatsapp/whatsapp-resident-outbound'
 import { buildTicketOpenedResidentMessage } from '@/lib/whatsapp/whatsapp-ticket-opened-message'
-import { sendManagerSMS, getManagerPhoneFromEnv } from '@/lib/sms/sms-send'
+import { getManagerPhoneFromEnv } from '@/lib/sms/sms-send'
 import { autoAssignTicketFromProject } from '@/lib/assign-ticket-worker'
 import { notifyAlertWorkersOnNewTicket } from '@/lib/notify/notify-field-workers-new-ticket'
+import {
+  notifyManagerNewTicket,
+  readWaNotifyManagerOnTicketOpen,
+} from '@/lib/notify/notify-manager-new-ticket'
 import { notifyNewTicketPush } from '@/lib/push/push-notifications'
 import {
   downloadWhatsAppMedia,
@@ -1565,26 +1569,38 @@ export async function runWhatsAppInboundBackground(
           }
         )
 
+        const managerDestination =
+          clientManagerPhone || projectForNotification.manager_phone || getManagerPhoneFromEnv()
+        const waNotifyManagerOnTicketOpen = await readWaNotifyManagerOnTicketOpen(
+          supabaseAdmin,
+          webhookClientId
+        )
+
+        if (smsOnTicketOpen || waNotifyManagerOnTicketOpen) {
+          const notified = await notifyManagerNewTicket(supabaseAdmin, {
+            clientId: webhookClientId,
+            managerPhone: managerDestination,
+            smsOnTicketOpen,
+            waNotifyManagerOnTicketOpen,
+            message: smsMessage,
+            smsSenderName,
+            waCreds: residentWhatsAppCreds,
+            ticketId: createdTicket.id,
+          })
+          if (smsOnTicketOpen && managerDestination && !notified.smsSent) {
+            logger.warn('WEBHOOK', 'manager SMS failed', { ticketNumber: createdTicket.ticket_number })
+          }
+        }
+
         if (smsOnTicketOpen) {
-          const managerDestination = clientManagerPhone || projectForNotification.manager_phone || getManagerPhoneFromEnv()
-
-          if (managerDestination) {
-            const smsSent = await sendManagerSMS(managerDestination, smsMessage, smsSenderName, webhookClientId)
-            if (!smsSent) {
-              logger.warn('WEBHOOK', 'manager SMS failed', { ticketNumber: createdTicket.ticket_number })
-            }
-          }
-
-          if (smsOnTicketOpen) {
-            await notifyAlertWorkersOnNewTicket(supabaseAdmin, webhookClientId, {
-              project_name: projectForNotification.name,
-              ticket_number: createdTicket.ticket_number,
-              description: ticketDescription || 'ללא פירוט',
-              reporter_name: reporterDisplayName,
-              sms_sender_name: smsSenderName,
-              client_name: clientName,
-            })
-          }
+          await notifyAlertWorkersOnNewTicket(supabaseAdmin, webhookClientId, {
+            project_name: projectForNotification.name,
+            ticket_number: createdTicket.ticket_number,
+            description: ticketDescription || 'ללא פירוט',
+            reporter_name: reporterDisplayName,
+            sms_sender_name: smsSenderName,
+            client_name: clientName,
+          })
         }
 
         void notifyNewTicketPush(

@@ -196,6 +196,12 @@ async function main() {
     console.log('resident_backfill', residentPersist)
 
     if (managerPhone && managerWamid) {
+      if (clientId === BAMAKOR_CLIENT_ID && !hasFlag('--force-manager-wa')) {
+        console.error(
+          'Refusing manager WA backfill for Bamakor (SMS-only). Pass --force-manager-wa to override.'
+        )
+        process.exit(2)
+      }
       const managerPersist = await persistWhatsAppMessage(admin, {
         clientId,
         phone: normalizePhone(managerPhone),
@@ -232,6 +238,14 @@ async function main() {
   console.log('resident_send', send)
 
   if (managerPhone && hasFlag('--also-manager')) {
+    // Bamakor (Sarah): product policy is SMS-only for manager new-ticket alerts.
+    // Do not WA-notify the manager unless explicitly forced.
+    if (clientId === BAMAKOR_CLIENT_ID && !hasFlag('--force-manager-wa')) {
+      console.error(
+        'Refusing --also-manager for Bamakor (SMS-only manager alerts). Pass --force-manager-wa to override.'
+      )
+      process.exit(2)
+    }
     const managerText =
       managerBody ||
       `תקלה חדשה #${ticket.ticket_number}\nבניין: ${projectName}\n${description}`
