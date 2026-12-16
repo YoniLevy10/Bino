@@ -119,6 +119,50 @@ export async function notifyNewTicketPush(
   }
 }
 
+/**
+ * Manager-only push: resident asked for a human — open the WhatsApp thread.
+ * Does not notify field workers.
+ */
+export async function notifyManagerWhatsAppHandoffPush(
+  admin: SupabaseClient,
+  clientId: string,
+  body: string,
+  inboxPath: string
+): Promise<void> {
+  if (!initWebPush()) return
+
+  const { data: clientRow } = await admin
+    .from('clients')
+    .select('name')
+    .eq('id', clientId)
+    .maybeSingle()
+  const clientName =
+    clientRow && typeof (clientRow as { name?: unknown }).name === 'string'
+      ? String((clientRow as { name: string }).name).trim()
+      : ''
+
+  const { data: managerRows, error } = await admin
+    .from('push_subscriptions')
+    .select('id, subscription')
+    .eq('client_id', clientId)
+
+  if (error || !managerRows?.length) return
+
+  const title = clientName ? `דייר מחכה · ${clientName}` : 'דייר מחכה לתשובה'
+  const payload = JSON.stringify({
+    title,
+    body: body.trim().slice(0, 80) || 'פתחו את השיחה בוואטסאפ',
+    url: inboxPath.startsWith('/') ? inboxPath : `/${inboxPath}`,
+    tag: `wa-handoff-${clientId}`,
+    badge: 1,
+  })
+  await sendPushPayload(managerRows, payload, async (row) => {
+    if (row.id) {
+      await admin.from('push_subscriptions').delete().eq('id', row.id)
+    }
+  })
+}
+
 /** Notify field worker when a ticket is assigned to them. */
 export async function notifyWorkerAssignedPush(
   admin: SupabaseClient,

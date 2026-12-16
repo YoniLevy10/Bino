@@ -57,6 +57,9 @@ export type SessionRow = {
   pending_whatsapp_media_id?: string | null
   pending_whatsapp_media_type?: string | null
   pending_apartment_detail?: string | null
+  pending_ticket_description?: string | null
+  /** WhatsApp flow FSM — e.g. awaiting_name / awaiting_name_confirm */
+  state?: string | null
 }
 
 export async function getActiveSession(
@@ -66,7 +69,9 @@ export async function getActiveSession(
 ): Promise<SessionRow | null> {
   const { data, error } = await supabaseAdmin
     .from('sessions')
-    .select('id, phone_number, project_id, active_ticket_id, is_active, preferred_language')
+    .select(
+      'id, phone_number, project_id, active_ticket_id, is_active, preferred_language, pending_apartment_detail, pending_ticket_description, state'
+    )
     .eq('phone_number', from)
     .eq('client_id', clientId)
     .eq('is_active', true)

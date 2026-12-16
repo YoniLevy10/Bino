@@ -94,6 +94,10 @@ import { isWhatsAppAiIntakeEnabled } from '@/lib/whatsapp/whatsapp-ai'
 import { isWhatsAppAiChatEnabledForInbound } from '@/lib/whatsapp-ai-chat/gate'
 import { runClientWhatsAppAiChat } from '@/lib/whatsapp-ai-chat/run'
 import { runUnknownResidentAiIntake } from '@/lib/whatsapp-webhook/ai-unknown-resident-intake'
+import {
+  isUnknownResidentRegisterState,
+  runUnknownResidentRegisterTurn,
+} from '@/lib/whatsapp-webhook/unknown-resident-register'
 import { refreshManagerTakeoverIfActive } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import {
   handoffResidentToManager,
@@ -212,7 +216,7 @@ export async function runWhatsAppInboundBackground(
         to: isWhatsAppTestSender(to) ? '(test)' : `…${to.slice(-4)}`,
       })
       const result = await sendWhatsAppTextMessage(to, msg, creds, { clientId: webhookClientId })
-      void persistWhatsAppMessage(supabaseAdmin, {
+      await persistWhatsAppMessage(supabaseAdmin, {
         clientId: webhookClientId,
         phone: from,
         direction: 'out',
@@ -253,7 +257,7 @@ export async function runWhatsAppInboundBackground(
         creds.accessToken,
         payload
       )
-      void persistWhatsAppMessage(supabaseAdmin, {
+      await persistWhatsAppMessage(supabaseAdmin, {
         clientId: webhookClientId,
         phone: from,
         direction: 'out',
@@ -286,7 +290,7 @@ export async function runWhatsAppInboundBackground(
         creds.accessToken,
         payload
       )
-      void persistWhatsAppMessage(supabaseAdmin, {
+      await persistWhatsAppMessage(supabaseAdmin, {
         clientId: webhookClientId,
         phone: from,
         direction: 'out',
@@ -389,7 +393,7 @@ export async function runWhatsAppInboundBackground(
         creds.accessToken,
         payload
       )
-      void persistWhatsAppMessage(supabaseAdmin, {
+      await persistWhatsAppMessage(supabaseAdmin, {
         clientId: webhookClientId,
         phone: from,
         direction: 'out',
@@ -397,6 +401,7 @@ export async function runWhatsAppInboundBackground(
         messageType: 'interactive',
         interactivePayload: payload.interactive as Record<string, unknown>,
         waMessageId: extractMetaWaMessageId(result),
+        outboundSource: 'automation',
       })
       return result
     }
@@ -575,23 +580,15 @@ export async function runWhatsAppInboundBackground(
         const handoffResident = !isTestWhatsAppSender
           ? await findApprovedResidentByPhoneClient(supabaseAdmin, webhookClientId, from)
           : null
-        const handoff = await handoffResidentToManager(supabaseAdmin, {
+        await handoffResidentToManager(supabaseAdmin, {
           clientId: webhookClientId,
           phone: from,
           lang: residentLang,
           clientManagerPhone,
           smsSenderName,
           residentLabel: handoffResident?.full_name || from,
-        })
-        await sendWhatsAppTextMessage(waRecipient, handoff.reply, residentWhatsAppCreds, {
-          clientId: webhookClientId,
-        })
-        void persistWhatsAppMessage(supabaseAdmin, {
-          clientId: webhookClientId,
-          phone: from,
-          direction: 'out',
-          body: handoff.reply,
-          messageType: 'text',
+          waRecipient,
+          waCreds: residentWhatsAppCreds,
           outboundSource: 'automation',
         })
       } catch (handoffErr) {
@@ -895,16 +892,57 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
+    // Unknown-resident name ask → confirm → save (must run before AI chat steals the turn).
+    let skipClientAiChat = false
+    session = await getActiveSession(from, supabaseAdmin, webhookClientId)
+    if (
+      session &&
+      isUnknownResidentRegisterState(session.state) &&
+      (textBody || '').trim()
+    ) {
+      try {
+        const regLang = normalizeResidentLang(
+          session.preferred_language || residentLang
+        )
+        const regResult = await runUnknownResidentRegisterTurn({
+          supabaseAdmin,
+          clientId: webhookClientId,
+          from,
+          textBody: textBody.trim(),
+          session,
+          language: regLang,
+          waCreds: residentWhatsAppCreds,
+        })
+        if (regResult.kind === 'handled') {
+          return
+        }
+        session = regResult.session
+        residentLang = regResult.language
+        skipClientAiChat = true
+        if (regResult.description) {
+          openTicketAfterBuildingSearch = regResult.description
+        } else {
+          return
+        }
+      } catch (regErr) {
+        logger.warn('WEBHOOK', 'Unknown-resident name registration failed', {
+          err: regErr instanceof Error ? regErr.message : String(regErr),
+        })
+      }
+    }
+
     // AI chat is on for every client when the master flag is true, unless that
     // client opted out. Any failure falls through to the template flow.
     let clientAiChatOn = false
     let aiLanguageLocked = false
     try {
-      clientAiChatOn = await isWhatsAppAiChatEnabledForInbound(
-        supabaseAdmin,
-        webhookClientId,
-        from
-      )
+      clientAiChatOn =
+        !skipClientAiChat &&
+        (await isWhatsAppAiChatEnabledForInbound(
+          supabaseAdmin,
+          webhookClientId,
+          from
+        ))
     } catch (chatGateErr) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat gate failed; using existing flow', {
         err: chatGateErr instanceof Error ? chatGateErr.message : String(chatGateErr),

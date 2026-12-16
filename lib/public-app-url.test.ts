@@ -4,6 +4,7 @@ import {
   getPublicAppUrl,
   getPublicPayUrl,
   getPublicTicketsUrl,
+  getPublicWhatsAppInboxConversationUrl,
   getWorkerPortalUrl,
 } from '@/lib/shared/public-app-url'
 
@@ -18,6 +19,9 @@ describe('public-app-url', () => {
     expect(getPublicTicketsUrl()).toBe('https://bino.casa/tickets')
     expect(getWorkerPortalUrl('AbC')).toBe('https://bino.casa/worker?token=abc')
     expect(getPublicPayUrl('tok-1')).toBe('https://bino.casa/pay/tok-1')
+    expect(getPublicWhatsAppInboxConversationUrl('conv-1')).toBe(
+      'https://bino.casa/whatsapp-inbox?c=conv-1'
+    )
   })
 
   it('rejects vercel.app env and falls back to bino.casa', () => {
