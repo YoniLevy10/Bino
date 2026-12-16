@@ -105,9 +105,10 @@ export function detectResidentLangFromText(text: string): ResidentLang | null {
   if (hebrew >= 2 && hebrew >= latin) return 'he'
   if (latin >= 2 && latin > hebrew) {
     const lower = t.toLowerCase()
+    // Accents OR common FR maintenance / chat tokens (incl. unaccented).
     if (
       /[àâäéèêëïîôùûüçœ]/i.test(t) ||
-      /\b(bonjour|merci|salut|oui|non|appartement|immeuble|panne|ascenseur|s'il|svp|pour|avec|dans)\b/i.test(
+      /\b(bonjour|bonsoir|merci|salut|oui|non|appartement|immeuble|panne|ascenseur|s['’]il|svp|fenetre|fenêtre|etage|étage|fuite|plomberie|chauffage|couloir|probleme|problème|l['’]ascenseur|l['’]eau|chez\s+moi|je\s+(suis|vais|vois|ai)|nous\s+avons)\b/i.test(
         lower
       )
     ) {
@@ -200,7 +201,7 @@ export function needIssueReply(lang: ResidentLang, buildingName: string): string
 }
 
 const LOCATION_HINT =
-  /\b(floor|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stair|entrance|unit)\b|קומה|דירה|חדר|סלון|לובי|מסדרון|חניה|מעלית|מטבח|שירותים|מרתף|גג|מדרגות|כניסה|שטח\s*משותף|\b(étage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall)\b/i
+  /\b(floor|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stair|entrance|unit)\b|קומה|דירה|חדר|סלון|לובי|מסדרון|חניה|מעלית|מטבח|שירותים|מרתף|גג|מדרגות|כניסה|שטח\s*משותף|\b(étage|etage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall|entr[ée]e|interphone|sous-sol|rez-de-chauss)\b/i
 
 /** Too thin for a technician alone — ask where / what before opening. */
 export function isVagueTicketDescription(text: string): boolean {
@@ -252,6 +253,14 @@ export type ResolvedAiChatTurn =
  * Server policy. portalUrl is attached only when the server already resolved a project.
  * Model URLs are never forwarded.
  */
+/** Short location / floor / apt answers after a clarify — still resident-authored. */
+function isLocationFollowUpText(text: string): boolean {
+  const t = text.trim()
+  if (!t || t.length > 100) return false
+  if (isGreetingSmallTalk(t) || isStatusQuestion(t) || isHumanHandoffRequest(t)) return false
+  return LOCATION_HINT.test(t)
+}
+
 /** Resident-authored issue lines from this chat (excludes greetings / status / acks). */
 export function residentTicketDescriptionParts(
   latestUserText: string,
@@ -261,18 +270,53 @@ export function residentTicketDescriptionParts(
   for (const h of history) {
     if (h.role !== 'user') continue
     const t = h.text.trim()
-    if (t && acceptTicketDescriptionInSession(t)) parts.push(t)
+    if (!t) continue
+    if (acceptTicketDescriptionInSession(t) || isLocationFollowUpText(t)) parts.push(t)
   }
   const latest = latestUserText.trim()
-  if (latest && acceptTicketDescriptionInSession(latest) && parts[parts.length - 1] !== latest) {
+  if (!latest || parts[parts.length - 1] === latest) return parts
+  // Location-only follow-ups are rejected by acceptTicketDescriptionInSession (address guard)
+  // but must still merge into the ticket after a prior issue turn.
+  if (
+    acceptTicketDescriptionInSession(latest) ||
+    (parts.length > 0 && isLocationFollowUpText(latest))
+  ) {
     parts.push(latest)
   }
   return parts
 }
 
 /**
+ * True when model polish does not introduce tokens absent from resident-authored text.
+ * Blocks invented locations/systems (e.g. model adds "lobby leak" when resident said "elevator").
+ */
+export function modelDescriptionIsFaithfulToResident(
+  modelDescription: string,
+  residentParts: string[]
+): boolean {
+  const residentBlob = residentParts.join(' ').toLowerCase()
+  if (!residentBlob.trim()) return false
+  const tokens = modelDescription
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 4)
+  if (tokens.length === 0) {
+    // Short polish only — allow if model text is largely contained in resident blob.
+    const m = modelDescription.toLowerCase().trim()
+    return m.length > 0 && residentBlob.includes(m.slice(0, Math.min(m.length, 40)))
+  }
+  let hit = 0
+  for (const tok of tokens) {
+    if (residentBlob.includes(tok)) hit += 1
+  }
+  return hit / tokens.length >= 0.7
+}
+
+/**
  * Merge resident answers from this chat so clarifies don't drop the original issue.
- * Model ticket_description is polish only — never the sole source (stale/hallucinated open).
+ * Model ticket_description is optional polish only when faithful to resident words —
+ * never the sole source and never a vehicle for invented facts.
  */
 export function mergeResidentTicketDescription(
   latestUserText: string,
@@ -283,8 +327,14 @@ export function mergeResidentTicketDescription(
   // Never invent a ticket from model text alone (ticket #357: greeting + stale WA history).
   if (parts.length === 0) return ''
   const fromModel = modelDescription?.trim()
-  if (fromModel && acceptTicketDescriptionInSession(fromModel) && !parts.includes(fromModel)) {
-    parts.unshift(fromModel)
+  if (
+    fromModel &&
+    acceptTicketDescriptionInSession(fromModel) &&
+    !parts.includes(fromModel) &&
+    modelDescriptionIsFaithfulToResident(fromModel, parts)
+  ) {
+    // Prefer resident-authored merge; faithful model polish may refine wording only.
+    return fromModel
   }
   return parts.join(' — ').trim()
 }
@@ -378,8 +428,10 @@ export function resolveAiChatTurn(input: {
   }
 
   // Model said "reply" (or language wipe emptied Hebrew) but the resident
-  // already described a problem — continue ticket intake, not generic help.
-  if (project && acceptTicketDescriptionInSession(latestUserText)) {
+  // already described a problem (incl. location follow-up after clarify) —
+  // continue ticket intake, not generic help.
+  const residentPartsForReply = residentTicketDescriptionParts(latestUserText, history)
+  if (project && residentPartsForReply.length > 0) {
     const description = mergeResidentTicketDescription(latestUserText, history)
     if (isVagueTicketDescription(description) && botTurns < 3) {
       return {

@@ -39,7 +39,7 @@ const URGENT_KEYWORDS =
   /דחוף|חירום|מצב\s*חירום|אש\b|שריפה|מים\s*שוטפים|מים\s*שוטף|נזילה\s*דחופה|sos|urgent|emergency|!!!{2,}/i
 
 /** Strict tenant keywords → DB priority URGENT (task 31). */
-const URGENT_PRIORITY_STRICT = /דחוף|urgent|אחריותית|אחריותי/i
+const URGENT_PRIORITY_STRICT = /דחוף|דחופה|urgent|אחריותית|אחריותי/i
 
 export function isUrgentAngryMessage(text: string): boolean {
   return URGENT_KEYWORDS.test(text.trim())
@@ -67,6 +67,20 @@ export function isStatusQuestion(text: string): boolean {
   if (/מה\s*המצב/i.test(t)) return true
   if (/^(נפתר|טופל|סגור)\s*[?؟]?$/i.test(t)) return true
   if (/נשלח\s*טכנאי/i.test(t)) return true
+  // EN / FR status phrasing (server coerce for AI chat + templates).
+  if (
+    /\b(status|progress|update)\b.*\b(ticket|request|issue|fault)?/i.test(t) ||
+    /\b(what('s| is)\s+(the\s+)?status)\b/i.test(t) ||
+    /\b(any\s+update|ticket\s+status|status\s+of\s+my)\b/i.test(t)
+  ) {
+    return true
+  }
+  if (
+    /\b(statut|avancement|nouvelle[s]?\s+sur|où\s+en\s+est)\b/i.test(t) ||
+    /\bquel\s+est\s+le\s+statut\b/i.test(t)
+  ) {
+    return true
+  }
   return false
 }
 
@@ -225,7 +239,7 @@ function isAddressLikeTextForTicketGuard(text: string): boolean {
   if (
     words.length <= 5 &&
     /[\u0590-\u05FF]{2,}/.test(t) &&
-    !/(נזיל|דלת|מעלית|הסקה|ריח|תקלה|שבור|לא\s*עובד|מים|חשמל|leak|broken|heating|door|elevator|smell)/i.test(
+    !/(נזיל|דלת|מעלית|הסקה|ריח|תקלה|שבור|לא\s*עובד|מים|חשמל|אור|מהבהב|מסדרון|ברז|תריס|leak|broken|heating|door|elevator|smell|light|flicker|interphone|panne)/i.test(
       t
     )
   ) {

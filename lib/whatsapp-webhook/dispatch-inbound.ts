@@ -559,6 +559,7 @@ export async function runWhatsAppInboundBackground(
     }
 
     // Manager owns this thread — inbox only; no AI / auto open-close / template prompts.
+    // Fail closed on check errors: never bot-reply while takeover state is unknown.
     try {
       const takeover = await refreshManagerTakeoverIfActive(supabaseAdmin, webhookClientId, from)
       if (takeover) {
@@ -569,9 +570,12 @@ export async function runWhatsAppInboundBackground(
         return
       }
     } catch (takeoverErr) {
-      logger.warn('WEBHOOK', 'Manager takeover check failed; continuing normal flow', {
+      logger.warn('WEBHOOK', 'Manager takeover check failed; skipping bot automation (fail-closed)', {
         err: takeoverErr instanceof Error ? takeoverErr.message : String(takeoverErr),
+        requestId,
+        from: isTestWhatsAppSender ? '(test)' : waRecipient,
       })
+      return
     }
 
     // Resident asks for a human — hand off to manager inbox (official channel).
@@ -970,7 +974,10 @@ export async function runWhatsAppInboundBackground(
       }
     }
 
-    const ticketPriority = resolveTicketPriorityFromResidentMessage(textBody)
+    // Prefer merged AI/register description + latest turn so urgency said earlier is not dropped.
+    const ticketPriority = resolveTicketPriorityFromResidentMessage(
+      [openTicketAfterBuildingSearch, textBody].filter(Boolean).join('\n')
+    )
 
     // סשן פעיל = אחרי סריקת QR או אחרי בחירת בניין בחיפוש (1/2/3 / התאמה אוטומטית)
     session = await getActiveSession(from, supabaseAdmin, webhookClientId)

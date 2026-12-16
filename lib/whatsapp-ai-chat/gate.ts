@@ -3,8 +3,8 @@
  *
  * On when:
  *   1. WHATSAPP_AI_CHAT_ENABLED=true
- *   2. The client has no row, or client_whatsapp_ai_chat.enabled is not false
- *      (enabled=false is the only opt-out)
+ *   2. client_whatsapp_ai_chat.enabled === true for that client
+ *      (missing row / unreadable row / enabled=false → OFF — explicit opt-in)
  *
  * Optional phone lock:
  *   3. If WHATSAPP_AI_CHAT_PILOT_PHONES is set, only those senders get AI.
@@ -61,8 +61,9 @@ export async function isClientWhatsAppAiChatEnabled(
   }
 
   const row = data as { enabled?: boolean } | null
-  if (!row) return true
-  return row.enabled !== false
+  // Explicit opt-in only — missing row must not silently enable AI for a tenant.
+  if (!row) return false
+  return row.enabled === true
 }
 
 /** Full inbound gate: client opt-in + optional pilot phone allowlist. */

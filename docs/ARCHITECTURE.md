@@ -4,7 +4,7 @@ Canonical map for humans and agents. Read this in ~10 minutes before changing st
 
 **Product differentiation:** Building Intelligence & Operations — operational memory per building, not generic ticket CRUD. Rules: `.cursor/rules/bino-product-differentiation.mdc`.
 
-**Related live docs:** [DOMAIN](./DOMAIN.md) · [PAYMENTS](./PAYMENTS.md) · [AUTH_MIDDLEWARE_SAFETY](./AUTH_MIDDLEWARE_SAFETY.md) · [RUNBOOKS](./RUNBOOKS.md) · [AGENT_MANDATORY_CHECKLIST](./AGENT_MANDATORY_CHECKLIST.md) · [LIB_LAYOUT](./LIB_LAYOUT.md)
+**Related live docs:** [DOMAIN](./DOMAIN.md) · [PAYMENTS](./PAYMENTS.md) · [AUTH_MIDDLEWARE_SAFETY](./AUTH_MIDDLEWARE_SAFETY.md) · [RUNBOOKS](./RUNBOOKS.md) · [AGENT_MANDATORY_CHECKLIST](./AGENT_MANDATORY_CHECKLIST.md) · [LIB_LAYOUT](./LIB_LAYOUT.md) · [WHATSAPP_AI_CAPABILITIES](./WHATSAPP_AI_CAPABILITIES.md)
 
 ---
 
@@ -109,7 +109,7 @@ Full folder map: [LIB_LAYOUT.md](./LIB_LAYOUT.md). **Cross-cutting at root:** `d
 1. `POST /api/webhook/whatsapp` verifies Meta signature.
 2. Tenant resolve by `whatsapp_phone_number_id` (`lib/tenant-resolution` / tenant module).
 3. `lib/whatsapp-webhook` parses inbound → `runWhatsAppInboundBackground`.
-4. Session / project selection / ticket create; optional AI intake (`whatsapp-ai*`).
+4. Session / project selection / ticket create; optional AI intake / AI chat — see [WHATSAPP_AI_CAPABILITIES.md](./WHATSAPP_AI_CAPABILITIES.md).
 5. Outbound via `lib/whatsapp` send/templates; SMS via `lib/sms*` when toggles require it.
 
 ### Grow collection charge
