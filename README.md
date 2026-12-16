@@ -1,4 +1,18 @@
-# Bino Dashboard
+# BINO · Building maintenance
+
+![Resident report → Manager review → Worker portal](docs/portfolio-flow.svg)
+
+A resident reports a leak. A manager assigns the ticket, and a field worker records the repair. The building keeps a history of the issue, the supplier and the cost.
+
+**Next.js · TypeScript · Supabase · Playwright**
+
+[Product](https://bino.casa) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/LIB_LAYOUT.md)
+
+[More work by Yoni Levy](https://github.com/YoniLevy10/levy_tech_site#readme) · [Contact](https://www.linkedin.com/in/yoni-levy-6082a9358/)
+
+---
+
+## Project notes · עברית
 
 **Bino** (Building Intelligence & Operations) — מערכת SaaS רב-דיירית לזיכרון תפעולי חכם לכל בניין (לא «עוד מערכת תקלות»).
 

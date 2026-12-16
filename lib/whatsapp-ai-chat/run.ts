@@ -77,6 +77,36 @@ async function defaultSendText(args: {
   })
 }
 
+/** Drop months-old WA inbox rows so closed tickets are not re-opened as "history". */
+export const AI_CHAT_HISTORY_MAX_AGE_MS = 2 * 60 * 60 * 1000
+
+export type AiChatHistorySourceMessage = {
+  direction?: string
+  body?: string | null
+  created_at?: string | null
+}
+
+/** Pure filter used by loadHistory — exported for ticket #357 regression tests. */
+export function filterAiChatHistoryMessages(
+  messages: AiChatHistorySourceMessage[],
+  nowMs = Date.now(),
+  maxAgeMs = AI_CHAT_HISTORY_MAX_AGE_MS
+): AiChatHistoryItem[] {
+  const cutoff = nowMs - maxAgeMs
+  // Thread is chronological (oldest→newest). Keep only recent, then last 8 turns.
+  return messages
+    .filter((m) => {
+      const at = m.created_at ? new Date(m.created_at).getTime() : NaN
+      return Number.isFinite(at) && at >= cutoff
+    })
+    .map((m) => ({
+      role: (String(m.direction) === 'out' ? 'assistant' : 'user') as 'user' | 'assistant',
+      text: String(m.body || '').trim(),
+    }))
+    .filter((h) => h.text.length > 0)
+    .slice(-8)
+}
+
 async function loadHistory(
   supabaseAdmin: SupabaseClient,
   clientId: string,
@@ -84,17 +114,7 @@ async function loadHistory(
 ): Promise<AiChatHistoryItem[]> {
   try {
     const thread = await loadWhatsAppThreadForPhone(supabaseAdmin, clientId, from, 12)
-    return (thread.messages || [])
-      .slice()
-      .reverse()
-      .map((m) => ({
-        role: (String((m as { direction?: string }).direction) === 'out'
-          ? 'assistant'
-          : 'user') as 'user' | 'assistant',
-        text: String((m as { body?: string | null }).body || '').trim(),
-      }))
-      .filter((h) => h.text.length > 0)
-      .slice(-8)
+    return filterAiChatHistoryMessages(thread.messages || [])
   } catch {
     return []
   }

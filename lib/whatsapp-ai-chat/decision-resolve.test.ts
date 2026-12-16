@@ -114,4 +114,67 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
       expect(turn.text).toMatch(/איפה בדיוק/)
     }
   })
+
+  it('ticket #357: greeting must not open from stale history + model ticket_description', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'פותחים תקלה',
+        language: 'he',
+        action: 'open_ticket',
+        ticket_description: 'נזילה בלובי + שריקה בדלתות המעליות בקומה 12',
+        search_query: null,
+      },
+      latestUserText: 'היי',
+      project: PROJECT,
+      portalUrl: null,
+      history: [
+        { role: 'user', text: 'יש בעייה בשריקה של הדלתות של המעליות בחלץ 12' },
+        { role: 'assistant', text: 'שלום שרה, מה הבעיה?' },
+        { role: 'user', text: 'יש נזילה בלובי' },
+      ],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text).not.toMatch(/נזילה|שריקה/)
+    }
+  })
+
+  it('ticket #357: model-only ticket_description cannot open without resident issue text', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'he',
+        action: 'open_ticket',
+        ticket_description: 'נזילה בלובי + שריקה בדלתות המעליות בקומה 12',
+        search_query: null,
+      },
+      // Too short for acceptTicketDescriptionInSession; not a greeting.
+      latestUserText: 'ok',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+  })
+
+  it('opens flickering-light report without stale leak/elevator text', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'he',
+        action: 'open_ticket',
+        ticket_description: 'אור שמהבהב בקומה',
+        search_query: null,
+      },
+      latestUserText: 'יש אור שמהבהב בקומה שלי',
+      project: PROJECT,
+      portalUrl: null,
+      history: [{ role: 'user', text: 'היי' }],
+    })
+    expect(turn.kind).toBe('open_ticket')
+    if (turn.kind === 'open_ticket') {
+      expect(turn.description).toMatch(/אור שמהבהב/)
+      expect(turn.description).not.toMatch(/נזילה|שריקה|חלץ/)
+    }
+  })
 })

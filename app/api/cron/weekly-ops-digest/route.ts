@@ -142,8 +142,12 @@ function uniquePhones(...raw: Array<string | null | undefined>): string[] {
 }
 
 /**
- * Friday morning Israel (~08:00): weekly wrap SMS to Sarah (Bamakor manager)
- * and Yoni (ops). Query dryRun=1 to preview without sending.
+ * Friday noon Israel (12:00 Asia/Jerusalem): weekly wrap SMS to Sarah (Bamakor
+ * manager) and Yoni (ops). Query dryRun=1 to preview without sending.
+ *
+ * Vercel Cron is UTC-only. Schedule in vercel.json is `0 10 * * 5` (Fri 10:00 UTC):
+ * - IST (UTC+2, roughly late Oct → late Mar): 12:00 Asia/Jerusalem
+ * - IDT (UTC+3, roughly late Mar → late Oct): 13:00 Asia/Jerusalem
  */
 export async function GET(request: NextRequest) {
   const logger = getLogger()

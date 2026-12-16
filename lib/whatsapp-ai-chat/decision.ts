@@ -6,7 +6,11 @@
 import { generateText } from 'ai'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { normalizeResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
-import { acceptTicketDescriptionInSession, isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
+import {
+  acceptTicketDescriptionInSession,
+  isGreetingSmallTalk,
+  isStatusQuestion,
+} from '@/lib/whatsapp/whatsapp-intent'
 import { isHumanHandoffRequest } from '@/lib/whatsapp/whatsapp-resident-handoff'
 import { resolveWhatsAppAiModel } from '@/lib/whatsapp/whatsapp-ai-gateway'
 
@@ -242,12 +246,11 @@ export type ResolvedAiChatTurn =
  * Server policy. portalUrl is attached only when the server already resolved a project.
  * Model URLs are never forwarded.
  */
-/** Merge resident answers from this chat so clarifies don't drop the original issue. */
-export function mergeResidentTicketDescription(
+/** Resident-authored issue lines from this chat (excludes greetings / status / acks). */
+export function residentTicketDescriptionParts(
   latestUserText: string,
-  history: AiChatHistoryItem[] = [],
-  modelDescription?: string | null
-): string {
+  history: AiChatHistoryItem[] = []
+): string[] {
   const parts: string[] = []
   for (const h of history) {
     if (h.role !== 'user') continue
@@ -258,6 +261,21 @@ export function mergeResidentTicketDescription(
   if (latest && acceptTicketDescriptionInSession(latest) && parts[parts.length - 1] !== latest) {
     parts.push(latest)
   }
+  return parts
+}
+
+/**
+ * Merge resident answers from this chat so clarifies don't drop the original issue.
+ * Model ticket_description is polish only — never the sole source (stale/hallucinated open).
+ */
+export function mergeResidentTicketDescription(
+  latestUserText: string,
+  history: AiChatHistoryItem[] = [],
+  modelDescription?: string | null
+): string {
+  const parts = residentTicketDescriptionParts(latestUserText, history)
+  // Never invent a ticket from model text alone (ticket #357: greeting + stale WA history).
+  if (parts.length === 0) return ''
   const fromModel = modelDescription?.trim()
   if (fromModel && acceptTicketDescriptionInSession(fromModel) && !parts.includes(fromModel)) {
     parts.unshift(fromModel)
@@ -303,6 +321,22 @@ export function resolveAiChatTurn(input: {
   if (decision.action === 'open_ticket') {
     if (!project) {
       return { kind: 'reply', language: lang, text: reply || needBuildingReply(lang) }
+    }
+    // Greeting / small-talk must never open from stale history or model invention.
+    if (isGreetingSmallTalk(latestUserText)) {
+      return {
+        kind: 'reply',
+        language: lang,
+        text: reply || needIssueReply(lang, project.name),
+      }
+    }
+    const residentParts = residentTicketDescriptionParts(latestUserText, history)
+    if (residentParts.length === 0) {
+      return {
+        kind: 'reply',
+        language: lang,
+        text: reply || needIssueReply(lang, project.name),
+      }
     }
     const description = mergeResidentTicketDescription(
       latestUserText,

@@ -4,6 +4,7 @@ import {
   isClarificationQuestion,
   isTicketConfirmText,
   acceptTicketDescriptionInSession,
+  isBuildingListPickText,
   inferResidentLanguageFromText,
 } from './whatsapp-intent'
 
@@ -49,6 +50,18 @@ describe('acceptTicketDescriptionInSession', () => {
   it('rejects greetings and status questions', () => {
     expect(acceptTicketDescriptionInSession('שלום')).toBe(false)
     expect(acceptTicketDescriptionInSession('מה הסטטוס')).toBe(false)
+  })
+
+  it('rejects building list picks and bare addresses', () => {
+    expect(isBuildingListPickText('1. אלרואי 5א')).toBe(true)
+    expect(acceptTicketDescriptionInSession('1. אלרואי 5א')).toBe(false)
+    expect(acceptTicketDescriptionInSession('דוד אלרואי 5א')).toBe(false)
+    expect(acceptTicketDescriptionInSession('כן')).toBe(false)
+    expect(
+      acceptTicketDescriptionInSession(
+        'שלום\nההסקה באלרואי 5א לאעל בלילה למרות טמפרטורה מתחת ל-14 מעלות'
+      )
+    ).toBe(true)
   })
 })
 

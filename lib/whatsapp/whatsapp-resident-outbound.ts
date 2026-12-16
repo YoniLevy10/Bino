@@ -89,7 +89,7 @@ export async function sendResidentTextOrTemplate(
     )
     if (wa) {
       if (opts.persistOutbound) {
-        void persistWhatsAppMessage(admin, {
+        const persisted = await persistWhatsAppMessage(admin, {
           clientId: opts.clientId,
           phone: to,
           direction: 'out',
@@ -99,6 +99,14 @@ export async function sendResidentTextOrTemplate(
           ticketId: opts.ticketId,
           outboundSource: opts.outboundSource ?? (opts.managerTakeover ? 'manager_ticket' : 'automation'),
         })
+        if (!persisted) {
+          logger.warn('WA_SEND', 'Meta text sent but inbox persist failed', {
+            clientId: opts.clientId,
+            to: `…${to.slice(-4)}`,
+            ticketId: opts.ticketId ?? null,
+            waMessageId: extractMetaWaMessageId(wa),
+          })
+        }
       }
       if (opts.managerTakeover) {
         void enterManagerTakeover(admin, opts.clientId, to)
@@ -127,7 +135,7 @@ export async function sendResidentTextOrTemplate(
     if (wa) {
       const preview = `[template:${opts.templateName}] ${opts.templateParams.join(' · ')}`
       if (opts.persistOutbound) {
-        void persistWhatsAppMessage(admin, {
+        const persisted = await persistWhatsAppMessage(admin, {
           clientId: opts.clientId,
           phone: to,
           direction: 'out',
@@ -137,6 +145,15 @@ export async function sendResidentTextOrTemplate(
           ticketId: opts.ticketId,
           outboundSource: opts.outboundSource ?? (opts.managerTakeover ? 'manager_ticket' : 'automation'),
         })
+        if (!persisted) {
+          logger.warn('WA_SEND', 'Meta template sent but inbox persist failed', {
+            clientId: opts.clientId,
+            to: `…${to.slice(-4)}`,
+            template: opts.templateName,
+            ticketId: opts.ticketId ?? null,
+            waMessageId: extractMetaWaMessageId(wa),
+          })
+        }
       }
       if (opts.managerTakeover) {
         void enterManagerTakeover(admin, opts.clientId, to)

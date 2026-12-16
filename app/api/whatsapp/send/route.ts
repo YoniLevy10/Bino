@@ -77,16 +77,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'שליחת WhatsApp נכשלה' }, { status: 502 })
   }
 
-  await persistWhatsAppMessage(admin, {
+  const waMessageId = extractMetaWaMessageId(result)
+  const persisted = await persistWhatsAppMessage(admin, {
     clientId: auth.ctx.clientId,
     phone,
     direction: 'out',
     body: parsed.data.body,
     messageType: 'text',
-    waMessageId: extractMetaWaMessageId(result),
+    waMessageId,
     outboundSource: 'manager_inbox',
   })
   await enterManagerTakeover(admin, auth.ctx.clientId, phone)
+  if (!persisted) {
+    return NextResponse.json(
+      {
+        ok: true,
+        wa_message_id: waMessageId,
+        inbox_persist_failed: true,
+        warning: 'ההודעה נשלחה ב-WhatsApp אך לא נשמרה בתיבת הדואר של הדשבורד',
+      },
+      { status: 200 }
+    )
+  }
 
-  return NextResponse.json({ ok: true, wa_message_id: extractMetaWaMessageId(result) })
+  return NextResponse.json({ ok: true, wa_message_id: waMessageId })
 }
