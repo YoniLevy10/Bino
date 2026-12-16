@@ -3,6 +3,7 @@ import { requireResidentContext } from '@/lib/resident-portal/context'
 import { createTicketShared } from '@/lib/tickets/create-ticket-service'
 import type { TicketScope } from '@/lib/resident-portal/types'
 import { parseSectorId, residentMidragSearchHref } from '@/lib/resident-portal/midrag'
+import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
 
 const RESIDENT_TICKET_SELECT = `
   id, ticket_number, status, description, scope, opened_at, closed_at, updated_at, created_at
@@ -12,15 +13,14 @@ export async function GET(req: Request) {
   const auth = await requireResidentContext({ request: req, allowPicker: true })
   if (!auth.ok) return auth.response
 
-  // Match portal-opened tickets (membership) OR seeded/legacy rows for this resident.
+  // Membership / resident_id / same phone as WhatsApp reporter.
+  const visibilityOr = await residentTicketVisibilityOr(auth.ctx.admin, auth.ctx.membership)
   const { data, error } = await auth.ctx.admin
     .from('tickets')
     .select(RESIDENT_TICKET_SELECT)
     .eq('client_id', auth.ctx.membership.client_id)
     .eq('project_id', auth.ctx.membership.project_id)
-    .or(
-      `reporter_membership_id.eq.${auth.ctx.membership.id},resident_id.eq.${auth.ctx.membership.resident_id}`
-    )
+    .or(visibilityOr)
     .is('deleted_at', null)
     .order('opened_at', { ascending: false })
     .limit(50)

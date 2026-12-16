@@ -6,10 +6,11 @@
 import { generateText } from 'ai'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { normalizeResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
-import { acceptTicketDescriptionInSession } from '@/lib/whatsapp/whatsapp-intent'
+import { acceptTicketDescriptionInSession, isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
+import { isHumanHandoffRequest } from '@/lib/whatsapp/whatsapp-resident-handoff'
 import { resolveWhatsAppAiModel } from '@/lib/whatsapp/whatsapp-ai-gateway'
 
-export type AiChatAction = 'reply' | 'portal_link' | 'open_ticket'
+export type AiChatAction = 'reply' | 'portal_link' | 'open_ticket' | 'ticket_status' | 'human_handoff'
 
 export type AiChatDecision = {
   reply: string
@@ -40,14 +41,16 @@ LANGUAGE (critical): Match the Latest resident message only.
 Do NOT keep answering in Hebrew just because earlier history was Hebrew.
 Max 2 short sentences. Professional tone.
 
-ONLY job: open a maintenance ticket, or give the resident-area link.
+ONLY job: open a maintenance ticket, give resident-area link, report ticket status from server, or hand off to a human manager.
 
 ALLOWED:
 1) If building is UNKNOWN: ask for street+number OR set search_query from their text.
 2) If the issue is NOT detailed enough for a technician (missing where in the building and/or what exactly broke): action=reply and ask 1 short clarifying question (location, then what/urgency). Cap at 2–3 questions total in the whole chat, then open.
 3) When detailed enough for a tech (what + where, or a long clear description): action=open_ticket + ticket_description (merge details from earlier messages).
 4) Resident asks for portal/resident area: action=portal_link.
-5) Greeting only on first turn; do not re-greet if history already has a greeting.
+5) Resident asks about ticket progress / status: action=ticket_status (short reply OK; server fills real statuses — never invent numbers).
+6) Resident asks for a human / manager / agent: action=human_handoff (short polite reply WITHOUT a phone number — server notifies the manager).
+7) Greeting only on first turn; do not re-greet if history already has a greeting.
 
 HARD RULES when Known building is set:
 - NEVER ask which building.
@@ -56,11 +59,10 @@ HARD RULES when Known building is set:
 - A problem description in ANY language (e.g. "There is a broken window") is NOT a greeting — clarify or open_ticket; never a generic "how can I help".
 
 FORBIDDEN:
-- Invent ticket numbers, statuses, building names, addresses, worker names, or URLs.
+- Invent ticket numbers, statuses, building names, addresses, worker names, phone numbers, or URLs.
 - Promise arrival times, prices, or outcomes.
-- Say a ticket was closed / assigned / in progress.
-- Free chat off maintenance / ticket / portal.
-- Put a URL in reply (server adds portal link only for portal_link).
+- Free chat off maintenance / ticket / portal / human handoff.
+- Put a URL or phone number in reply (server adds portal link / handoff).
 - Repeating the same generic help line after the resident already described a problem.
 
 Vague issues (e.g. TV / door / water / broken window without location): ask clarifying questions first; keep their words; open when location + issue are clear OR after 2–3 bot turns.
@@ -69,6 +71,8 @@ Actions:
 - greeting / clarify: reply
 - portal link: portal_link
 - clear issue: open_ticket + ticket_description
+- status / progress question: ticket_status
+- ask for human/manager: human_handoff
 - building text while building unknown: search_query
 
 Return JSON only, no markdown.`
@@ -145,7 +149,12 @@ export function parseAiChatDecision(
     )
     const actionRaw = String(parsed.action ?? 'reply')
     const action: AiChatAction =
-      actionRaw === 'portal_link' || actionRaw === 'open_ticket' ? actionRaw : 'reply'
+      actionRaw === 'portal_link' ||
+      actionRaw === 'open_ticket' ||
+      actionRaw === 'ticket_status' ||
+      actionRaw === 'human_handoff'
+        ? actionRaw
+        : 'reply'
     const reply = stripModelUrls(String(parsed.reply ?? ''))
     const ticket_description = parsed.ticket_description
       ? stripModelUrls(String(parsed.ticket_description)) || null
@@ -226,6 +235,8 @@ export function needClarifyAccessReply(lang: ResidentLang): string {
 export type ResolvedAiChatTurn =
   | { kind: 'reply'; text: string; language: ResidentLang }
   | { kind: 'open_ticket'; description: string; language: ResidentLang; projectId: string }
+  | { kind: 'ticket_status'; language: ResidentLang }
+  | { kind: 'human_handoff'; language: ResidentLang }
 
 /**
  * Server policy. portalUrl is attached only when the server already resolved a project.
@@ -266,6 +277,14 @@ export function resolveAiChatTurn(input: {
   const lang = decision.language
   const reply = stripModelUrls(decision.reply)
   const botTurns = history.filter((h) => h.role === 'assistant').length
+
+  // Server-side coerce — never invent status / phone; never trap a handoff request.
+  if (isHumanHandoffRequest(latestUserText) || decision.action === 'human_handoff') {
+    return { kind: 'human_handoff', language: lang }
+  }
+  if (isStatusQuestion(latestUserText) || decision.action === 'ticket_status') {
+    return { kind: 'ticket_status', language: lang }
+  }
 
   if (decision.action === 'portal_link') {
     if (project && portalUrl) {
@@ -374,7 +393,7 @@ Return JSON:
 {
   "reply": string,
   "language": "he" | "fr" | "en",
-  "action": "reply" | "portal_link" | "open_ticket",
+  "action": "reply" | "portal_link" | "open_ticket" | "ticket_status" | "human_handoff",
   "ticket_description": string | null,
   "search_query": string | null
 }`

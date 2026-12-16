@@ -6,6 +6,7 @@ import {
   persistWhatsAppMessage,
   extractMetaWaMessageId,
 } from '@/lib/whatsapp/whatsapp-message-store'
+import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import { sendWhatsAppTemplateMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
 import { requireSessionClientPaidAddon } from '@/lib/require-paid-addon'
 import { PAID_ADDON_KEYS } from '@/lib/addons/paid-addons'
@@ -100,7 +101,9 @@ export async function POST(req: Request) {
     body: `[תבנית: ${catalog.label}] ${previewBody}`,
     messageType: 'template',
     waMessageId: extractMetaWaMessageId(result),
+    outboundSource: 'manager_inbox',
   })
+  await enterManagerTakeover(admin, auth.ctx.clientId, phone)
 
   return NextResponse.json({
     ok: true,

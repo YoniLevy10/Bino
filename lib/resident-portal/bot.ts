@@ -6,6 +6,8 @@ import { listAmenitiesForMembership } from '@/lib/resident-portal/amenities'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
 import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 import { parseSectorId, residentMidragSearchHref } from '@/lib/resident-portal/midrag'
+import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
+import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
 
 export type BotReply = {
   reply: string
@@ -162,21 +164,23 @@ export async function handleResidentBotTurn(
   }
 
   if (wantsTicketStatus(message)) {
+    const visibilityOr = await residentTicketVisibilityOr(admin, membership)
     const { data: tickets } = await admin
       .from('tickets')
       .select('id, ticket_number, status, opened_at, closed_at')
       .eq('client_id', membership.client_id)
-      .eq('reporter_membership_id', membership.id)
+      .eq('project_id', membership.project_id)
+      .or(visibilityOr)
       .is('deleted_at', null)
       .order('opened_at', { ascending: false })
       .limit(5)
     if (!tickets?.length) {
-      const reply = 'לא נמצאו קריאות שפתחתם בפורטל.'
+      const reply = 'לא נמצאו קריאות פתוחות או קריאות שפתחתם בבניין זה.'
       await persistAssistant(admin, conversationId, reply)
       return { reply }
     }
     const reply = tickets
-      .map((t) => `#${t.ticket_number}: ${t.status}`)
+      .map((t) => `#${t.ticket_number}: ${ticketStatusLabelHe(String(t.status))}`)
       .join('\n')
     await persistAssistant(admin, conversationId, reply)
     return { reply: `הקריאות שלכם:\n${reply}` }

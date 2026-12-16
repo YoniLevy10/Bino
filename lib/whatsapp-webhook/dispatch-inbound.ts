@@ -1,5 +1,4 @@
 ﻿import { SupabaseClient } from '@supabase/supabase-js'
-import { isTicketInTreatment } from '@/lib/tickets/ticket-status'
 import { resolveClientIdByWhatsAppPhoneNumberId } from '@/lib/tenant/tenant-resolution'
 import {
   parseIncomingWhatsAppMessage,
@@ -12,7 +11,6 @@ import {
   looksLikeTicketDescription,
   acceptTicketDescriptionInSession,
   resolveTicketPriorityFromResidentMessage,
-  statusLabelHe,
   isClarificationQuestion,
   inferResidentLanguageFromText,
 } from '@/lib/whatsapp/whatsapp-intent'
@@ -96,6 +94,15 @@ import { isWhatsAppAiIntakeEnabled } from '@/lib/whatsapp/whatsapp-ai'
 import { isWhatsAppAiChatEnabledForInbound } from '@/lib/whatsapp-ai-chat/gate'
 import { runClientWhatsAppAiChat } from '@/lib/whatsapp-ai-chat/run'
 import { runUnknownResidentAiIntake } from '@/lib/whatsapp-webhook/ai-unknown-resident-intake'
+import { refreshManagerTakeoverIfActive } from '@/lib/whatsapp/whatsapp-manager-takeover'
+import {
+  handoffResidentToManager,
+  isHumanHandoffRequest,
+} from '@/lib/whatsapp/whatsapp-resident-handoff'
+import {
+  formatOpenTicketsStatusReply,
+  loadOpenTicketsStatusLines,
+} from '@/lib/whatsapp/whatsapp-ticket-status-reply'
 import { translateToHebrew } from '@/lib/google/google-translate'
 import { managerOutreachAckInboundBody } from '@/lib/whatsapp/whatsapp-manager-outreach'
 
@@ -212,6 +219,7 @@ export async function runWhatsAppInboundBackground(
         body: msg,
         messageType: 'text',
         waMessageId: extractMetaWaMessageId(result),
+        outboundSource: 'automation',
       })
       return result
     }
@@ -253,6 +261,7 @@ export async function runWhatsAppInboundBackground(
         messageType: 'interactive',
         interactivePayload: payload.interactive as Record<string, unknown>,
         waMessageId: extractMetaWaMessageId(result),
+        outboundSource: 'automation',
       })
       return result
     }
@@ -285,6 +294,7 @@ export async function runWhatsAppInboundBackground(
         messageType: 'interactive',
         interactivePayload: payload.interactive as Record<string, unknown>,
         waMessageId: extractMetaWaMessageId(result),
+        outboundSource: 'automation',
       })
       return result
     }
@@ -543,6 +553,55 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
+    // Manager owns this thread — inbox only; no AI / auto open-close / template prompts.
+    try {
+      const takeover = await refreshManagerTakeoverIfActive(supabaseAdmin, webhookClientId, from)
+      if (takeover) {
+        logger.info('WEBHOOK', 'Manager takeover active — skipping bot automation', {
+          requestId,
+          from: isTestWhatsAppSender ? '(test)' : waRecipient,
+        })
+        return
+      }
+    } catch (takeoverErr) {
+      logger.warn('WEBHOOK', 'Manager takeover check failed; continuing normal flow', {
+        err: takeoverErr instanceof Error ? takeoverErr.message : String(takeoverErr),
+      })
+    }
+
+    // Resident asks for a human — hand off to manager inbox (official channel).
+    if (textBody && isHumanHandoffRequest(textBody)) {
+      try {
+        const handoffResident = !isTestWhatsAppSender
+          ? await findApprovedResidentByPhoneClient(supabaseAdmin, webhookClientId, from)
+          : null
+        const handoff = await handoffResidentToManager(supabaseAdmin, {
+          clientId: webhookClientId,
+          phone: from,
+          lang: residentLang,
+          clientManagerPhone,
+          smsSenderName,
+          residentLabel: handoffResident?.full_name || from,
+        })
+        await sendWhatsAppTextMessage(waRecipient, handoff.reply, residentWhatsAppCreds, {
+          clientId: webhookClientId,
+        })
+        void persistWhatsAppMessage(supabaseAdmin, {
+          clientId: webhookClientId,
+          phone: from,
+          direction: 'out',
+          body: handoff.reply,
+          messageType: 'text',
+          outboundSource: 'automation',
+        })
+      } catch (handoffErr) {
+        logger.warn('WEBHOOK', 'Human handoff failed', {
+          err: handoffErr instanceof Error ? handoffErr.message : String(handoffErr),
+        })
+      }
+      return
+    }
+
     logger.info('WEBHOOK', 'Parsed incoming message', {
       requestId,
       from: isTestWhatsAppSender ? '(test)' : waRecipient,
@@ -725,30 +784,7 @@ export async function runWhatsAppInboundBackground(
 
     // Short status keywords — open tickets for this reporter + tenant
     if (!textBody.toUpperCase().startsWith('START_') && isStatusQuestion(textBody)) {
-      const { data: openRows } = await supabaseAdmin
-        .from('tickets')
-        .select('ticket_number, status, workers ( full_name )')
-        .eq('reporter_phone', from)
-        .eq('client_id', webhookClientId)
-        .is('deleted_at', null)
-        .neq('status', 'CLOSED')
-        .order('created_at', { ascending: false })
-        .limit(5)
-
-      const lines =
-        openRows?.map((row: {
-          ticket_number: number
-          status: string
-          workers?: { full_name?: string | null } | { full_name?: string | null }[] | null
-        }) => {
-          const w = Array.isArray(row.workers) ? row.workers[0] : row.workers
-          let s = `תקלה #${row.ticket_number}: ${statusLabelHe(row.status)}.`
-          if (isTicketInTreatment(row.status) && w?.full_name) {
-            s += ` עובד ${w.full_name} מטפל.`
-          }
-          return s
-        }) ?? []
-
+      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, webhookClientId, from)
       try {
         if (lines.length > 0) {
           await sendWa(waRecipient, 'ticket_status_list', residentWhatsAppCreds, {
@@ -1281,6 +1317,22 @@ export async function runWhatsAppInboundBackground(
         ? knownResidentForSession.full_name.trim()
         : null
 
+    // Link to portal resident when known so /resident/tickets shows WhatsApp opens.
+    let reporterMembershipId: string | null = null
+    if (knownResidentForSession?.id) {
+      const { data: mem } = await supabaseAdmin
+        .from('resident_portal_memberships')
+        .select('id')
+        .eq('resident_id', knownResidentForSession.id)
+        .eq('project_id', session.project_id)
+        .eq('status', 'active')
+        .is('revoked_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      reporterMembershipId = (mem as { id?: string } | null)?.id ?? null
+    }
+
     const { data: createdTicket, error: ticketError } = await supabaseAdmin
       .from('tickets')
       .insert({
@@ -1294,6 +1346,8 @@ export async function runWhatsAppInboundBackground(
         language: residentLang,
         source: 'whatsapp',
         building_number: buildingNumber,
+        resident_id: knownResidentForSession?.id ?? null,
+        reporter_membership_id: reporterMembershipId,
       })
       .select('id, ticket_number, project_id, building_number')
       .single()

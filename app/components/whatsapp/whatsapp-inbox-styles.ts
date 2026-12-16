@@ -230,6 +230,10 @@ export const styles: Record<string, CSSProperties> = {
     color: '#9a6700',
     background: 'rgba(255, 193, 7, 0.18)',
   },
+  botOffChip: {
+    color: '#5b21b6',
+    background: 'rgba(139, 92, 246, 0.16)',
+  },
   badgeOpen: {
     fontSize: 11,
     fontWeight: 600,

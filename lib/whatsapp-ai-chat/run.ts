@@ -29,6 +29,11 @@ import {
   type AiChatHistoryItem,
   type AiChatPromptInput,
 } from '@/lib/whatsapp-ai-chat/decision'
+import {
+  formatOpenTicketsStatusReply,
+  loadOpenTicketsStatusLines,
+} from '@/lib/whatsapp/whatsapp-ticket-status-reply'
+import { handoffResidentToManager } from '@/lib/whatsapp/whatsapp-resident-handoff'
 
 const logger = getLogger()
 
@@ -68,6 +73,7 @@ async function defaultSendText(args: {
     body,
     messageType: 'text',
     waMessageId: extractMetaWaMessageId(result),
+    outboundSource: 'ai_chat',
   })
 }
 
@@ -244,6 +250,34 @@ export async function runClientWhatsAppAiChat(
         ? needBuildingReply(turn.language)
         : turn.text
     await sendText(textOut)
+    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    return { kind: 'handled' }
+  }
+
+  if (turn.kind === 'ticket_status') {
+    const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from)
+    await sendText(formatOpenTicketsStatusReply(lines, turn.language))
+    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    return { kind: 'handled' }
+  }
+
+  if (turn.kind === 'human_handoff') {
+    const { data: clientRow } = await supabaseAdmin
+      .from('clients')
+      .select('manager_phone, sms_sender_name')
+      .eq('id', clientId)
+      .maybeSingle()
+    const handoff = await handoffResidentToManager(supabaseAdmin, {
+      clientId,
+      phone: from,
+      lang: turn.language,
+      clientManagerPhone:
+        (clientRow as { manager_phone?: string | null } | null)?.manager_phone ?? null,
+      smsSenderName:
+        (clientRow as { sms_sender_name?: string | null } | null)?.sms_sender_name ?? null,
+      residentLabel: resident?.full_name || from,
+    })
+    await sendText(handoff.reply)
     await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     return { kind: 'handled' }
   }

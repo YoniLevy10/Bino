@@ -5,6 +5,7 @@ import { listAmenitiesForMembership } from '@/lib/resident-portal/amenities'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
 import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 import { loadPendingResidentApprovalsCount } from '@/lib/building-governance/pending-approvals'
+import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
 
 export async function GET(req: Request) {
   const auth = await requireResidentContext({ request: req, allowPicker: true })
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
     const membership = auth.ctx.membership
     const paymentsOn = isResidentPaymentsEnabled()
 
-    const openTicketsOr = `reporter_membership_id.eq.${membership.id},resident_id.eq.${membership.resident_id}`
+    const openTicketsOr = await residentTicketVisibilityOr(auth.ctx.admin, membership)
 
     const [announcements, amenities, charges, pendingApprovals, openTicketsResult, openTicketsCountResult, projectResult] =
       await Promise.all([
