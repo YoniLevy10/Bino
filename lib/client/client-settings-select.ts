@@ -25,6 +25,7 @@ export const CLIENT_SETTINGS_SAFE_SELECT = [
   'sms_on_ticket_open',
   'sms_on_ticket_close',
   'wa_notify_resident_on_status_change',
+  'wa_notify_manager_on_ticket_open',
   'whatsapp_phone_number_id',
   'sms_sender_name',
   'sidebar_nav_order',

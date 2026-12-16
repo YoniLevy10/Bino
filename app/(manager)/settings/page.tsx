@@ -111,6 +111,7 @@ function SettingsPageInner() {
   const [smsOnOpen, setSmsOnOpen] = useState(true)
   const [smsOnClose, setSmsOnClose] = useState(true)
   const [waOnStatusChange, setWaOnStatusChange] = useState(false)
+  const [waManagerOnOpen, setWaManagerOnOpen] = useState(false)
   const [clientName, setClientName] = useState('')
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [logoUploading, setLogoUploading] = useState(false)
@@ -234,6 +235,7 @@ function SettingsPageInner() {
     setSmsOnOpen(row.sms_on_ticket_open !== false)
     setSmsOnClose(row.sms_on_ticket_close !== false)
     setWaOnStatusChange(row.wa_notify_resident_on_status_change === true)
+    setWaManagerOnOpen(row.wa_notify_manager_on_ticket_open === true)
 
     setWaBusinessPhone(row.whatsapp_business_phone || '')
     setWaPhoneNumberId(row.whatsapp_phone_number_id || '')
@@ -436,6 +438,7 @@ function SettingsPageInner() {
           sms_on_ticket_open: smsOnOpen,
           sms_on_ticket_close: smsOnClose,
           wa_notify_resident_on_status_change: waOnStatusChange,
+          wa_notify_manager_on_ticket_open: waManagerOnOpen,
         }
         const res = await fetchWithTimeout(
           '/api/settings/update',
@@ -1120,6 +1123,19 @@ function SettingsPageInner() {
                   <p style={{ ...styles.fieldHint, marginTop: -4, marginBottom: 8 }}>
                     כבוי כברירת מחדל. כשדולק — נשלחת הודעה אחת לדייר רק במעבר ל«בטיפול» או «ממתין
                     לחלקים» (בלי כפילויות ב־retry).
+                  </p>
+                  <label style={styles.checkboxLabel}>
+                    <input
+                      type="checkbox"
+                      checked={waManagerOnOpen}
+                      onChange={(e) => setWaManagerOnOpen(e.target.checked)}
+                      style={styles.checkbox}
+                    />
+                    <span>התראת מנהל/ת על תקלה חדשה גם ב-WhatsApp</span>
+                  </label>
+                  <p style={{ ...styles.fieldHint, marginTop: -4, marginBottom: 8 }}>
+                    כבוי כברירת מחדל — מנהלים מקבלים SMS בלבד (כמו במקור). כשדולק — נשלחת גם הודעת
+                    WhatsApp למספר המנהל בנוסף ל-SMS.
                   </p>
                   <div style={styles.formGroup}>
                     <label style={styles.formLabel}>מספר שולח SMS — אופציונלי</label>

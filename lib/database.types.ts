@@ -520,6 +520,7 @@ export type Database = {
           slug: string | null
           sms_on_ticket_close: boolean | null
           sms_on_ticket_open: boolean | null
+          wa_notify_manager_on_ticket_open: boolean
           sms_sender_name: string | null
           welcome_message: string | null
           whatsapp_access_token: string | null
@@ -576,6 +577,7 @@ export type Database = {
           slug?: string | null
           sms_on_ticket_close?: boolean | null
           sms_on_ticket_open?: boolean | null
+          wa_notify_manager_on_ticket_open?: boolean
           sms_sender_name?: string | null
           welcome_message?: string | null
           whatsapp_access_token?: string | null
@@ -632,6 +634,7 @@ export type Database = {
           slug?: string | null
           sms_on_ticket_close?: boolean | null
           sms_on_ticket_open?: boolean | null
+          wa_notify_manager_on_ticket_open?: boolean
           sms_sender_name?: string | null
           welcome_message?: string | null
           whatsapp_access_token?: string | null
