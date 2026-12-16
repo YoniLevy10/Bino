@@ -10,6 +10,9 @@ export type AiRoute = 'gateway' | 'none'
 
 const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-4.5'
 
+/** Hard cap so a hung Gateway never bricks the WhatsApp webhook turn. */
+export const WHATSAPP_AI_GATEWAY_TIMEOUT_MS = 12_000
+
 export function hasAiGatewayAuth(): boolean {
   return Boolean(
     process.env.AI_GATEWAY_API_KEY?.trim() ||

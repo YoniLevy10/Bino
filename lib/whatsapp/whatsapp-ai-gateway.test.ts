@@ -3,6 +3,7 @@ import {
   hasAiGatewayAuth,
   resolveAiRoute,
   resolveWhatsAppAiModel,
+  WHATSAPP_AI_GATEWAY_TIMEOUT_MS,
 } from '@/lib/whatsapp/whatsapp-ai-gateway'
 import { isWhatsAppAiEnabled } from '@/lib/whatsapp/whatsapp-ai'
 
@@ -57,5 +58,9 @@ describe('whatsapp-ai-gateway', () => {
     process.env.AI_GATEWAY_API_KEY = 'gw'
     process.env.WHATSAPP_AI_MODEL = 'anthropic/claude-sonnet-4.5'
     expect(resolveWhatsAppAiModel()?.modelId).toBe('anthropic/claude-sonnet-4.5')
+  })
+
+  it('exposes a hard Gateway timeout for generateText abort', () => {
+    expect(WHATSAPP_AI_GATEWAY_TIMEOUT_MS).toBe(12_000)
   })
 })
