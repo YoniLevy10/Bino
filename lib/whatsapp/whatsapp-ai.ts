@@ -14,7 +14,11 @@ import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import {
   hasAiGatewayAuth,
   resolveWhatsAppAiModel,
+  WHATSAPP_AI_GATEWAY_TIMEOUT_MS,
 } from '@/lib/whatsapp/whatsapp-ai-gateway'
+import { getLogger } from '@/lib/shared/logging'
+
+const logger = getLogger()
 
 const REWRITE_SYSTEM = `אתה עוזר WhatsApp של מערכת ניהול בניינים בישראל.
 תפקידך לשלוח הודעות קצרות, ידידותיות ומקצועיות לדיירים בעברית.
@@ -69,10 +73,13 @@ export async function generateAIWhatsAppResponse(
         (context?.situation ? `מצב: ${context.situation}\n` : '') +
         `תבנית בסיסית:\n${fallback}\n\nהחזר רק את טקסט ההודעה, ללא הסברים.`,
       maxOutputTokens: 300,
+      abortSignal: AbortSignal.timeout(WHATSAPP_AI_GATEWAY_TIMEOUT_MS),
     })
     if (text?.trim()) return text.trim()
   } catch (e) {
-    console.warn('[whatsapp-ai] rewrite failed:', e instanceof Error ? e.message : String(e))
+    logger.warn('WA_AI', 'rewrite failed; using template fallback', {
+      err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+    })
   }
   return fallback
 }
@@ -290,14 +297,18 @@ export async function decideUnknownResidentAiTurn(
       prompt: buildIntakeUserPrompt(input),
       maxOutputTokens: 600,
       temperature: 0.2,
+      abortSignal: AbortSignal.timeout(WHATSAPP_AI_GATEWAY_TIMEOUT_MS),
     })
     if (!text?.trim()) return null
-    return parseAiIntakeDecision(text)
+    const parsed = parseAiIntakeDecision(text)
+    if (!parsed) {
+      logger.warn('WA_AI', 'intake decision bad JSON; host will soft-fallback', {})
+    }
+    return parsed
   } catch (e) {
-    console.warn(
-      '[whatsapp-ai] intake decision failed:',
-      e instanceof Error ? e.message : String(e)
-    )
+    logger.warn('WA_AI', 'intake decision failed; host will soft-fallback', {
+      err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+    })
     return null
   }
 }

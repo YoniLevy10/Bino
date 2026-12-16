@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   parseAiChatDecision,
   resolveAiChatTurn,
+  serverFallbackAiChatDecision,
   stripModelUrls,
 } from '@/lib/whatsapp-ai-chat/decision'
 import {
@@ -127,6 +128,34 @@ describe('filterAiChatHistoryMessages', () => {
   })
 })
 
+describe('serverFallbackAiChatDecision', () => {
+  it('opens via server policy when building known and model is down', () => {
+    const d = serverFallbackAiChatDecision(
+      'There is a broken window in the lobby',
+      true
+    )
+    expect(d).toMatchObject({
+      action: 'open_ticket',
+      language: 'en',
+      ticket_description: 'There is a broken window in the lobby',
+    })
+  })
+
+  it('returns null for greetings so templates can continue', () => {
+    expect(serverFallbackAiChatDecision('שלום', true)).toBeNull()
+    expect(serverFallbackAiChatDecision('hi', false)).toBeNull()
+  })
+
+  it('coerces handoff and status without the model', () => {
+    expect(serverFallbackAiChatDecision('אני רוצה לדבר עם מנהל', true)?.action).toBe(
+      'human_handoff'
+    )
+    expect(serverFallbackAiChatDecision('מה הסטטוס של התקלה?', true)?.action).toBe(
+      'ticket_status'
+    )
+  })
+})
+
 describe('runClientWhatsAppAiChat', () => {
   it('returns passthrough when the model is unavailable so the existing flow continues', async () => {
     const result = await runClientWhatsAppAiChat({
@@ -142,6 +171,117 @@ describe('runClientWhatsAppAiChat', () => {
       },
     })
     expect(result).toEqual({ kind: 'passthrough' })
+  })
+
+  it('still opens a ticket when the model is down but the building and issue are known', async () => {
+    const chain = (final: unknown) => {
+      const api: Record<string, unknown> = {}
+      const next = () => api
+      api.select = next
+      api.eq = next
+      api.order = next
+      api.limit = next
+      api.update = next
+      api.insert = () => ({ error: null })
+      api.maybeSingle = async () => final
+      return api
+    }
+    const result = await runClientWhatsAppAiChat({
+      supabaseAdmin: {
+        from(table: string) {
+          if (table === 'projects') {
+            return chain({
+              data: { id: 'proj-9', name: 'הלני' },
+              error: null,
+            })
+          }
+          if (table === 'sessions') {
+            return chain({
+              data: {
+                id: 'sess-1',
+                phone_number: '972501111111',
+                project_id: 'proj-9',
+                active_ticket_id: null,
+                is_active: true,
+                preferred_language: 'en',
+              },
+              error: null,
+            })
+          }
+          throw new Error(table)
+        },
+      } as never,
+      clientId: 'c1',
+      from: '972501111111',
+      textBody: 'The lobby elevator is stuck on floor 3',
+      decideTurn: async () => null,
+      findResident: async () =>
+        ({
+          id: 'r1',
+          project_id: 'proj-9',
+          phone: '972501111111',
+          client_id: 'c1',
+          full_name: 'Dana',
+        }) as never,
+      searchBuildings: async () => {
+        throw new Error('should not search')
+      },
+      sendText: async () => {
+        throw new Error('open_ticket should not send a clarify reply')
+      },
+    })
+    expect(result).toMatchObject({
+      kind: 'open_ticket',
+      language: 'en',
+    })
+    if (result.kind === 'open_ticket') {
+      expect(result.description.toLowerCase()).toContain('elevator')
+    }
+  })
+
+  it('returns handled even when Meta send throws so templates do not double-reply', async () => {
+    const result = await runClientWhatsAppAiChat({
+      supabaseAdmin: {
+        from(table: string) {
+          if (table !== 'projects') throw new Error(table)
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: { id: 'proj-9', name: 'הלני' },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          }
+        },
+      } as never,
+      clientId: 'c1',
+      from: '972501111111',
+      textBody: 'אפשר קישור לאזור דיירים?',
+      decideTurn: async () => ({
+        reply: 'בשמחה',
+        language: 'he',
+        action: 'portal_link',
+        ticket_description: null,
+        search_query: null,
+      }),
+      findResident: async () =>
+        ({
+          id: 'r1',
+          project_id: 'proj-9',
+          phone: '972501111111',
+          client_id: 'c1',
+          full_name: 'דנה',
+        }) as never,
+      searchBuildings: async () => [],
+      sendText: async () => {
+        throw new Error('meta down')
+      },
+    })
+    expect(result).toEqual({ kind: 'handled' })
   })
 
   it('uses active session project when resident is unknown (intake → chat handoff)', async () => {

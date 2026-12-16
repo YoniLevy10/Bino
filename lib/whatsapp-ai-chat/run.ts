@@ -25,6 +25,7 @@ import {
   decideClientAiChatTurn,
   needBuildingReply,
   resolveAiChatTurn,
+  serverFallbackAiChatDecision,
   type AiChatDecision,
   type AiChatHistoryItem,
   type AiChatPromptInput,
@@ -66,16 +67,29 @@ async function defaultSendText(args: {
   const result = await sendWhatsAppTextMessage(args.from, body, args.waCreds, {
     clientId: args.clientId,
   })
+  if (!result) {
+    logger.warn('WEBHOOK', 'WhatsApp AI chat Meta send failed', {
+      phoneTail: args.from.slice(-4),
+    })
+  }
   // Await so Vercel does not freeze before the inbox mirror row lands (same class as #359).
-  await persistWhatsAppMessage(args.supabaseAdmin, {
-    clientId: args.clientId,
-    phone: args.from,
-    direction: 'out',
-    body,
-    messageType: 'text',
-    waMessageId: extractMetaWaMessageId(result),
-    outboundSource: 'ai_chat',
-  })
+  try {
+    await persistWhatsAppMessage(args.supabaseAdmin, {
+      clientId: args.clientId,
+      phone: args.from,
+      direction: 'out',
+      body,
+      messageType: 'text',
+      waMessageId: extractMetaWaMessageId(result),
+      outboundSource: 'ai_chat',
+    })
+  } catch (e) {
+    logger.warn('WEBHOOK', 'WhatsApp AI chat inbox persist failed', {
+      err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      phoneTail: args.from.slice(-4),
+      metaOk: Boolean(result),
+    })
+  }
 }
 
 /** Drop months-old WA inbox rows so closed tickets are not re-opened as "history". */
@@ -249,14 +263,21 @@ export async function runClientWhatsAppAiChat(
   }
 
   const history = await loadHistory(supabaseAdmin, clientId, from)
-  const decision = await decideTurn({
+  let decision = await decideTurn({
     latestUserText: text,
     history,
     residentName: resident?.full_name?.trim() || null,
     projectName: project?.name ?? null,
     projectKnown: Boolean(project),
   })
-  if (!decision) return { kind: 'passthrough' }
+  if (!decision) {
+    // Model/gateway down — still hand off / status / open via server policy when safe.
+    decision = serverFallbackAiChatDecision(text, Boolean(project))
+    if (!decision) return { kind: 'passthrough' }
+    logger.warn('WEBHOOK', 'WhatsApp AI chat model unavailable; server policy fallback', {
+      action: decision.action,
+    })
+  }
 
   // Never re-search buildings when the resident/session already has a project.
   if (!project && decision.search_query) {
@@ -264,8 +285,15 @@ export async function runClientWhatsAppAiChat(
     if (matches.length === 1) {
       project = { id: matches[0].id, name: matches[0].name }
     } else if (matches.length > 1) {
-      await sendText(formatBuildingChoices(matches, decision.language))
-      await rememberLanguage(supabaseAdmin, clientId, from, decision.language, null)
+      try {
+        await sendText(formatBuildingChoices(matches, decision.language))
+        await rememberLanguage(supabaseAdmin, clientId, from, decision.language, null)
+      } catch (e) {
+        logger.warn('WEBHOOK', 'WhatsApp AI chat building-list send failed', {
+          err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+        })
+      }
+      // Handled even if Meta failed — avoid template double-send.
       return { kind: 'handled' }
     }
   }
@@ -284,39 +312,57 @@ export async function runClientWhatsAppAiChat(
       !project && decision.action !== 'reply' && !decision.reply.trim()
         ? needBuildingReply(turn.language)
         : turn.text
-    await sendText(textOut)
-    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    try {
+      await sendText(textOut)
+      await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    } catch (e) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat reply send failed', {
+        err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      })
+    }
     return { kind: 'handled' }
   }
 
   if (turn.kind === 'ticket_status') {
-    const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from)
-    await sendText(formatOpenTicketsStatusReply(lines, turn.language))
-    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    try {
+      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from)
+      await sendText(formatOpenTicketsStatusReply(lines, turn.language))
+      await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    } catch (e) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat ticket_status send failed', {
+        err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      })
+    }
     return { kind: 'handled' }
   }
 
   if (turn.kind === 'human_handoff') {
-    const { data: clientRow } = await supabaseAdmin
-      .from('clients')
-      .select('manager_phone, sms_sender_name')
-      .eq('id', clientId)
-      .maybeSingle()
-    // Handoff owns Meta send + awaited inbox persist (before manager push/SMS).
-    await handoffResidentToManager(supabaseAdmin, {
-      clientId,
-      phone: from,
-      lang: turn.language,
-      clientManagerPhone:
-        (clientRow as { manager_phone?: string | null } | null)?.manager_phone ?? null,
-      smsSenderName:
-        (clientRow as { sms_sender_name?: string | null } | null)?.sms_sender_name ?? null,
-      residentLabel: resident?.full_name || from,
-      waRecipient: from,
-      waCreds: args.waCreds,
-      outboundSource: 'ai_chat',
-    })
-    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    try {
+      const { data: clientRow } = await supabaseAdmin
+        .from('clients')
+        .select('manager_phone, sms_sender_name')
+        .eq('id', clientId)
+        .maybeSingle()
+      // Handoff owns Meta send + awaited inbox persist (before manager push/SMS).
+      await handoffResidentToManager(supabaseAdmin, {
+        clientId,
+        phone: from,
+        lang: turn.language,
+        clientManagerPhone:
+          (clientRow as { manager_phone?: string | null } | null)?.manager_phone ?? null,
+        smsSenderName:
+          (clientRow as { sms_sender_name?: string | null } | null)?.sms_sender_name ?? null,
+        residentLabel: resident?.full_name || from,
+        waRecipient: from,
+        waCreds: args.waCreds,
+        outboundSource: 'ai_chat',
+      })
+      await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
+    } catch (e) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat human_handoff failed', {
+        err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      })
+    }
     return { kind: 'handled' }
   }
 
@@ -328,13 +374,19 @@ export async function runClientWhatsAppAiChat(
     turn.language
   )
   if (!session?.project_id) {
-    await sendText(
-      turn.language === 'fr'
-        ? 'Erreur technique. Réessayez dans un instant.'
-        : turn.language === 'en'
-          ? 'Technical error. Please try again in a moment.'
-          : 'תקלה טכנית. נסו שוב עוד רגע.'
-    )
+    try {
+      await sendText(
+        turn.language === 'fr'
+          ? 'Erreur technique. Réessayez dans un instant.'
+          : turn.language === 'en'
+            ? 'Technical error. Please try again in a moment.'
+            : 'תקלה טכנית. נסו שוב עוד רגע.'
+      )
+    } catch (e) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat session-error reply failed', {
+        err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      })
+    }
     return { kind: 'handled' }
   }
 

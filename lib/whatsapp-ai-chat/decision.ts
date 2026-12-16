@@ -12,7 +12,13 @@ import {
   isStatusQuestion,
 } from '@/lib/whatsapp/whatsapp-intent'
 import { isHumanHandoffRequest } from '@/lib/whatsapp/whatsapp-resident-handoff'
-import { resolveWhatsAppAiModel } from '@/lib/whatsapp/whatsapp-ai-gateway'
+import {
+  resolveWhatsAppAiModel,
+  WHATSAPP_AI_GATEWAY_TIMEOUT_MS,
+} from '@/lib/whatsapp/whatsapp-ai-gateway'
+import { getLogger } from '@/lib/shared/logging'
+
+const logger = getLogger()
 
 export type AiChatAction = 'reply' | 'portal_link' | 'open_ticket' | 'ticket_status' | 'human_handoff'
 
@@ -433,6 +439,48 @@ Return JSON:
 }`
 }
 
+/**
+ * When the Gateway/model is down: keep deterministic actions the server can
+ * run without LLM (handoff, status, open/clarify via resolveAiChatTurn).
+ * Returns null only for greetings / free chat → passthrough to templates.
+ */
+export function serverFallbackAiChatDecision(
+  latestUserText: string,
+  projectKnown: boolean
+): AiChatDecision | null {
+  const text = latestUserText.trim()
+  if (!text) return null
+  const language = detectResidentLangFromText(text) || 'he'
+  if (isHumanHandoffRequest(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'human_handoff',
+      ticket_description: null,
+      search_query: null,
+    }
+  }
+  if (isStatusQuestion(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'ticket_status',
+      ticket_description: null,
+      search_query: null,
+    }
+  }
+  if (projectKnown && acceptTicketDescriptionInSession(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'open_ticket',
+      ticket_description: text,
+      search_query: null,
+    }
+  }
+  return null
+}
+
 export async function decideClientAiChatTurn(
   input: AiChatPromptInput
 ): Promise<AiChatDecision | null> {
@@ -446,17 +494,19 @@ export async function decideClientAiChatTurn(
       prompt: buildChatPrompt(input),
       maxOutputTokens: 500,
       temperature: 0.3,
-      abortSignal: AbortSignal.timeout(12_000),
+      abortSignal: AbortSignal.timeout(WHATSAPP_AI_GATEWAY_TIMEOUT_MS),
     })
     if (!text?.trim()) return null
     const parsed = parseAiChatDecision(text, detected || 'he')
-    if (!parsed) return null
+    if (!parsed) {
+      logger.warn('WA_AI', 'chat decision bad JSON', {})
+      return null
+    }
     return applyDetectedLanguage(parsed, input.latestUserText)
   } catch (e) {
-    console.warn(
-      '[whatsapp-ai-chat] decision failed:',
-      e instanceof Error ? e.message : String(e)
-    )
+    logger.warn('WA_AI', 'chat decision failed', {
+      err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+    })
     return null
   }
 }

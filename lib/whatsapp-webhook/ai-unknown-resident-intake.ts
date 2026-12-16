@@ -113,16 +113,29 @@ async function sendAiText(args: {
   const body = text.trim()
   if (!body) return
   const result = await sendWhatsAppTextMessage(from, body, waCreds, { clientId })
+  if (!result) {
+    logger.warn('WEBHOOK', 'AI intake Meta send failed', {
+      phoneTail: from.slice(-4),
+    })
+  }
   // Await so Vercel does not freeze before the inbox mirror row lands (same class as #359).
-  await persistWhatsAppMessage(supabaseAdmin, {
-    clientId,
-    phone: from,
-    direction: 'out',
-    body,
-    messageType: 'text',
-    waMessageId: extractMetaWaMessageId(result),
-    outboundSource: 'ai_chat',
-  })
+  try {
+    await persistWhatsAppMessage(supabaseAdmin, {
+      clientId,
+      phone: from,
+      direction: 'out',
+      body,
+      messageType: 'text',
+      waMessageId: extractMetaWaMessageId(result),
+      outboundSource: 'ai_chat',
+    })
+  } catch (e) {
+    logger.warn('WEBHOOK', 'AI intake inbox persist failed', {
+      err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      phoneTail: from.slice(-4),
+      metaOk: Boolean(result),
+    })
+  }
 }
 
 async function loadHistory(
@@ -295,6 +308,9 @@ export async function runUnknownResidentAiIntake(
     })) || null
 
   if (!decision) {
+    logger.warn('WEBHOOK', 'AI intake model unavailable; soft host fallback', {
+      phoneTail: from.slice(-4),
+    })
     const inferred = inferResidentLanguageFromText(textBody) || 'he'
     decision = fallbackUnknownResidentPrompt(inferred)
   }
