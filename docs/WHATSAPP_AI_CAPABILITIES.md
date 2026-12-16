@@ -150,6 +150,8 @@ Resolver: `lib/whatsapp/whatsapp-ai-gateway.ts` (`resolveWhatsAppAiModel('rewrit
 | Meta send fail | Log `phoneTail` only; still mark turn **handled** where designed so templates do **not** double-reply (intentional anti-double-send). |
 | Takeover check throw | **Fail closed** — skip bot automation (prefer not interrupting a possible manager thread). |
 | Inbox persist after Meta | **Awaited** persist (`outboundSource: 'ai_chat'`) so Vercel does not freeze before the mirror row (#359 class). |
+| Inbound persist before AI | **Awaited** inbound mirror before chat/intake so history includes the current turn. |
+| Near-duplicate ticket open | Exact-description dup check + **90s** same-phone open-ticket window before insert. |
 | Chat gate / chat throw | Fall through to existing template / ticket flow. |
 | Intake throw | Fall through to **legacy language→building FSM**. |
 | `open_ticket` with greeting / no resident text | Coerced to `reply` — never invent a ticket from model alone. |

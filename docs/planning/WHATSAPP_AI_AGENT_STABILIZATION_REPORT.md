@@ -41,9 +41,9 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 | 4 | Failed Meta marked handled | **Confirmed (intentional)** | P2 | Avoid template double-reply; logging improved |
 | 5 | Incorrect FR/EN detection | **Partial** | P1 | Unaccented FR often → `en` |
 | 6 | Bot replies when takeover check fails | **Confirmed** | P0 | Catch continued normal flow |
-| 7 | Duplicate tickets on retries | **Not confirmed as open bug** | — | `processed_webhooks` + dup ticket helpers exist |
+| 7 | Duplicate tickets on retries | **Partial → mitigated** | P1 | Id dedupe strong; wired `findOpenTicketForReporterInWindow` (90s) before insert |
 | 8 | AI invents facts in description | **Confirmed** | P0 | Model polish unshifted into merge |
-| 9 | Inbound persistence race | **Partial / mitigated** | P2 | Outbound persist awaited; inbound path already before automation |
+| 9 | Inbound persistence race | **Confirmed → fixed** | P1 | Inbound `persistWhatsAppMessage` now **awaited** before AI/history (was fire-and-forget) |
 | 10 | Priority from earlier turn ignored | **Confirmed** | P1 | Priority only from latest `textBody` |
 | — | Location follow-up dropped from merge | **Confirmed** | P1 | Address guard rejected “קומה 3…” |
 | — | EN status questions not detected | **Confirmed** | P1 | `isStatusQuestion` HE-only |
@@ -63,6 +63,7 @@ Scope: inspect → baseline → audit → tests → Testing Lab → eval → P0/
 9. **P1** Stronger FR detection + location hints (`etage`, `entree`, `interphone`).
 10. **P1** `דחופה` maps to URGENT priority.
 11. Testing Lab + offline eval framework + regression tests.
+12. **Follow-up from [Audit](e4b3a55a-2dbc-4766-a2fa-c3efae5e2f58):** await inbound persist; 90s reporter open-ticket window; migration `161` comment aligns opt-in with `gate.ts`.
 
 ---
 
