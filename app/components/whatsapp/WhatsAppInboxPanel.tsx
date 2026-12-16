@@ -1,10 +1,15 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { isFetchTimeoutError } from '@/lib/shared/fetch-with-timeout'
 import { whatsappUiMutate } from '@/lib/whatsapp/whatsapp-ui-fetch'
+import {
+  parseWhatsAppInboxConversationId,
+  setWhatsAppInboxDeepLinkInUrl,
+} from '@/lib/whatsapp/whatsapp-inbox-deep-link'
 import { toast } from '@/lib/errors/error-handler'
 import {
   buildInboxTemplatePreview,
@@ -75,6 +80,7 @@ type InboxTemplateOption = {
 
 export function WhatsAppInboxPanel() {
   const queryClient = useQueryClient()
+  const searchParams = useSearchParams()
   const mobileMenu = useMobileMenuOptional()
   const {
     inboxV2,
@@ -90,6 +96,12 @@ export function WhatsAppInboxPanel() {
   } = useWhatsAppInboxV2Conversations()
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const deepLinkHandledRef = useRef<string | null>(null)
+
+  const selectConversation = useCallback((conversationId: string | null) => {
+    setSelectedId(conversationId)
+    setWhatsAppInboxDeepLinkInUrl(conversationId)
+  }, [])
   const messagesQuery = useWhatsAppInboxMessages(selectedId)
   const metaQuery = useWhatsAppThreadMeta(selectedId)
   const messages = (messagesQuery.data ?? []) as Message[]
@@ -160,6 +172,18 @@ export function WhatsAppInboxPanel() {
     window.addEventListener('resize', check)
     return () => window.removeEventListener('resize', check)
   }, [])
+
+  // Deep link /whatsapp-inbox?c=<conversationId> (push / SMS handoff).
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const conversationId = parseWhatsAppInboxConversationId(
+      new URLSearchParams(window.location.search)
+    )
+    if (!conversationId || deepLinkHandledRef.current === conversationId) return
+    deepLinkHandledRef.current = conversationId
+    setListQuery('')
+    setSelectedId(conversationId)
+  }, [searchParams, conversations])
 
   useAppRefreshListener(
     useCallback(() => {
@@ -471,7 +495,7 @@ export function WhatsAppInboxPanel() {
           type="button"
           className="wa-inbox-back"
           style={styles.backBtn}
-          onClick={() => setSelectedId(null)}
+          onClick={() => selectConversation(null)}
           aria-label="חזרה לרשימת שיחות"
         >
           <WaBackIcon />
@@ -816,15 +840,46 @@ export function WhatsAppInboxPanel() {
             forceOpen={startChatOpen}
             onOpenChange={setStartChatOpen}
             onStarted={(id) => {
-              setSelectedId(id)
+              selectConversation(id)
               setStartChatOpen(false)
               void invalidateConversations()
             }}
           />
           {loading ? (
-            <p style={styles.muted}>טוען שיחות…</p>
+            <div role="status" aria-busy="true" aria-label="טוען שיחות">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} style={styles.listSkeletonItem} aria-hidden>
+                  <span className="wa-inbox-skel" style={styles.listSkeletonAvatar} />
+                  <span style={styles.listBody}>
+                    <span style={styles.listTop}>
+                      <span
+                        className="wa-inbox-skel"
+                        style={{
+                          ...styles.listSkeletonLine,
+                          width: `${62 - (i % 3) * 10}%`,
+                          height: 14,
+                        }}
+                      />
+                      <span
+                        className="wa-inbox-skel"
+                        style={{ ...styles.listSkeletonLine, width: 34, height: 10, flexShrink: 0 }}
+                      />
+                    </span>
+                    <span
+                      className="wa-inbox-skel"
+                      style={{
+                        ...styles.listSkeletonLine,
+                        width: `${78 - (i % 4) * 12}%`,
+                        height: 12,
+                      }}
+                    />
+                  </span>
+                </div>
+              ))}
+              <span style={styles.srOnly}>טוען שיחות…</span>
+            </div>
           ) : conversationsError && conversations.length === 0 ? (
-            <div style={styles.messagesErrorBox}>
+            <div style={styles.listErrorBox} role="alert">
               <p style={styles.messagesErrorText}>
                 {conversationsError instanceof Error
                   ? conversationsError.message
@@ -840,9 +895,25 @@ export function WhatsAppInboxPanel() {
               </Button>
             </div>
           ) : conversations.length === 0 ? (
-            <p style={styles.muted}>עדיין אין שיחות. כשדייר יכתוב, השיחה תופיע כאן.</p>
+            <div style={styles.listStatus}>
+              <div style={styles.listStatusMark} aria-hidden>
+                <span style={styles.listStatusMarkIcon}>
+                  <WaMark />
+                </span>
+              </div>
+              <p style={styles.listStatusTitle}>עדיין אין שיחות</p>
+              <p style={styles.listStatusHint}>כשדייר יכתוב, השיחה תופיע כאן.</p>
+            </div>
           ) : filteredConversations.length === 0 ? (
-            <p style={styles.muted}>אין שיחות שמתאימות לחיפוש.</p>
+            <div style={styles.listStatus}>
+              <div style={styles.listStatusMark} aria-hidden>
+                <span style={styles.listStatusSearchIcon}>
+                  <WaSearchIcon />
+                </span>
+              </div>
+              <p style={styles.listStatusTitle}>אין תוצאות</p>
+              <p style={styles.listStatusHint}>אין שיחות שמתאימות לחיפוש.</p>
+            </div>
           ) : (
             filteredConversations.map((c) => {
               const row = c as InboxConversation
@@ -858,7 +929,7 @@ export function WhatsAppInboxPanel() {
                     ...styles.listItem,
                     ...(active ? styles.listItemActive : {}),
                   }}
-                  onClick={() => setSelectedId(c.id)}
+                  onClick={() => selectConversation(c.id)}
                   aria-pressed={active}
                 >
                   <span style={{ ...styles.avatar, background: waAvatarColor(c.id) }} aria-hidden>

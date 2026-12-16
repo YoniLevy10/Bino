@@ -66,7 +66,8 @@ async function defaultSendText(args: {
   const result = await sendWhatsAppTextMessage(args.from, body, args.waCreds, {
     clientId: args.clientId,
   })
-  void persistWhatsAppMessage(args.supabaseAdmin, {
+  // Await so Vercel does not freeze before the inbox mirror row lands (same class as #359).
+  await persistWhatsAppMessage(args.supabaseAdmin, {
     clientId: args.clientId,
     phone: args.from,
     direction: 'out',
@@ -233,6 +234,20 @@ export async function runClientWhatsAppAiChat(
     ? await loadProject(supabaseAdmin, clientId, resident.project_id)
     : null
 
+  // Unknown-resident AI intake may already have bound a building into an active
+  // session before asking for the issue. Prefer that project so the next turn
+  // does not re-ask "which building?" when WHATSAPP_AI_CHAT is also on.
+  if (!project) {
+    try {
+      const session = await getActiveSession(from, supabaseAdmin, clientId)
+      if (session?.project_id) {
+        project = await loadProject(supabaseAdmin, clientId, session.project_id)
+      }
+    } catch {
+      // ignore — fall through without session project
+    }
+  }
+
   const history = await loadHistory(supabaseAdmin, clientId, from)
   const decision = await decideTurn({
     latestUserText: text,
@@ -287,7 +302,8 @@ export async function runClientWhatsAppAiChat(
       .select('manager_phone, sms_sender_name')
       .eq('id', clientId)
       .maybeSingle()
-    const handoff = await handoffResidentToManager(supabaseAdmin, {
+    // Handoff owns Meta send + awaited inbox persist (before manager push/SMS).
+    await handoffResidentToManager(supabaseAdmin, {
       clientId,
       phone: from,
       lang: turn.language,
@@ -296,8 +312,10 @@ export async function runClientWhatsAppAiChat(
       smsSenderName:
         (clientRow as { sms_sender_name?: string | null } | null)?.sms_sender_name ?? null,
       residentLabel: resident?.full_name || from,
+      waRecipient: from,
+      waCreds: args.waCreds,
+      outboundSource: 'ai_chat',
     })
-    await sendText(handoff.reply)
     await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     return { kind: 'handled' }
   }

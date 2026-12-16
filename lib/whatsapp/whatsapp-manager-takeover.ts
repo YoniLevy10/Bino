@@ -28,25 +28,31 @@ export function isManagerTakeoverActiveUntil(
   return Number.isFinite(t) && t > nowMs
 }
 
-/** Enter or refresh takeover after a manager outbound send. */
+/** Enter or refresh takeover after a manager outbound send. Returns conversation id when known. */
 export async function enterManagerTakeover(
   admin: SupabaseClient,
   clientId: string,
   phone: string
-): Promise<void> {
+): Promise<string | null> {
   const storagePhone = whatsAppConversationPhoneKey(phone)
   const until = managerTakeoverUntilIso()
   const now = new Date().toISOString()
-  await admin.from('whatsapp_conversations').upsert(
-    {
-      client_id: clientId,
-      phone: storagePhone,
-      manager_takeover_until: until,
-      last_message_at: now,
-      updated_at: now,
-    },
-    { onConflict: 'client_id,phone' }
-  )
+  // Do not bump last_message_at here — that belongs to persistWhatsAppMessage after a
+  // real inbox row exists (handoff used to preview-bump before the bot reply was stored).
+  const { data } = await admin
+    .from('whatsapp_conversations')
+    .upsert(
+      {
+        client_id: clientId,
+        phone: storagePhone,
+        manager_takeover_until: until,
+        updated_at: now,
+      },
+      { onConflict: 'client_id,phone' }
+    )
+    .select('id')
+    .single()
+  return typeof data?.id === 'string' ? data.id : null
 }
 
 /** Refresh idle window while takeover is already active (resident or manager message). */

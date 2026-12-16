@@ -29,6 +29,12 @@ export function getPublicTicketsUrl(): string {
   return `${getPublicAppBaseUrl()}/tickets`
 }
 
+/** Manager WhatsApp inbox — open a specific resident thread. */
+export function getPublicWhatsAppInboxConversationUrl(conversationId: string): string {
+  const id = conversationId.trim()
+  return `${getPublicAppBaseUrl()}/whatsapp-inbox?c=${encodeURIComponent(id)}`
+}
+
 /** Field worker personal area — no Google login; token saved in sessionStorage after first open. */
 export function getWorkerPortalUrl(accessToken: string): string {
   const token = accessToken.trim().toLowerCase()

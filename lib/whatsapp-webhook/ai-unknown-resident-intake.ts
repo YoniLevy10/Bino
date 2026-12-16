@@ -22,6 +22,7 @@ import {
   isBuildingListPickText,
 } from '@/lib/whatsapp/whatsapp-intent'
 import { mergeResidentTicketDescription } from '@/lib/whatsapp-ai-chat/decision'
+import { filterAiChatHistoryMessages } from '@/lib/whatsapp-ai-chat/run'
 import { getLogger } from '@/lib/shared/logging'
 import type { ProjectRow } from '@/lib/whatsapp/whatsapp-interactive'
 import {
@@ -43,6 +44,14 @@ import {
   getActiveSession,
   type SessionRow,
 } from '@/lib/whatsapp-webhook/session-expire'
+import {
+  askResidentNamePrompt,
+  beginUnknownResidentNameRegistration,
+} from '@/lib/whatsapp-webhook/unknown-resident-register'
+import {
+  findApprovedResidentByPhoneClient,
+  type ResidentRow,
+} from '@/lib/residents/residents-whatsapp'
 
 const logger = getLogger()
 
@@ -66,6 +75,13 @@ export type UnknownResidentAiIntakeArgs = {
   searchBuildings?: typeof searchProjectsByBuilding
   /** Test seam — defaults to WhatsApp thread history */
   historyOverride?: AiIntakeHistoryItem[]
+  /** Test seam — defaults to findApprovedResidentByPhoneClient */
+  findApprovedResident?: (
+    supabase: SupabaseClient,
+    clientId: string,
+    dbPhone: string,
+    projectId?: string
+  ) => Promise<ResidentRow | null>
 }
 
 function toCandidate(p: ProjectRow): AiIntakeBuildingCandidate {
@@ -81,13 +97,9 @@ function formatBuildingList(projects: ProjectRow[], lang: ResidentLang): string 
     const addr = (p.address || p.address_en || '').trim()
     return `${i + 1}. ${p.name}${addr ? ` — ${addr}` : ''}`
   })
-  if (lang === 'fr') {
-    return `Plusieurs immeubles correspondent :\n${lines.join('\n')}\nRépondez avec le numéro (1, 2, …).`
-  }
-  if (lang === 'en') {
-    return `Several buildings match:\n${lines.join('\n')}\nReply with the number (1, 2, …).`
-  }
-  return `נמצאו כמה בניינים:\n${lines.join('\n')}\nהשיבו עם מספר האפשרות (1, 2, …).`
+  if (lang === 'fr') return `${lines.join('\n')}\nRépondez 1, 2, …`
+  if (lang === 'en') return `${lines.join('\n')}\nReply 1, 2, …`
+  return `${lines.join('\n')}\nהשיבו 1, 2, …`
 }
 
 async function sendAiText(args: {
@@ -101,13 +113,15 @@ async function sendAiText(args: {
   const body = text.trim()
   if (!body) return
   const result = await sendWhatsAppTextMessage(from, body, waCreds, { clientId })
-  void persistWhatsAppMessage(supabaseAdmin, {
+  // Await so Vercel does not freeze before the inbox mirror row lands (same class as #359).
+  await persistWhatsAppMessage(supabaseAdmin, {
     clientId,
     phone: from,
     direction: 'out',
     body,
     messageType: 'text',
     waMessageId: extractMetaWaMessageId(result),
+    outboundSource: 'ai_chat',
   })
 }
 
@@ -118,19 +132,8 @@ async function loadHistory(
 ): Promise<AiIntakeHistoryItem[]> {
   try {
     const thread = await loadWhatsAppThreadForPhone(supabaseAdmin, clientId, from, 16)
-    return (thread.messages || [])
-      .slice()
-      .reverse()
-      .map((m) => {
-        const direction = String((m as { direction?: string }).direction || '')
-        const body = String((m as { body?: string | null }).body || '').trim()
-        return {
-          role: (direction === 'out' ? 'assistant' : 'user') as 'user' | 'assistant',
-          text: body,
-        }
-      })
-      .filter((h) => h.text.length > 0)
-      .slice(-12)
+    // Drop months-old WA rows so closed tickets are not reopened as "history" (#357 parity).
+    return filterAiChatHistoryMessages(thread.messages || [])
   } catch {
     return []
   }
@@ -186,32 +189,10 @@ function resolveNumericCandidatePick(text: string, candidates: ProjectRow[]): Pr
 }
 
 
-function defaultAskIssuePrompt(lang: ResidentLang, buildingName: string): string {
-  if (lang === 'fr') {
-    return `Immeuble identifié : ${buildingName}. Décrivez brièvement le problème.`
-  }
-  if (lang === 'en') {
-    return `Building identified: ${buildingName}. Please briefly describe the issue.`
-  }
-  return `הבניין זוהה: ${buildingName}. כתבו בקצרה מה התקלה.`
-}
-
-function looksLikeAskBuildingReply(reply: string): boolean {
-  const t = reply.trim().toLowerCase()
-  if (!t) return true
-  return (
-    /כתובת|רחוב|בניין|immeuble|adresse|rue|building|address|street|איזה בניין|מה הכתובת/.test(
-      t
-    ) && !/תקלה|probl[eè]me|issue|leak|נזיל|תאור|describe|דלת|מעלית/.test(t)
-  )
-}
-
-function isFalseTicketOpenedClaim(reply: string): boolean {
-  const t = reply.trim()
-  if (!t) return false
-  return /אפתח|נפתח|נפתחה|בדרך\s*לטכנאי|opened\s+(a\s+)?(ticket|request)|demande\s+ouverte|on\s+va\s+ouvrir/i.test(
-    t
-  )
+function defaultAskIssuePrompt(lang: ResidentLang, _buildingName: string): string {
+  if (lang === 'fr') return 'Quelle est la panne ?'
+  if (lang === 'en') return 'What is the issue?'
+  return 'מה התקלה?'
 }
 
 /**
@@ -290,6 +271,7 @@ export async function runUnknownResidentAiIntake(
     decideTurn = decideUnknownResidentAiTurn,
     searchBuildings = searchProjectsByBuilding,
     historyOverride,
+    findApprovedResident = findApprovedResidentByPhoneClient,
   } = args
 
   const pending = await getPendingSelection(from, supabaseAdmin, clientId)
@@ -349,10 +331,10 @@ export async function runUnknownResidentAiIntake(
     } else {
       const notFound =
         lang === 'fr'
-          ? "Je n'ai pas trouvé cet immeuble. Envoyez rue + numéro, ou scannez le QR."
+          ? 'Immeuble introuvable. Rue + numéro, ou QR.'
           : lang === 'en'
-            ? 'I could not find that building. Send street + number, or scan the QR code.'
-            : 'לא מצאתי את הבניין. כתבו רחוב ומספר, או סרקו את קוד ה-QR בבניין.'
+            ? 'Building not found. Street + number, or QR.'
+            : 'לא מצאתי. רחוב + מספר, או QR.'
       await sendAiText({
         supabaseAdmin,
         clientId,
@@ -402,6 +384,24 @@ export async function runUnknownResidentAiIntake(
       history
     )
 
+    // Unknown phone: collect + confirm name before opening a ticket / asking for the issue.
+    const approved = await findApprovedResident(supabaseAdmin, clientId, from, selected.id)
+    if (!approved) {
+      await beginUnknownResidentNameRegistration({
+        supabaseAdmin,
+        sessionId: session.id,
+        pendingDescription: description,
+      })
+      await sendAiText({
+        supabaseAdmin,
+        clientId,
+        from,
+        text: askResidentNamePrompt(lang),
+        waCreds,
+      })
+      return { kind: 'handled' }
+    }
+
     if (description && description.length >= 3) {
       return {
         kind: 'open_ticket',
@@ -411,15 +411,13 @@ export async function runUnknownResidentAiIntake(
       }
     }
 
-    const modelReply = decision.reply.trim()
-    const askIssue =
-      modelReply &&
-      !looksLikeAskBuildingReply(modelReply) &&
-      !isFalseTicketOpenedClaim(modelReply)
-        ? modelReply
-        : defaultAskIssuePrompt(lang, selected.name)
-
-    await sendAiText({ supabaseAdmin, clientId, from, text: askIssue, waCreds })
+    await sendAiText({
+      supabaseAdmin,
+      clientId,
+      from,
+      text: defaultAskIssuePrompt(lang, selected.name),
+      waCreds,
+    })
     return { kind: 'handled' }
   }
 

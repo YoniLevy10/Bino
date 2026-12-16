@@ -7,6 +7,17 @@ import {
   resolveBuildingSearchQuery,
 } from '@/lib/whatsapp/whatsapp-ai'
 import { runUnknownResidentAiIntake } from '@/lib/whatsapp-webhook/ai-unknown-resident-intake'
+import type { ResidentRow } from '@/lib/residents/residents-whatsapp'
+import { SESSION_STATE_AWAITING_NAME } from '@/lib/whatsapp-webhook/unknown-resident-register'
+
+const approvedResidentStub: ResidentRow = {
+  id: 'res-1',
+  project_id: 'p1',
+  phone: '972501234567',
+  normalized_phone: '972501234567',
+  client_id: 'c1',
+  full_name: 'ישראל ישראלי',
+}
 
 function mockSupabase(pendingCandidates: unknown[] = []) {
   const state = {
@@ -22,8 +33,14 @@ function mockSupabase(pendingCandidates: unknown[] = []) {
     api.not = chain
     api.order = chain
     api.limit = chain
-    api.update = chain
     api.delete = chain
+    api.update = (patch: Record<string, unknown>) => {
+      if (table === 'sessions' && state.sessions.length > 0) {
+        const last = state.sessions[state.sessions.length - 1]
+        Object.assign(last, patch)
+      }
+      return api
+    }
     api.insert = (row: Record<string, unknown>) => {
       if (table === 'sessions') {
         state.sessions.push({ id: 'sess-1', ...row })
@@ -114,9 +131,9 @@ describe('parseAiIntakeDecision', () => {
 })
 
 describe('fallbackUnknownResidentPrompt', () => {
-  it('returns Hebrew ask-building copy', () => {
+  it('returns short Hebrew ask-building copy', () => {
     const d = fallbackUnknownResidentPrompt('he')
-    expect(d.reply).toMatch(/בניין/)
+    expect(d.reply).toMatch(/כתובת/)
     expect(d.open_ticket).toBe(false)
   })
 })
@@ -282,7 +299,7 @@ describe('runUnknownResidentAiIntake', () => {
     expect(supabase._state.sessions.at(-1)?.project_id).toBe('p-haletz-12')
   })
 
-  it('opens ticket when AI returns description + select', async () => {
+  it('opens ticket when AI returns description + select (named resident already known)', async () => {
     process.env.WHATSAPP_AI_ENABLED = 'true'
     process.env.AI_GATEWAY_API_KEY = 'gw-test'
     delete process.env.ANTHROPIC_API_KEY
@@ -301,6 +318,7 @@ describe('runUnknownResidentAiIntake', () => {
       clientId: 'c1',
       from: '972501234567',
       textBody: 'יש נזילה במעלית',
+      findApprovedResident: async () => ({ ...approvedResidentStub, project_id: 'p1' }),
       decideTurn: async () => ({
         reply: 'פותחים תקלה',
         language: 'he',
@@ -317,6 +335,41 @@ describe('runUnknownResidentAiIntake', () => {
       expect(result.description).toContain('נזילה')
       expect(result.language).toBe('he')
     }
+  })
+
+  it('asks for name instead of opening ticket when resident is unknown', async () => {
+    process.env.WHATSAPP_AI_ENABLED = 'true'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test'
+
+    const project = {
+      id: 'p1',
+      name: 'חלץ 10',
+      project_code: 'BMK1',
+      address: 'חלץ 10',
+      address_en: null,
+    }
+    const supabase = mockSupabase([project])
+
+    const result = await runUnknownResidentAiIntake({
+      supabaseAdmin: supabase as never,
+      clientId: 'c1',
+      from: '972501234567',
+      textBody: 'יש נזילה במעלית',
+      findApprovedResident: async () => null,
+      decideTurn: async () => ({
+        reply: 'פותחים תקלה',
+        language: 'he',
+        search_query: null,
+        select_project_id: 'p1',
+        select_project_index: null,
+        ticket_description: 'נזילה במעלית',
+        open_ticket: true,
+      }),
+    })
+
+    expect(result.kind).toBe('handled')
+    expect(supabase._state.sessions.at(-1)?.state).toBe(SESSION_STATE_AWAITING_NAME)
+    expect(supabase._state.sessions.at(-1)?.pending_ticket_description).toMatch(/נזילה/)
   })
 })
 
@@ -381,13 +434,17 @@ describe('E2E unknown resident AI intake', () => {
     expect(turn2.kind).toBe('handled')
     expect(supabase2._state.sessions.at(-1)?.project_id).toBe('p-haletz-12')
 
-    // Turn 3: open ticket once building is chosen + description provided
+    // Turn 3: open ticket once building is chosen + description provided (named resident)
     const supabase3 = mockSupabase([p10, p12])
     const turn3 = await runUnknownResidentAiIntake({
       supabaseAdmin: supabase3 as never,
       clientId: 'c1',
       from: '972501234567',
       textBody: 'יש נזילה במעלית',
+      findApprovedResident: async () => ({
+        ...approvedResidentStub,
+        project_id: 'p-haletz-12',
+      }),
       decideTurn: async () => ({
         reply: 'פותחים תקלה',
         language: 'he',
@@ -405,7 +462,7 @@ describe('E2E unknown resident AI intake', () => {
     }
   })
 
-  it('opens ticket when building selected and resident already sent a description', async () => {
+  it('opens ticket when building selected and resident already sent a description (named)', async () => {
     process.env.WHATSAPP_AI_ENABLED = 'true'
     process.env.AI_GATEWAY_API_KEY = 'gw-test'
     const project = {
@@ -421,6 +478,7 @@ describe('E2E unknown resident AI intake', () => {
       clientId: 'c1',
       from: '972501234567',
       textBody: 'נזילה חזקה בלובי',
+      findApprovedResident: async () => ({ ...approvedResidentStub, project_id: 'p1' }),
       decideTurn: async () => ({
         reply: 'איזה בניין?',
         language: 'he',
@@ -461,6 +519,10 @@ describe('E2E unknown resident AI intake', () => {
       from: '972501234567',
       textBody: '1. אלרואי 5א',
       historyOverride: [],
+      findApprovedResident: async () => ({
+        ...approvedResidentStub,
+        project_id: 'p-alroy-a',
+      }),
       decideTurn: async () => ({
         reply: 'תודה. אני אפתח תקלת תחזוקה לבעיית ההסקה באלרואי 5א. התקלה בדרך לטכנאי.',
         language: 'he',
@@ -511,6 +573,10 @@ describe('E2E unknown resident AI intake', () => {
       from: '972501234567',
       textBody: '1. אלרואי 5א',
       historyOverride: heatingHistory,
+      findApprovedResident: async () => ({
+        ...approvedResidentStub,
+        project_id: 'p-alroy-a',
+      }),
       decideTurn: async () => ({
         reply: 'תודה. אני אפתח תקלת תחזוקה לבעיית ההסקה באלרואי 5א. התקלה בדרך לטכנאי.',
         language: 'he',
@@ -553,6 +619,10 @@ describe('E2E unknown resident AI intake', () => {
       from: '972501234567',
       textBody: '1',
       historyOverride: heatingHistory,
+      findApprovedResident: async () => ({
+        ...approvedResidentStub,
+        project_id: 'p-alroy-a',
+      }),
       decideTurn: async () => ({
         reply: 'הבניין זוהה',
         language: 'he',

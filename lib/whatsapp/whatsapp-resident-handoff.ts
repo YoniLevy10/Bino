@@ -4,9 +4,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { enterManagerTakeover } from '@/lib/whatsapp/whatsapp-manager-takeover'
-import { whatsAppConversationPhoneKey } from '@/lib/whatsapp/whatsapp-message-store'
+import {
+  extractMetaWaMessageId,
+  persistWhatsAppMessage,
+  whatsAppConversationPhoneKey,
+} from '@/lib/whatsapp/whatsapp-message-store'
+import { whatsappInboxConversationPath } from '@/lib/whatsapp/whatsapp-inbox-deep-link'
 import { sendManagerSMS, getManagerPhoneFromEnv } from '@/lib/sms/sms-send'
-import { notifyNewTicketPush } from '@/lib/push/push-notifications'
+import { notifyManagerWhatsAppHandoffPush } from '@/lib/push/push-notifications'
+import { getPublicWhatsAppInboxConversationUrl } from '@/lib/shared/public-app-url'
+import { sendWhatsAppTextMessage } from '@/lib/whatsapp/whatsapp-send'
 import { getLogger } from '@/lib/shared/logging'
 
 export const MANAGER_HANDOFF_THROTTLE_MS = 30 * 60 * 1000
@@ -82,7 +89,8 @@ async function markHandoffNotified(
 }
 
 /**
- * Enter takeover, tell resident, and (throttled) push/SMS manager: resident waiting.
+ * Enter takeover, tell resident (await inbox persist), then (throttled) push/SMS manager.
+ * Persist must complete before manager notify so deep-link opens a full thread mirror.
  */
 export async function handoffResidentToManager(
   admin: SupabaseClient,
@@ -94,22 +102,66 @@ export async function handoffResidentToManager(
     projectManagerPhone?: string | null
     smsSenderName?: string | null
     residentLabel?: string | null
+    /** Meta send address (may differ from storage `phone` for test senders). */
+    waRecipient?: string
+    waCreds?: { phoneNumberId?: string; accessToken?: string }
+    outboundSource?: 'ai_chat' | 'automation'
+    /**
+     * When false, skip Meta send + persist (caller owns outbound — tests only).
+     * Default true.
+     */
+    sendResidentReply?: boolean
   }
-): Promise<{ reply: string; notified: boolean }> {
+): Promise<{ reply: string; notified: boolean; persisted: boolean }> {
   const reply = humanHandoffResidentReply(opts.lang)
-  await enterManagerTakeover(admin, opts.clientId, opts.phone)
+  const conversationId = await enterManagerTakeover(admin, opts.clientId, opts.phone)
+  const logger = getLogger()
+  let persisted = false
+
+  if (opts.sendResidentReply !== false) {
+    const to = (opts.waRecipient ?? opts.phone).trim()
+    try {
+      const result = await sendWhatsAppTextMessage(to, reply, opts.waCreds, {
+        clientId: opts.clientId,
+      })
+      const persistResult = await persistWhatsAppMessage(admin, {
+        clientId: opts.clientId,
+        phone: opts.phone,
+        direction: 'out',
+        body: reply,
+        messageType: 'text',
+        waMessageId: extractMetaWaMessageId(result),
+        outboundSource: opts.outboundSource ?? 'automation',
+      })
+      persisted = Boolean(persistResult)
+      if (result && !persistResult) {
+        logger.warn('WA_INBOX', 'handoff Meta send ok but inbox persist failed', {
+          clientId: opts.clientId,
+          phoneTail: opts.phone.slice(-4),
+          waMessageId: extractMetaWaMessageId(result),
+        })
+      }
+    } catch (e) {
+      logger.warn('WEBHOOK', 'handoff resident reply send/persist failed', {
+        err: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
 
   const throttled = await shouldThrottleHandoff(admin, opts.clientId, opts.phone)
   if (throttled) {
-    return { reply, notified: false }
+    return { reply, notified: false, persisted }
   }
 
   const label = (opts.residentLabel || opts.phone).trim() || 'דייר'
+  const inboxPath = conversationId
+    ? whatsappInboxConversationPath(conversationId)
+    : '/whatsapp-inbox'
   const pushBody = `דייר מחכה לתשובה שלך: ${label}`
   try {
-    await notifyNewTicketPush(admin, opts.clientId, pushBody, undefined)
+    await notifyManagerWhatsAppHandoffPush(admin, opts.clientId, pushBody, inboxPath)
   } catch (e) {
-    getLogger().warn('WEBHOOK', 'handoff push failed', {
+    logger.warn('WEBHOOK', 'handoff push failed', {
       err: e instanceof Error ? e.message : String(e),
     })
   }
@@ -119,16 +171,24 @@ export async function handoffResidentToManager(
     opts.projectManagerPhone?.trim() ||
     getManagerPhoneFromEnv()
   if (dest) {
-    const sms = `דייר מחכה לתשובה ב-WhatsApp: ${label}. היכנסו לאינבוקס ב-BINO.`
+    let chatUrl = ''
+    try {
+      chatUrl = conversationId ? getPublicWhatsAppInboxConversationUrl(conversationId) : ''
+    } catch {
+      chatUrl = ''
+    }
+    const sms = chatUrl
+      ? `דייר מחכה לתשובה ב-WhatsApp: ${label}. פתחו את השיחה: ${chatUrl}`
+      : `דייר מחכה לתשובה ב-WhatsApp: ${label}. היכנסו לשיחות ב-BINO.`
     try {
       await sendManagerSMS(dest, sms, opts.smsSenderName ?? null, opts.clientId)
     } catch (e) {
-      getLogger().warn('WEBHOOK', 'handoff SMS failed', {
+      logger.warn('WEBHOOK', 'handoff SMS failed', {
         err: e instanceof Error ? e.message : String(e),
       })
     }
   }
 
   await markHandoffNotified(admin, opts.clientId, opts.phone)
-  return { reply, notified: true }
+  return { reply, notified: true, persisted }
 }

@@ -1,5 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { savedResidentDisplayName } from '@/lib/reporter/reporter-display'
+import {
+  decideResidentIntakeUpsert,
+  intakePhoneLookupValues,
+  isPostgresUniqueViolation,
+} from '@/lib/residents/resident-intake-upsert'
 import { displayReporterForExternalMessage } from '@/lib/whatsapp/whatsapp-test-phone'
 
 /** Auto-created stub before manager approval — not a listed resident. */
@@ -126,6 +131,132 @@ export async function getOrCreateResident(
 
   if (error || !created) {
     console.error('⚠️ getOrCreateResident insert failed:', error)
+    return null
+  }
+
+  return created as ResidentRow
+}
+
+/**
+ * Create or update a real named resident for WhatsApp unknown-intake registration.
+ * Reuses public-intake upsert decision (same phone → update/revive); on other-project
+ * conflict, WhatsApp building choice wins (move + rename) so the ticket path can continue.
+ */
+export async function upsertWhatsAppResidentWithName(
+  supabase: SupabaseClient,
+  params: {
+    clientId: string
+    projectId: string
+    dbPhone: string
+    fullName: string
+  }
+): Promise<ResidentRow | null> {
+  const { clientId, projectId, dbPhone } = params
+  const fullName = params.fullName.trim()
+  if (!fullName || fullName === WHATSAPP_PLACEHOLDER_RESIDENT_NAME) return null
+
+  const normalized = normalizePhone(dbPhone)
+  if (!normalized) return null
+
+  const phones = intakePhoneLookupValues(normalized)
+  const selectCols = 'id, project_id, phone, normalized_phone, client_id, full_name, apartment_number, deleted_at'
+  const [byNorm, byPhone] = await Promise.all([
+    supabase
+      .from('residents')
+      .select(selectCols)
+      .eq('client_id', clientId)
+      .eq('normalized_phone', normalized),
+    phones.length
+      ? supabase.from('residents').select(selectCols).eq('client_id', clientId).in('phone', phones)
+      : Promise.resolve({ data: [] as unknown[], error: null }),
+  ])
+
+  if (byNorm.error) {
+    console.error('⚠️ upsertWhatsAppResidentWithName lookup failed:', byNorm.error)
+    return null
+  }
+  if (byPhone.error) {
+    console.error('⚠️ upsertWhatsAppResidentWithName phone lookup failed:', byPhone.error)
+    return null
+  }
+
+  type RowWithDeleted = ResidentRow & { deleted_at: string | null }
+  const map = new Map<string, RowWithDeleted>()
+  for (const row of [...(byNorm.data || []), ...(byPhone.data || [])] as RowWithDeleted[]) {
+    map.set(row.id, row)
+  }
+  const candidates = [...map.values()]
+
+  const decision = decideResidentIntakeUpsert({
+    targetProjectId: projectId,
+    candidates: candidates.map((r) => ({
+      id: r.id,
+      project_id: r.project_id,
+      deleted_at: r.deleted_at,
+    })),
+  })
+
+  const nowIso = new Date().toISOString()
+  const fields = {
+    client_id: clientId,
+    project_id: projectId,
+    phone: dbPhone,
+    normalized_phone: normalized,
+    full_name: fullName,
+    updated_at: nowIso,
+    deleted_at: null as string | null,
+  }
+
+  const residentIdToUpdate =
+    decision.action === 'update'
+      ? decision.residentId
+      : decision.action === 'conflict_other_project'
+        ? decision.residentId
+        : null
+
+  if (residentIdToUpdate) {
+    const { data: updated, error } = await supabase
+      .from('residents')
+      .update(fields)
+      .eq('id', residentIdToUpdate)
+      .eq('client_id', clientId)
+      .select('id, project_id, phone, normalized_phone, client_id, full_name, apartment_number')
+      .single()
+    if (error || !updated) {
+      console.error('⚠️ upsertWhatsAppResidentWithName update failed:', error)
+      return null
+    }
+    return updated as ResidentRow
+  }
+
+  const { data: created, error } = await supabase
+    .from('residents')
+    .insert({
+      client_id: fields.client_id,
+      project_id: fields.project_id,
+      phone: fields.phone,
+      normalized_phone: fields.normalized_phone,
+      full_name: fields.full_name,
+    })
+    .select('id, project_id, phone, normalized_phone, client_id, full_name, apartment_number')
+    .single()
+
+  if (error || !created) {
+    if (isPostgresUniqueViolation(error)) {
+      // Race: re-find any row for this phone and update.
+      const raced = await findResidentByPhoneClient(supabase, clientId, dbPhone)
+      if (raced) {
+        const { data: racedUpdated, error: racedErr } = await supabase
+          .from('residents')
+          .update(fields)
+          .eq('id', raced.id)
+          .eq('client_id', clientId)
+          .select('id, project_id, phone, normalized_phone, client_id, full_name, apartment_number')
+          .single()
+        if (!racedErr && racedUpdated) return racedUpdated as ResidentRow
+      }
+    }
+    console.error('⚠️ upsertWhatsAppResidentWithName insert failed:', error)
     return null
   }
 

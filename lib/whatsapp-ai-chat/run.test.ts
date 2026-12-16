@@ -144,6 +144,71 @@ describe('runClientWhatsAppAiChat', () => {
     expect(result).toEqual({ kind: 'passthrough' })
   })
 
+  it('uses active session project when resident is unknown (intake → chat handoff)', async () => {
+    const sent: string[] = []
+    const chain = (final: unknown) => {
+      const api: Record<string, unknown> = {}
+      const next = () => api
+      api.select = next
+      api.eq = next
+      api.order = next
+      api.limit = next
+      api.update = next
+      api.insert = () => ({ error: null })
+      api.maybeSingle = async () => final
+      return api
+    }
+    const result = await runClientWhatsAppAiChat({
+      supabaseAdmin: {
+        from(table: string) {
+          if (table === 'sessions') {
+            return chain({
+              data: {
+                id: 'sess-1',
+                phone_number: '972501111111',
+                project_id: 'proj-session',
+                active_ticket_id: null,
+                is_active: true,
+                preferred_language: 'he',
+              },
+              error: null,
+            })
+          }
+          if (table === 'projects') {
+            return chain({
+              data: { id: 'proj-session', name: 'חלץ 12' },
+              error: null,
+            })
+          }
+          throw new Error(table)
+        },
+      } as never,
+      clientId: 'c1',
+      from: '972501111111',
+      textBody: 'אפשר קישור לאזור דיירים?',
+      decideTurn: async (input) => {
+        expect(input.projectKnown).toBe(true)
+        expect(input.projectName).toBe('חלץ 12')
+        return {
+          reply: 'בשמחה',
+          language: 'he',
+          action: 'portal_link',
+          ticket_description: null,
+          search_query: null,
+        }
+      },
+      findResident: async () => null,
+      searchBuildings: async () => {
+        throw new Error('session project must skip building search')
+      },
+      sendText: async (text) => {
+        sent.push(text)
+      },
+    })
+    expect(result).toEqual({ kind: 'handled' })
+    expect(sent[0]).toContain('/resident/join/proj-session')
+  })
+
   it('sends the resident portal link for a known resident and does not open a ticket', async () => {
     const sent: string[] = []
     const result = await runClientWhatsAppAiChat({

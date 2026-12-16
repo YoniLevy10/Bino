@@ -487,6 +487,21 @@ select {
   height: 100%;
 }
 
+@keyframes wa-inbox-skel {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.wa-inbox-skel {
+  background: linear-gradient(90deg, #e9edef 0%, #f5f6f6 50%, #e9edef 100%);
+  background-size: 200% 100%;
+  animation: wa-inbox-skel 1.25s ease-in-out infinite;
+}
+
 .wa-inbox-thread {
   display: flex;
   flex-direction: column;
