@@ -78,7 +78,7 @@ describe('whatsapp ai chat gate', () => {
     expect(await isClientWhatsAppAiChatEnabled(admin as never, 'client-1')).toBe(false)
   })
 
-  it('turns on only for an enabled client row', async () => {
+  it('stays on for an enabled client row', async () => {
     process.env.WHATSAPP_AI_CHAT_ENABLED = 'true'
     const admin = {
       from() {

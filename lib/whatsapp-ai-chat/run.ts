@@ -35,6 +35,10 @@ import {
   loadOpenTicketsStatusLines,
 } from '@/lib/whatsapp/whatsapp-ticket-status-reply'
 import { handoffResidentToManager } from '@/lib/whatsapp/whatsapp-resident-handoff'
+import {
+  askResidentNamePrompt,
+  beginUnknownResidentNameRegistration,
+} from '@/lib/whatsapp-webhook/unknown-resident-register'
 
 const logger = getLogger()
 
@@ -53,6 +57,8 @@ export type RunClientAiChatArgs = {
   searchBuildings?: typeof searchProjectsByBuilding
   findResident?: typeof findApprovedResidentByPhoneClient
   sendText?: (text: string) => Promise<void>
+  /** Test / lab seam — skip inbox load when provided. */
+  historyOverride?: AiChatHistoryItem[]
 }
 
 async function defaultSendText(args: {
@@ -67,8 +73,10 @@ async function defaultSendText(args: {
   const result = await sendWhatsAppTextMessage(args.from, body, args.waCreds, {
     clientId: args.clientId,
   })
-  if (!result) {
-    logger.warn('WEBHOOK', 'WhatsApp AI chat Meta send failed', {
+  const metaOk = Boolean(result)
+  if (!metaOk) {
+    // Still persist + mark handled upstream so templates do not double-reply.
+    logger.warn('WEBHOOK', 'WhatsApp AI chat Meta send failed (turn still handled to avoid double-reply)', {
       phoneTail: args.from.slice(-4),
     })
   }
@@ -87,7 +95,7 @@ async function defaultSendText(args: {
     logger.warn('WEBHOOK', 'WhatsApp AI chat inbox persist failed', {
       err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       phoneTail: args.from.slice(-4),
-      metaOk: Boolean(result),
+      metaOk,
     })
   }
 }
@@ -101,6 +109,28 @@ export type AiChatHistorySourceMessage = {
   created_at?: string | null
 }
 
+/** Assistant copy that marks a prior ticket was already opened in this thread. */
+const PRIOR_TICKET_OPENED_HINT =
+  /התקלה נפתחה|ticket (?:was |has been )?opened|demande (?:a été |est )?ouverte|✅\s*\*?#?\d{2,}/i
+
+/**
+ * Drop turns before the last "ticket opened" bot confirmation so a new issue
+ * does not inherit an unrelated prior maintenance description.
+ */
+export function sliceHistoryAfterPriorTicketOpened(
+  history: AiChatHistoryItem[]
+): AiChatHistoryItem[] {
+  let cut = -1
+  for (let i = 0; i < history.length; i++) {
+    const h = history[i]
+    if (h.role === 'assistant' && PRIOR_TICKET_OPENED_HINT.test(h.text)) {
+      cut = i
+    }
+  }
+  if (cut < 0) return history
+  return history.slice(cut + 1)
+}
+
 /** Pure filter used by loadHistory — exported for ticket #357 regression tests. */
 export function filterAiChatHistoryMessages(
   messages: AiChatHistorySourceMessage[],
@@ -109,7 +139,7 @@ export function filterAiChatHistoryMessages(
 ): AiChatHistoryItem[] {
   const cutoff = nowMs - maxAgeMs
   // Thread is chronological (oldest→newest). Keep only recent, then last 8 turns.
-  return messages
+  const recent = messages
     .filter((m) => {
       const at = m.created_at ? new Date(m.created_at).getTime() : NaN
       return Number.isFinite(at) && at >= cutoff
@@ -120,6 +150,7 @@ export function filterAiChatHistoryMessages(
     }))
     .filter((h) => h.text.length > 0)
     .slice(-8)
+  return sliceHistoryAfterPriorTicketOpened(recent)
 }
 
 async function loadHistory(
@@ -262,7 +293,8 @@ export async function runClientWhatsAppAiChat(
     }
   }
 
-  const history = await loadHistory(supabaseAdmin, clientId, from)
+  const history =
+    args.historyOverride ?? (await loadHistory(supabaseAdmin, clientId, from))
   let decision = await decideTurn({
     latestUserText: text,
     history,
@@ -384,6 +416,30 @@ export async function runClientWhatsAppAiChat(
       )
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat session-error reply failed', {
+        err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+      })
+    }
+    return { kind: 'handled' }
+  }
+
+  // Unknown phone for this building: name → confirm before opening (mirror intake).
+  // Prevents AI chat search/bind from opening tickets without registration.
+  const approvedForProject =
+    resident &&
+    (!resident.project_id || resident.project_id === turn.projectId)
+      ? resident
+      : null
+  if (!approvedForProject) {
+    try {
+      await beginUnknownResidentNameRegistration({
+        supabaseAdmin,
+        sessionId: session.id,
+        pendingDescription: turn.description,
+      })
+      await sendText(askResidentNamePrompt(turn.language))
+      await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
+    } catch (e) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat name-registration handoff failed', {
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }

@@ -34,7 +34,9 @@ Move+shim only is OK for tenant/auth-api; any logic change needs its own PR + lo
 |-----------|----------|
 | `whatsapp/` | Outbound/inbox helpers, Meta template specs (`whatsapp-*`, `wa-*`, `meta-whatsapp-*`) |
 | `whatsapp-webhook/` | Inbound webhook pipeline (`dispatch-inbound`, `inbound-media`, `inbound-session`, …) |
-| `whatsapp-ai-chat/` | Tenant AI chat gate/run |
+| `whatsapp-ai-chat/` | Tenant AI chat gate/run — capabilities: [WHATSAPP_AI_CAPABILITIES.md](./WHATSAPP_AI_CAPABILITIES.md) |
+| `whatsapp-ai-lab/` | Developer Testing Lab simulator (DI over production chat run) |
+| `whatsapp-ai-eval/` | Offline HE/EN/FR conversation eval dataset + metrics |
 | `tickets/` | Ticket helpers + `create-ticket-service` |
 | `collections/` | Vaad / collection charges |
 | `payments/` | Grow + iCount |

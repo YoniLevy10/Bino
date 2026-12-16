@@ -38,7 +38,13 @@ import {
   getActiveSession,
   type SessionRow,
 } from '@/lib/whatsapp-webhook'
-import { findOpenTicketForPhone, findDuplicateOpenWhatsAppTicket, parseRecentDuplicateWhatsAppTicketError, readLastReporterProject } from '@/lib/whatsapp-webhook/flow-ticket'
+import {
+  findOpenTicketForPhone,
+  findDuplicateOpenWhatsAppTicket,
+  findOpenTicketForReporterInWindow,
+  parseRecentDuplicateWhatsAppTicketError,
+  readLastReporterProject,
+} from '@/lib/whatsapp-webhook/flow-ticket'
 import {
   isStashedBuildingSearchRow,
   readStashedBuildingSearchText,
@@ -523,30 +529,41 @@ export async function runWhatsAppInboundBackground(
       session
     )
 
-    void persistWhatsAppMessage(supabaseAdmin, {
-      clientId: webhookClientId,
-      phone: from,
-      direction: 'in',
-      body:
-        managerAckBody ||
-        textBody ||
-        (messageType === 'image' && mediaId ? '📷 תמונה' : null) ||
-        (messageType === 'video' && mediaId ? '🎬 וידאו' : null) ||
-        (interactiveReplyId ? `[${interactiveReplyId}]` : null),
-      messageType: messageType || 'text',
-      waMessageId: parsedMessage.messageId ?? null,
-      whatsappMediaId:
-        mediaId && (mediaType === 'image' || mediaType === 'video') ? mediaId : null,
-      whatsappMediaKind:
-        mediaType === 'image' || mediaType === 'video' ? mediaType : null,
-      interactivePayload: interactiveReplyId
-        ? {
-            reply_id: interactiveReplyId,
-            title: parsedMessage.interactiveReplyTitle,
-            ...(isManagerAck ? { manager_outreach_ack: true } : {}),
-          }
-        : null,
-    })
+    // Await inbound mirror before AI chat loads history (audit #9 race).
+    try {
+      await persistWhatsAppMessage(supabaseAdmin, {
+        clientId: webhookClientId,
+        phone: from,
+        direction: 'in',
+        body:
+          managerAckBody ||
+          textBody ||
+          (messageType === 'image' && mediaId ? '📷 תמונה' : null) ||
+          (messageType === 'video' && mediaId ? '🎬 וידאו' : null) ||
+          (interactiveReplyId ? `[${interactiveReplyId}]` : null),
+        messageType: messageType || 'text',
+        waMessageId: parsedMessage.messageId ?? null,
+        whatsappMediaId:
+          mediaId && (mediaType === 'image' || mediaType === 'video') ? mediaId : null,
+        whatsappMediaKind:
+          mediaType === 'image' || mediaType === 'video' ? mediaType : null,
+        interactivePayload: interactiveReplyId
+          ? {
+              reply_id: interactiveReplyId,
+              title: parsedMessage.interactiveReplyTitle,
+              ...(isManagerAck ? { manager_outreach_ack: true } : {}),
+            }
+          : null,
+      })
+    } catch (persistInErr) {
+      logger.warn('WEBHOOK', 'Inbound WhatsApp persist failed; continuing handle', {
+        err:
+          persistInErr instanceof Error
+            ? persistInErr.message.slice(0, 200)
+            : String(persistInErr).slice(0, 200),
+        requestId,
+      })
+    }
 
     // Template QUICK_REPLY «קיבלתי» — engage 24h session only; do not open tickets / AI intake.
     if (isManagerAck) {
@@ -559,6 +576,7 @@ export async function runWhatsAppInboundBackground(
     }
 
     // Manager owns this thread — inbox only; no AI / auto open-close / template prompts.
+    // Fail closed on check errors: never bot-reply while takeover state is unknown.
     try {
       const takeover = await refreshManagerTakeoverIfActive(supabaseAdmin, webhookClientId, from)
       if (takeover) {
@@ -569,9 +587,12 @@ export async function runWhatsAppInboundBackground(
         return
       }
     } catch (takeoverErr) {
-      logger.warn('WEBHOOK', 'Manager takeover check failed; continuing normal flow', {
+      logger.warn('WEBHOOK', 'Manager takeover check failed; skipping bot automation (fail-closed)', {
         err: takeoverErr instanceof Error ? takeoverErr.message : String(takeoverErr),
+        requestId,
+        from: isTestWhatsAppSender ? '(test)' : waRecipient,
       })
+      return
     }
 
     // Resident asks for a human — hand off to manager inbox (official channel).
@@ -970,7 +991,10 @@ export async function runWhatsAppInboundBackground(
       }
     }
 
-    const ticketPriority = resolveTicketPriorityFromResidentMessage(textBody)
+    // Prefer merged AI/register description + latest turn so urgency said earlier is not dropped.
+    const ticketPriority = resolveTicketPriorityFromResidentMessage(
+      [openTicketAfterBuildingSearch, textBody].filter(Boolean).join('\n')
+    )
 
     // סשן פעיל = אחרי סריקת QR או אחרי בחירת בניין בחיפוש (1/2/3 / התאמה אוטומטית)
     session = await getActiveSession(from, supabaseAdmin, webhookClientId)
@@ -1313,14 +1337,18 @@ export async function runWhatsAppInboundBackground(
         ticketDescription,
         supabaseAdmin
       )
-      if (dupTicket) {
+      // Concurrency / near-retry: any recent open ticket from same phone (not only exact desc).
+      const recentOpen =
+        dupTicket ||
+        (await findOpenTicketForReporterInWindow(from, webhookClientId, 90, supabaseAdmin))
+      if (recentOpen) {
         await supabaseAdmin
           .from('sessions')
           .update({ last_activity_at: new Date().toISOString() })
           .eq('id', session.id)
         try {
           await sendWa(waRecipient, 'duplicate_ticket', residentWhatsAppCreds, {
-            ticket_number: String(dupTicket.ticket_number),
+            ticket_number: String(recentOpen.ticket_number),
           })
         } catch { /* WA send failure is non-fatal */ }
         return

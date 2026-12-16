@@ -4,7 +4,7 @@
  * On when:
  *   1. WHATSAPP_AI_CHAT_ENABLED=true
  *   2. The client has no row, or client_whatsapp_ai_chat.enabled is not false
- *      (enabled=false is the only opt-out)
+ *      (enabled=false is the only per-tenant opt-out; missing row → ON)
  *
  * Optional phone lock:
  *   3. If WHATSAPP_AI_CHAT_PILOT_PHONES is set, only those senders get AI.
@@ -61,11 +61,12 @@ export async function isClientWhatsAppAiChatEnabled(
   }
 
   const row = data as { enabled?: boolean } | null
+  // Default-on: missing row inherits master flag; only enabled=false opts out.
   if (!row) return true
   return row.enabled !== false
 }
 
-/** Full inbound gate: client opt-in + optional pilot phone allowlist. */
+/** Full inbound gate: client default-on / opt-out + optional pilot phone allowlist. */
 export async function isWhatsAppAiChatEnabledForInbound(
   supabaseAdmin: SupabaseClient,
   clientId: string,
