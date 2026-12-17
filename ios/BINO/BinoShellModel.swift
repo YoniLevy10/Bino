@@ -7,6 +7,11 @@ final class BinoShellModel: NSObject, ObservableObject {
     @Published var isLoading = true
     @Published var progress: Double = 0
     @Published var showOffline = false
+    @Published var opsTickets: [BinoNativeAPI.OpsTicket] = []
+    @Published var showCamera = false
+    @Published var cameraTicketId: String?
+    @Published var cameraStatusMessage: String?
+    @Published var showTicketPicker = false
 
     weak var webView: WKWebView?
     private var authSession: ASWebAuthenticationSession?
@@ -33,6 +38,11 @@ final class BinoShellModel: NSObject, ObservableObject {
         }
     }
 
+    func navigateToPath(_ path: String) {
+        guard let url = AppConfig.absoluteURL(path: path) else { return }
+        load(url)
+    }
+
     func noteProgress(_ value: Double) {
         progress = value
         if value < 1 {
@@ -44,6 +54,14 @@ final class BinoShellModel: NSObject, ObservableObject {
         isLoading = false
         progress = 1
         showOffline = false
+        applyPendingNotificationRouteIfNeeded()
+        let path = webView?.url?.path ?? ""
+        if path.hasPrefix("/dashboard") || path.hasPrefix("/tickets") {
+            Task {
+                await BinoPushManager.shared.uploadTokenIfPossible(webView: webView)
+                await refreshOpsStrip()
+            }
+        }
     }
 
     func noteFailed(_ error: Error) {
@@ -59,10 +77,28 @@ final class BinoShellModel: NSObject, ObservableObject {
 
     func handleScriptMessage(_ body: Any) {
         guard let payload = body as? [String: Any],
-              payload["type"] as? String == "oauth",
-              let urlString = payload["url"] as? String,
-              let url = URL(string: urlString) else { return }
-        beginOAuth(url: url)
+              let type = payload["type"] as? String else { return }
+
+        switch type {
+        case "oauth":
+            guard let urlString = payload["url"] as? String,
+                  let url = URL(string: urlString) else { return }
+            beginOAuth(url: url)
+        case "registerPush", "sessionReady":
+            Task {
+                await BinoPushManager.shared.uploadTokenIfPossible(webView: webView)
+                await refreshOpsStrip()
+            }
+        case "capturePhoto":
+            let ticketId = (payload["ticketId"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let ticketId, !ticketId.isEmpty {
+                beginCamera(ticketId: ticketId)
+            } else {
+                beginCameraForSelectedOrPrompt()
+            }
+        default:
+            break
+        }
     }
 
     func beginOAuth(url: URL) {
@@ -95,16 +131,69 @@ final class BinoShellModel: NSObject, ObservableObject {
     }
 
     func handleOpenURL(_ url: URL) {
-        if url.scheme?.lowercased() == AppConfig.nativeScheme {
-            guard let https = AppConfig.httpsCallback(fromNative: url) else { return }
-            loadCallbackOnce(https)
+        if let inApp = AppConfig.inAppURL(fromOpenURL: url) {
+            if inApp.path == AppConfig.authCallbackPath || inApp.path.hasPrefix(AppConfig.authCallbackPath + "/") {
+                loadCallbackOnce(inApp)
+            } else {
+                load(inApp)
+            }
             return
         }
-        if url.scheme?.lowercased() == "https",
-           url.host?.lowercased() == AppConfig.authCallbackHost,
-           url.path == AppConfig.authCallbackPath {
-            loadCallbackOnce(url)
+    }
+
+    func applyPendingNotificationRouteIfNeeded() {
+        guard let path = BinoPushManager.shared.consumePendingRoute() else { return }
+        navigateToPath(path)
+    }
+
+    func refreshOpsStrip() async {
+        await BinoNativeAPI.syncCookies(from: webView)
+        let tickets = await BinoNativeAPI.fetchOpsStrip()
+        opsTickets = tickets
+    }
+
+    func beginCameraForSelectedOrPrompt() {
+        if let first = opsTickets.first {
+            beginCamera(ticketId: first.id)
+            return
         }
+        Task {
+            await refreshOpsStrip()
+            if let first = opsTickets.first {
+                beginCamera(ticketId: first.id)
+            } else {
+                showTicketPicker = true
+                cameraStatusMessage = "אין תקלות פתוחות לצירוף תמונה. פתחו תקלה ואז צלמו."
+            }
+        }
+    }
+
+    func beginCamera(ticketId: String) {
+        cameraTicketId = ticketId
+        cameraStatusMessage = nil
+        showCamera = true
+    }
+
+    func handleCapturedImage(_ image: UIImage) {
+        showCamera = false
+        guard let ticketId = cameraTicketId else { return }
+        guard let data = image.jpegData(compressionQuality: 0.82) else {
+            cameraStatusMessage = "שמירת התמונה נכשלה"
+            return
+        }
+        Task {
+            await BinoNativeAPI.syncCookies(from: webView)
+            let ok = await BinoNativeAPI.uploadTicketPhoto(ticketId: ticketId, jpegData: data)
+            cameraStatusMessage = ok ? "התמונה צורפה לתקלה" : "העלאת התמונה נכשלה — בדקו התחברות"
+            if ok {
+                navigateToPath("/tickets?ticket=\(ticketId)")
+            }
+        }
+    }
+
+    func cancelCamera() {
+        showCamera = false
+        cameraTicketId = nil
     }
 
     private func loadCallbackOnce(_ url: URL) {
