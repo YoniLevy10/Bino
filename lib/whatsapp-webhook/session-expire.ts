@@ -10,10 +10,15 @@ export async function expireInactiveSessions(supabaseAdmin: SupabaseClient, clie
   const followUpThreshold = new Date(now.getTime() - 30 * 60 * 1000)
 
   try {
+    // Incomplete intake: also drop stashed WA media so ticket-health does not
+    // keep flagging abandoned sessions when no further inbound webhook arrives.
     const { error: incompleteError } = await supabaseAdmin
       .from('sessions')
       .update({
         is_active: false,
+        pending_whatsapp_media_id: null,
+        pending_whatsapp_media_type: null,
+        pending_ticket_description: null,
         updated_at: now.toISOString(),
       })
       .eq('client_id', clientId)
@@ -30,6 +35,8 @@ export async function expireInactiveSessions(supabaseAdmin: SupabaseClient, clie
       .update({
         is_active: false,
         active_ticket_id: null,
+        pending_whatsapp_media_id: null,
+        pending_whatsapp_media_type: null,
         updated_at: now.toISOString(),
       })
       .eq('client_id', clientId)

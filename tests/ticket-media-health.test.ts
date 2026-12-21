@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  STUCK_WHATSAPP_MEDIA_MS,
+  clearStuckWhatsAppMediaSessions,
+} from '@/lib/tickets/ticket-media-health'
 
 type Check = { id: string; ok: boolean }
 
@@ -38,5 +42,50 @@ describe('ticket media health status', () => {
 
   it('returns ok when all clear', () => {
     expect(deriveStatus([], [])).toBe('ok')
+  })
+
+  it('uses a 2h stuck-media threshold', () => {
+    expect(STUCK_WHATSAPP_MEDIA_MS).toBe(2 * 3_600_000)
+  })
+})
+
+describe('clearStuckWhatsAppMediaSessions', () => {
+  it('clears pending media on stuck sessions and returns count', async () => {
+    const limit = vi.fn().mockResolvedValue({
+      data: [{ id: 's1' }, { id: 's2' }],
+      error: null,
+    })
+    const select = vi.fn().mockReturnValue({ limit })
+    const lt = vi.fn().mockReturnValue({ select })
+    const not = vi.fn().mockReturnValue({ lt })
+    const update = vi.fn().mockReturnValue({ not })
+    const from = vi.fn().mockReturnValue({ update })
+    const admin = { from } as unknown as Parameters<typeof clearStuckWhatsAppMediaSessions>[0]
+
+    const cleared = await clearStuckWhatsAppMediaSessions(admin)
+    expect(cleared).toBe(2)
+    expect(from).toHaveBeenCalledWith('sessions')
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        is_active: false,
+        pending_whatsapp_media_id: null,
+        pending_whatsapp_media_type: null,
+      })
+    )
+  })
+
+  it('throws when supabase update fails', async () => {
+    const limit = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'permission denied' },
+    })
+    const select = vi.fn().mockReturnValue({ limit })
+    const lt = vi.fn().mockReturnValue({ select })
+    const not = vi.fn().mockReturnValue({ lt })
+    const update = vi.fn().mockReturnValue({ not })
+    const from = vi.fn().mockReturnValue({ update })
+    const admin = { from } as unknown as Parameters<typeof clearStuckWhatsAppMediaSessions>[0]
+
+    await expect(clearStuckWhatsAppMediaSessions(admin)).rejects.toThrow(/permission denied/)
   })
 })
