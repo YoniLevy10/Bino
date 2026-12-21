@@ -13,10 +13,21 @@ import { recoverAllWhatsAppMediaForTicket } from '@/lib/whatsapp/whatsapp-recove
 import type { WhatsAppTemplateKey } from '@/lib/whatsapp/whatsapp-template-keys'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { resetSessionCompletely } from '@/lib/whatsapp-webhook/inbound-session'
+import { isMediaCaptionReadyToOpenTicket } from '@/lib/whatsapp-ai-chat/decision'
 
 const logger = getLogger()
 
 export type WaInboundMediaKind = 'image' | 'video'
+
+/**
+ * - done: attached / failed / pre-session — caller must stop
+ * - stashed_awaiting_description: asked resident for text; caller must stop (no AI)
+ * - stashed_ready_to_open: media pending + caption is enough — caller opens ticket
+ */
+export type InboundMediaHandleResult =
+  | { outcome: 'done' }
+  | { outcome: 'stashed_awaiting_description' }
+  | { outcome: 'stashed_ready_to_open'; description: string }
 
 const WA_INBOUND_MEDIA: Record<
   WaInboundMediaKind,
@@ -208,6 +219,42 @@ async function attachWhatsAppMediaToTicket(
   return second
 }
 
+async function stashPendingMediaOnSession(
+  supabaseAdmin: SupabaseClient,
+  sessionId: string,
+  mediaId: string,
+  mediaKind: WaInboundMediaKind
+): Promise<{ ok: boolean; errorMessage?: string }> {
+  const stashPayload: Record<string, string | null> = {
+    pending_whatsapp_media_id: mediaId,
+    pending_whatsapp_media_type: mediaKind,
+    last_activity_at: new Date().toISOString(),
+  }
+  let { error: stashErr } = await supabaseAdmin
+    .from('sessions')
+    .update(stashPayload)
+    .eq('id', sessionId)
+
+  if (stashErr) {
+    const msg = String((stashErr as { message?: string }).message || '')
+    if (msg.includes('pending_whatsapp_media_type') || (stashErr as { code?: string }).code === '42703') {
+      const fallback = await supabaseAdmin
+        .from('sessions')
+        .update({
+          pending_whatsapp_media_id: mediaId,
+          last_activity_at: new Date().toISOString(),
+        })
+        .eq('id', sessionId)
+      stashErr = fallback.error
+    }
+  }
+
+  if (stashErr) {
+    return { ok: false, errorMessage: stashErr.message }
+  }
+  return { ok: true }
+}
+
 export async function handleWhatsAppInboundMedia(
   from: string,
   webhookClientId: string,
@@ -220,10 +267,13 @@ export async function handleWhatsAppInboundMedia(
   isTestWhatsAppSender: boolean,
   caption?: string,
   onPreSessionMediaStashed?: () => Promise<void>
-): Promise<void> {
+): Promise<InboundMediaHandleResult> {
   const config = WA_INBOUND_MEDIA[mediaKind]
   const label = mediaKind === 'video' ? 'video' : 'image'
   const accessToken = residentWhatsAppCreds.accessToken
+  const readyCaption = isMediaCaptionReadyToOpenTicket(caption)
+    ? (caption || '').trim()
+    : null
 
   const { data: session, error: sessionError } = await supabaseAdmin
     .from('sessions')
@@ -256,7 +306,7 @@ export async function handleWhatsAppInboundMedia(
         await sendWa(waRecipient, config.templates.attached, residentWhatsAppCreds)
       } catch { /* WA send failure is non-fatal */ }
       await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `${label}_processed_success`)
-      return
+      return { outcome: 'done' }
     }
 
     logger.warn('WEBHOOK', `${label} attach failed, sending fallback`, {
@@ -267,7 +317,7 @@ export async function handleWhatsAppInboundMedia(
       await sendWa(waRecipient, config.templates.failed, residentWhatsAppCreds)
     } catch { /* WA send failure is non-fatal */ }
     await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `${label}_processed_failure`)
-    return
+    return { outcome: 'done' }
   }
 
   const openTicket = await findOpenTicketForPhone(from, supabaseAdmin, webhookClientId)
@@ -297,7 +347,7 @@ export async function handleWhatsAppInboundMedia(
         await sendWa(waRecipient, config.templates.attached, residentWhatsAppCreds)
       } catch { /* WA send failure is non-fatal */ }
       await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `open_ticket_${label}_processed_success`)
-      return
+      return { outcome: 'done' }
     }
 
     logger.warn('WEBHOOK', `open-ticket ${label} attach failed`, { ticketId, failureReason: result.reason })
@@ -305,45 +355,25 @@ export async function handleWhatsAppInboundMedia(
       await sendWa(waRecipient, config.templates.failed, residentWhatsAppCreds)
     } catch { /* WA send failure is non-fatal */ }
     await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `open_ticket_${label}_processed_failure`)
-    return
+    return { outcome: 'done' }
   }
 
   if (session?.project_id && !session.active_ticket_id && session.id) {
-    const stashPayload: Record<string, string | null> = {
-      pending_whatsapp_media_id: mediaId,
-      pending_whatsapp_media_type: mediaKind,
-      last_activity_at: new Date().toISOString(),
-    }
-    let { error: stashErr } = await supabaseAdmin
-      .from('sessions')
-      .update(stashPayload)
-      .eq('id', session.id)
-
-    if (stashErr) {
-      const msg = String((stashErr as { message?: string }).message || '')
-      if (msg.includes('pending_whatsapp_media_type') || (stashErr as { code?: string }).code === '42703') {
-        const fallback = await supabaseAdmin
-          .from('sessions')
-          .update({
-            pending_whatsapp_media_id: mediaId,
-            last_activity_at: new Date().toISOString(),
-          })
-          .eq('id', session.id)
-        stashErr = fallback.error
-      }
-    }
-
-    if (stashErr) {
-      logger.warn('WEBHOOK', `stash pending ${label} failed`, { err: stashErr.message })
+    const stashed = await stashPendingMediaOnSession(supabaseAdmin, session.id, mediaId, mediaKind)
+    if (!stashed.ok) {
+      logger.warn('WEBHOOK', `stash pending ${label} failed`, { err: stashed.errorMessage })
       try {
         await sendWa(waRecipient, config.templates.failed, residentWhatsAppCreds)
       } catch { /* WA send failure is non-fatal */ }
-    } else {
-      try {
-        await sendWa(waRecipient, config.templates.stashed, residentWhatsAppCreds)
-      } catch { /* WA send failure is non-fatal */ }
+      return { outcome: 'done' }
     }
-    return
+    if (readyCaption) {
+      return { outcome: 'stashed_ready_to_open', description: readyCaption }
+    }
+    try {
+      await sendWa(waRecipient, config.templates.stashed, residentWhatsAppCreds)
+    } catch { /* WA send failure is non-fatal */ }
+    return { outcome: 'stashed_awaiting_description' }
   }
 
   if (!isTestWhatsAppSender) {
@@ -364,7 +394,7 @@ export async function handleWhatsAppInboundMedia(
             await sendWa(waRecipient, config.templates.attached, residentWhatsAppCreds)
           } catch { /* WA send failure is non-fatal */ }
           await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `known_resident_open_ticket_${label}`)
-          return
+          return { outcome: 'done' }
         }
       }
 
@@ -390,10 +420,13 @@ export async function handleWhatsAppInboundMedia(
       })
 
       if (!sessionInsertError) {
+        if (readyCaption) {
+          return { outcome: 'stashed_ready_to_open', description: readyCaption }
+        }
         try {
           await sendWa(waRecipient, config.templates.stashed, residentWhatsAppCreds)
         } catch { /* WA send failure is non-fatal */ }
-        return
+        return { outcome: 'stashed_awaiting_description' }
       }
 
       logger.warn('WEBHOOK', `known-resident media session insert failed`, {
@@ -404,11 +437,12 @@ export async function handleWhatsAppInboundMedia(
 
   try {
     await stashPreSessionMedia(from, mediaId, mediaKind, supabaseAdmin, webhookClientId)
-    if (caption?.trim()) return
+    if (caption?.trim()) return { outcome: 'done' }
     if (onPreSessionMediaStashed) {
       await onPreSessionMediaStashed()
     }
   } catch { /* WA send failure is non-fatal */ }
+  return { outcome: 'done' }
 }
 /** If the user sent media before the first text in this session, attach it to the new ticket. */
 export async function attachPendingWhatsAppMediaToTicketIfAny(
