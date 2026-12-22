@@ -28,12 +28,16 @@ export async function resetSessionCompletely(
   await clearPendingSelection(from, supabaseAdmin, clientId)
 
   // 2) Deactivate all active sessions for this phone (prevents old project/ticket context leaking)
+  // Also clear stashed WA media — reset without clear left pending_* set forever and
+  // caused recurring ticket-health "stuck media session" alerts on quiet tenants.
   const { error } = await supabaseAdmin
     .from('sessions')
     .update({
       is_active: false,
       active_ticket_id: null,
       pending_ticket_description: null,
+      pending_whatsapp_media_id: null,
+      pending_whatsapp_media_type: null,
       last_activity_at: nowIso,
       updated_at: nowIso,
     })

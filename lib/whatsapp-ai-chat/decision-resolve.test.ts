@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyDetectedLanguage,
+  isMediaCaptionReadyToOpenTicket,
   isVagueTicketDescription,
   resolveAiChatTurn,
   type AiChatDecision,
@@ -176,5 +177,59 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
       expect(turn.description).toMatch(/אור שמהבהב/)
       expect(turn.description).not.toMatch(/נזילה|שריקה|חלץ/)
     }
+  })
+
+  it('Leah/Haim P0: model human_handoff on parking report naming שרה still opens ticket', () => {
+    const parking =
+      'החניה היא לא פרטית! הרכב המצולם עומד שם כמה חודשים בלי להזיז אותו אפילו לרגע. גם לאורחים שמגיעים לבניין עם תג נכה יש זכות להחנות שם כיון שזה איזור ציבורי ולא פרטי. שרה אנא פעלי בהתאם'
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'העברתי למנהלת',
+        language: 'he',
+        action: 'human_handoff',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: parking,
+      project: PROJECT,
+      portalUrl: null,
+      history: [{ role: 'user', text: 'היי' }],
+    })
+    expect(turn.kind).toBe('open_ticket')
+    if (turn.kind === 'open_ticket') {
+      expect(turn.description).toMatch(/חניה/)
+      expect(turn.description).toMatch(/שרה/)
+    }
+  })
+
+  it('explicit handoff request still hands off', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: '',
+        language: 'he',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'אני רוצה לדבר עם מנהלת',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('human_handoff')
+  })
+})
+
+describe('isMediaCaptionReadyToOpenTicket', () => {
+  it('accepts Leah/Haim parking caption', () => {
+    const parking =
+      'החניה היא לא פרטית! הרכב המצולם עומד שם כמה חודשים בלי להזיז אותו אפילו לרגע. גם לאורחים שמגיעים לבניין עם תג נכה יש זכות להחנות שם כיון שזה איזור ציבורי ולא פרטי. שרה אנא פעלי בהתאם'
+    expect(isMediaCaptionReadyToOpenTicket(parking)).toBe(true)
+  })
+
+  it('rejects empty / greeting / short vague captions', () => {
+    expect(isMediaCaptionReadyToOpenTicket('')).toBe(false)
+    expect(isMediaCaptionReadyToOpenTicket('היי')).toBe(false)
+    expect(isMediaCaptionReadyToOpenTicket('חלון שבור')).toBe(false)
   })
 })

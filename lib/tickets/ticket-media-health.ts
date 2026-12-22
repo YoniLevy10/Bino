@@ -19,9 +19,44 @@ export type TicketMediaHealthReport = {
     unresolved_media_errors_24h: number
     unresolved_ticket_create_errors_24h: number
     stuck_whatsapp_media_sessions: number
+    cleared_stuck_whatsapp_media_sessions: number
     whatsapp_clients_ok: number
     whatsapp_clients_total: number
   }
+}
+
+/** Sessions with pending WA media and no activity for this long are considered stuck. */
+export const STUCK_WHATSAPP_MEDIA_MS = 2 * 3_600_000
+
+/**
+ * Clear abandoned WhatsApp media stashes (pending_* left after intake drop-off).
+ * Expire/reset historically left these fields set; on quiet tenants expire never runs
+ * (webhook-only), so ticket-health must self-heal or alerts repeat every 6h.
+ */
+export async function clearStuckWhatsAppMediaSessions(
+  admin: SupabaseClient,
+  olderThanMs: number = STUCK_WHATSAPP_MEDIA_MS
+): Promise<number> {
+  const stuckSince = new Date(Date.now() - olderThanMs).toISOString()
+  const nowIso = new Date().toISOString()
+
+  const { data, error } = await admin
+    .from('sessions')
+    .update({
+      is_active: false,
+      pending_whatsapp_media_id: null,
+      pending_whatsapp_media_type: null,
+      updated_at: nowIso,
+    })
+    .not('pending_whatsapp_media_id', 'is', null)
+    .lt('last_activity_at', stuckSince)
+    .select('id')
+    .limit(100)
+
+  if (error) {
+    throw new Error(`clearStuckWhatsAppMediaSessions failed: ${error.message}`)
+  }
+  return data?.length ?? 0
 }
 
 const GRAPH_API = 'https://graph.facebook.com/v23.0'
@@ -178,7 +213,15 @@ export async function runTicketMediaHealthProbe(admin: SupabaseClient): Promise<
     .or('context.eq.whatsapp_webhook:ticket_create,context.ilike.%ticket_create%')
     .not('message', 'ilike', 'recent_duplicate_whatsapp_ticket%')
 
-  const stuckSince = new Date(Date.now() - 2 * 3_600_000).toISOString()
+  let clearedStuck = 0
+  let clearStuckFailed = false
+  try {
+    clearedStuck = await clearStuckWhatsAppMediaSessions(admin)
+  } catch {
+    clearStuckFailed = true
+  }
+
+  const stuckSince = new Date(Date.now() - STUCK_WHATSAPP_MEDIA_MS).toISOString()
   const { count: stuckMediaSessions } = await admin
     .from('sessions')
     .select('id', { count: 'exact', head: true })
@@ -208,6 +251,15 @@ export async function runTicketMediaHealthProbe(admin: SupabaseClient): Promise<
     unresolvedMedia > 0 ? `${unresolvedMedia} כשלי מדיה פתוחים` : undefined
   )
 
+  pushCheck(
+    checks,
+    issues,
+    'stuck_whatsapp_media_cleared',
+    !clearStuckFailed,
+    clearedStuck > 0 ? `cleared_${clearedStuck}` : 'none',
+    clearStuckFailed ? 'ניקוי שיחות מדיה תקועות נכשל' : undefined
+  )
+
   const status = deriveStatus(checks, issues)
 
   return {
@@ -219,6 +271,7 @@ export async function runTicketMediaHealthProbe(admin: SupabaseClient): Promise<
       unresolved_media_errors_24h: unresolvedMedia,
       unresolved_ticket_create_errors_24h: unresolvedTicketCreate,
       stuck_whatsapp_media_sessions: stuckSessions,
+      cleared_stuck_whatsapp_media_sessions: clearedStuck,
       whatsapp_clients_ok: whatsappOk,
       whatsapp_clients_total: waTotal,
     },

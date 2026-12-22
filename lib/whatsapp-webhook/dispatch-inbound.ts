@@ -314,6 +314,8 @@ export async function runWhatsAppInboundBackground(
     }
 
     let openTicketAfterBuildingSearch: string | null = null
+    /** Image/video caption was enough to open — skip AI (prevents wrong manager handoff). */
+    let skipClientAiChatAfterMediaCaption = false
 
     async function finalizeProjectSelection(
       matchedProject: ProjectRow,
@@ -680,7 +682,7 @@ export async function runWhatsAppInboundBackground(
       (messageType === 'image' && mediaId && mediaType === 'image') ||
       (messageType === 'video' && mediaId && mediaType === 'video')
     ) {
-      await handleWhatsAppInboundMedia(
+      const mediaResult = await handleWhatsAppInboundMedia(
         from,
         webhookClientId,
         supabaseAdmin,
@@ -706,7 +708,14 @@ export async function runWhatsAppInboundBackground(
           await continueAfterLanguageResolved(lang)
         }
       )
-      if (!textBody) return
+      // Clear caption → open ticket with media attached (no "please describe", no AI handoff).
+      if (mediaResult.outcome === 'stashed_ready_to_open') {
+        openTicketAfterBuildingSearch = mediaResult.description
+        skipClientAiChatAfterMediaCaption = true
+      } else {
+        // attached / failed / pre-session / awaiting description — stop (do not AI).
+        return
+      }
     }
 
     if (!textBody) {
@@ -918,7 +927,7 @@ export async function runWhatsAppInboundBackground(
     }
 
     // Unknown-resident name ask → confirm → save (must run before AI chat steals the turn).
-    let skipClientAiChat = false
+    let skipClientAiChat = skipClientAiChatAfterMediaCaption
     session = await getActiveSession(from, supabaseAdmin, webhookClientId)
     if (
       session &&

@@ -67,6 +67,7 @@ HARD RULES when Known building is set:
 - NEVER set search_query.
 - Do not restart the flow or re-ask "do you want to open a ticket?".
 - A problem description in ANY language (e.g. "There is a broken window") is NOT a greeting — clarify or open_ticket; never a generic "how can I help".
+- Naming the manager (e.g. "שרה אנא פעלי") inside a maintenance report is open_ticket, NOT human_handoff.
 
 FORBIDDEN:
 - Invent ticket numbers, statuses, building names, addresses, worker names, phone numbers, or URLs.
@@ -215,6 +216,16 @@ export function isVagueTicketDescription(text: string): boolean {
   return false
 }
 
+/**
+ * Image/video caption is enough to open a ticket (no "please describe" loop).
+ * Used by inbound media so a clear caption never falls through to AI handoff.
+ */
+export function isMediaCaptionReadyToOpenTicket(caption: string | null | undefined): boolean {
+  const t = (caption || '').trim()
+  if (!acceptTicketDescriptionInSession(t)) return false
+  return !isVagueTicketDescription(t)
+}
+
 export function needClarifyIssueReply(lang: ResidentLang, partial: string): string {
   const hint = partial.trim().slice(0, 40)
   if (lang === 'fr') {
@@ -352,8 +363,41 @@ export function resolveAiChatTurn(input: {
   const reply = stripModelUrls(decision.reply)
   const botTurns = history.filter((h) => h.role === 'assistant').length
 
-  // Server-side coerce — never invent status / phone; never trap a handoff request.
-  if (isHumanHandoffRequest(latestUserText) || decision.action === 'human_handoff') {
+  // Explicit resident handoff only. Model often mis-labels issue reports that
+  // address the manager by name ("שרה אנא…") as human_handoff — that must open
+  // a ticket, not silence the bot under manager takeover.
+  if (isHumanHandoffRequest(latestUserText)) {
+    return { kind: 'human_handoff', language: lang }
+  }
+  if (decision.action === 'human_handoff') {
+    const issueParts = residentTicketDescriptionParts(latestUserText, history)
+    if (project && issueParts.length > 0) {
+      const issueDescription = mergeResidentTicketDescription(
+        latestUserText,
+        history,
+        decision.ticket_description
+      )
+      if (
+        issueDescription &&
+        (!isVagueTicketDescription(issueDescription) || botTurns >= 3)
+      ) {
+        return {
+          kind: 'open_ticket',
+          description: issueDescription,
+          language: lang,
+          projectId: project.id,
+        }
+      }
+      if (issueDescription && isVagueTicketDescription(issueDescription) && botTurns < 3) {
+        return {
+          kind: 'reply',
+          language: lang,
+          text:
+            reply ||
+            needClarifyIssueReply(lang, latestUserText.trim() || issueDescription),
+        }
+      }
+    }
     return { kind: 'human_handoff', language: lang }
   }
   if (isStatusQuestion(latestUserText) || decision.action === 'ticket_status') {
