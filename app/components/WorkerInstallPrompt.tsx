@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { isBinoIosShell } from '@/lib/native-shell'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -31,8 +32,13 @@ export function WorkerInstallPrompt({ workerName }: WorkerInstallPromptProps) {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(false)
   const [showIosHint, setShowIosHint] = useState(false)
+  const [inIosShell, setInIosShell] = useState(false)
 
   useEffect(() => {
+    if (isBinoIosShell()) {
+      setInIosShell(true)
+      return
+    }
     if (isStandalonePwa()) return
     try {
       if (localStorage.getItem(DISMISS_KEY)) {
@@ -76,7 +82,7 @@ export function WorkerInstallPrompt({ workerName }: WorkerInstallPromptProps) {
     }
   }
 
-  if (isStandalonePwa() || dismissed) return null
+  if (inIosShell || isStandalonePwa() || dismissed) return null
   if (!prompt && !showIosHint) return null
 
   const title = workerName ? `שלום ${workerName}` : 'אזור עובד'

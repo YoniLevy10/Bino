@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { dispatchAppRefresh } from '@/lib/app-refresh'
+import { isBinoIosShell } from '@/lib/native-shell'
 import { theme } from './ui'
 
 const PULL_THRESHOLD_PX = 72
@@ -17,9 +18,17 @@ export function PullToRefresh({ children, enabled = true }: PullToRefreshProps) 
   const router = useRouter()
   const [pullPx, setPullPx] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const [shellBlocksWebPtr, setShellBlocksWebPtr] = useState(false)
   const startYRef = useRef<number | null>(null)
   const pullingRef = useRef(false)
   const pullPxRef = useRef(0)
+
+  useEffect(() => {
+    // Native UIRefreshControl already owns pull-to-refresh in the iOS shell.
+    setShellBlocksWebPtr(isBinoIosShell())
+  }, [])
+
+  const active = enabled && !shellBlocksWebPtr
 
   const runRefresh = useCallback(async () => {
     if (refreshing) return
@@ -37,7 +46,7 @@ export function PullToRefresh({ children, enabled = true }: PullToRefreshProps) 
   }, [refreshing, router])
 
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return
+    if (!active || typeof window === 'undefined') return
 
     const canPull = () => window.scrollY <= 2
 
@@ -90,9 +99,9 @@ export function PullToRefresh({ children, enabled = true }: PullToRefreshProps) 
       window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('touchcancel', onTouchEnd)
     }
-  }, [enabled, refreshing, runRefresh])
+  }, [active, refreshing, runRefresh])
 
-  const showIndicator = enabled && (pullPx > 4 || refreshing)
+  const showIndicator = active && (pullPx > 4 || refreshing)
   const progress = Math.min(1, pullPx / PULL_THRESHOLD_PX)
 
   return (
