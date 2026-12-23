@@ -1,0 +1,104 @@
+name: iOS · TestFlight upload
+
+# בונה את מעטפת ios/BINO על macOS ומעלה את הבנייה ל-TestFlight ב-App Store Connect.
+# ראה docs/APP_STORE_UPLOAD_HE.md — נדרשים ארבעה secrets בארגז (repository secrets).
+
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: 'Marketing version (למשל 1.0.1). ריק = להשאיר את הערך שבפרויקט Xcode.'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Archive & upload
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          set -eu
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::חסר secret בשם $name — ראו docs/APP_STORE_UPLOAD_HE.md"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ]
+
+      - name: Install App Store Connect API key
+        run: |
+          set -eu
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR" "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+          cp "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" "$HOME/.appstoreconnect/private_keys/"
+          chmod 600 "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Archive
+        env:
+          MARKETING_VERSION_INPUT: ${{ inputs.marketing_version }}
+        run: |
+          set -eu
+          VERSION_ARG=""
+          if [ -n "${MARKETING_VERSION_INPUT:-}" ]; then
+            VERSION_ARG="MARKETING_VERSION=${MARKETING_VERSION_INPUT}"
+          fi
+          xcodebuild \
+            -project ios/BINO.xcodeproj \
+            -scheme BINO \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BINO.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            ${VERSION_ARG:+"$VERSION_ARG"} \
+            archive
+
+      - name: Export IPA
+        run: |
+          set -eu
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/BINO.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BINO-ipa-${{ github.run_number }}
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload to TestFlight
+        run: |
+          set -eu
+          xcrun altool --upload-app --type ios \
+            --file "$RUNNER_TEMP/export/BINO.ipa" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            --verbose
