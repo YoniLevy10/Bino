@@ -3,7 +3,7 @@
  * and a `bino` WebKit message handler. Browser and installed PWA sessions never
  * hit this path.
  *
- * Google blocks OAuth inside WKWebView, so the shell opens the provider in
+ * Google / Apple block OAuth inside WKWebView, so the shell opens the provider in
  * ASWebAuthenticationSession and returns via `bino://auth/callback`.
  * Add that URL in Supabase → Authentication → Redirect URLs.
  */
@@ -25,7 +25,21 @@ export function isBinoIosShell(): boolean {
   return navigator.userAgent.includes(NATIVE_UA_TOKEN)
 }
 
-export function googleOAuthRedirect(
+/** True for iPhone/iPad Safari (and shell). Used to keep SIWA equally prominent on iOS. */
+export function isIosWebClient(): boolean {
+  if (typeof window === 'undefined') return false
+  if (isBinoIosShell()) return true
+  const ua = navigator.userAgent || ''
+  if (/iPhone|iPad|iPod/i.test(ua)) return true
+  // iPadOS 13+ may report as Mac; touch points distinguish it.
+  return /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1
+}
+
+/**
+ * OAuth redirect for Google / Apple via Supabase.
+ * Inside the native shell uses `bino://auth/callback` + skipBrowserRedirect.
+ */
+export function oauthRedirect(
   nextPath: string,
   webOrigin: string,
   inNativeShell: boolean,
@@ -44,6 +58,9 @@ export function googleOAuthRedirect(
   }
 }
 
+/** @deprecated Prefer oauthRedirect — kept for existing Google call sites. */
+export const googleOAuthRedirect = oauthRedirect
+
 /** Hands the Supabase authorize URL to the native shell. Returns false if this page is not the shell. */
 export function postOAuthURLToNativeShell(url: string): boolean {
   const native = nativeBridge()
@@ -57,7 +74,12 @@ export function isAllowedOAuthURL(url: string): boolean {
     const parsed = new URL(url)
     if (parsed.protocol !== 'https:') return false
     const host = parsed.hostname.toLowerCase()
-    return host === 'accounts.google.com' || host === 'supabase.co' || host.endsWith('.supabase.co')
+    return (
+      host === 'accounts.google.com' ||
+      host === 'appleid.apple.com' ||
+      host === 'supabase.co' ||
+      host.endsWith('.supabase.co')
+    )
   } catch {
     return false
   }
