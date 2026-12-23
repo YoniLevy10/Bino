@@ -197,6 +197,7 @@ export async function createTicketShared(
 
   void notifyNewTicketPush(admin, project.client_id as string, description, {
     ticketNumber: createdTicket.ticket_number as number,
+    ticketId: createdTicket.id as string,
   }).catch(() => {})
 
   return {

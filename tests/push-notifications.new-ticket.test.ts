@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sendNotification = vi.fn()
 const setVapidDetails = vi.fn()
+const sendApnsNotification = vi.fn()
+const isApnsConfigured = vi.fn(() => false)
 
 vi.mock('web-push', () => ({
   default: {
@@ -10,10 +12,16 @@ vi.mock('web-push', () => ({
   },
 }))
 
+vi.mock('@/lib/push/apns', () => ({
+  isApnsConfigured: () => isApnsConfigured(),
+  sendApnsNotification: (...args: unknown[]) => sendApnsNotification(...args),
+}))
+
 function mockAdmin(opts: {
   clientName?: string | null
   managerRows?: { id: string; subscription: unknown }[]
   workerRows?: { id: string; subscription: unknown }[]
+  nativeRows?: { id: string; device_token: string; environment: string }[]
   deleteEq?: ReturnType<typeof vi.fn>
 }) {
   const deleteEq = opts.deleteEq ?? vi.fn(async () => ({ error: null }))
@@ -56,6 +64,19 @@ function mockAdmin(opts: {
           delete: vi.fn(() => ({ eq: deleteEq })),
         }
       }
+      if (table === 'native_push_tokens') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              eq: vi.fn(async () => ({
+                data: opts.nativeRows ?? [],
+                error: null,
+              })),
+            })),
+          })),
+          delete: vi.fn(() => ({ eq: deleteEq })),
+        }
+      }
       return { select: vi.fn() }
     }),
     deleteEq,
@@ -67,19 +88,24 @@ describe('notifyNewTicketPush', () => {
     vi.resetModules()
     sendNotification.mockReset()
     setVapidDetails.mockReset()
+    sendApnsNotification.mockReset()
+    isApnsConfigured.mockReset()
+    isApnsConfigured.mockReturnValue(false)
     process.env.VAPID_PUBLIC_KEY = 'pub'
     process.env.VAPID_PRIVATE_KEY = 'priv'
     process.env.VAPID_SUBJECT = 'mailto:test@example.com'
   })
 
-  it('no-ops when VAPID keys are missing', async () => {
+  it('no-ops when VAPID and APNs are both missing', async () => {
     delete process.env.VAPID_PUBLIC_KEY
     delete process.env.VAPID_PRIVATE_KEY
+    isApnsConfigured.mockReturnValue(false)
     const { notifyNewTicketPush } = await import('@/lib/push/push-notifications')
     const from = vi.fn()
     await notifyNewTicketPush({ from } as never, 'client-1', 'נזילה')
     expect(from).not.toHaveBeenCalled()
     expect(sendNotification).not.toHaveBeenCalled()
+    expect(sendApnsNotification).not.toHaveBeenCalled()
   })
 
   it('scopes queries to client_id and includes client name in title', async () => {
@@ -98,7 +124,6 @@ describe('notifyNewTicketPush', () => {
     expect(setVapidDetails).toHaveBeenCalled()
     expect(sendNotification).toHaveBeenCalledTimes(2)
 
-    // client_id filter on both subscription tables
     const pushSelectCalls = (admin.from as ReturnType<typeof vi.fn>).mock.calls.filter(
       ([t]) => t === 'push_subscriptions' || t === 'worker_push_subscriptions'
     )
@@ -118,6 +143,48 @@ describe('notifyNewTicketPush', () => {
           tag: 'worker-new-ticket-client-1-42',
         }),
       ])
+    )
+  })
+
+  it('deep-links managers to ticket detail when ticketId is set', async () => {
+    sendNotification.mockResolvedValue(undefined)
+    const { notifyNewTicketPush } = await import('@/lib/push/push-notifications')
+    const admin = mockAdmin({
+      clientName: 'לקוח',
+      managerRows: [{ id: 'm1', subscription: { endpoint: 'https://x' } }],
+      workerRows: [],
+    })
+    const ticketId = '11111111-1111-4111-8111-111111111111'
+    await notifyNewTicketPush(admin as never, 'client-1', 'בדיקה', {
+      ticketNumber: 9,
+      ticketId,
+    })
+    const payload = JSON.parse(String(sendNotification.mock.calls[0][1]))
+    expect(payload.url).toBe(`/tickets?ticket=${ticketId}`)
+  })
+
+  it('dual-sends APNs when configured even without VAPID rows', async () => {
+    delete process.env.VAPID_PUBLIC_KEY
+    delete process.env.VAPID_PRIVATE_KEY
+    isApnsConfigured.mockReturnValue(true)
+    sendApnsNotification.mockResolvedValue({ ok: true })
+    const token = 'a'.repeat(64)
+    const { notifyNewTicketPush } = await import('@/lib/push/push-notifications')
+    const admin = mockAdmin({
+      clientName: 'APNs',
+      nativeRows: [{ id: 'n1', device_token: token, environment: 'sandbox' }],
+    })
+
+    await notifyNewTicketPush(admin as never, 'client-1', 'דליפה', { ticketNumber: 3 })
+
+    expect(sendNotification).not.toHaveBeenCalled()
+    expect(sendApnsNotification).toHaveBeenCalledWith(
+      token,
+      expect.objectContaining({
+        title: 'טיקט חדש #3 · APNs',
+        url: '/tickets',
+      }),
+      'sandbox'
     )
   })
 
