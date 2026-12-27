@@ -63,14 +63,11 @@ jobs:
           print(max(vals) if vals else 0)
           PY
           )"
-          LAST_ASC="$(python3 - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          "$RUNNER_TEMP/asc-venv/bin/pip" install -q PyJWT cryptography
+          LAST_ASC="$("$RUNNER_TEMP/asc-venv/bin/python" - <<'PY'
           import json, os, time, urllib.request
-          try:
-              import jwt
-          except ImportError:
-              import subprocess, sys
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "PyJWT", "cryptography", "-q"])
-              import jwt
+          import jwt
           key_id = os.environ["ASC_KEY_ID"]
           issuer = os.environ["ASC_ISSUER_ID"]
           key_path = os.path.expandvars("$RUNNER_TEMP/asc/AuthKey_%s.p8" % key_id)
@@ -110,8 +107,8 @@ jobs:
                   if raw.isdigit():
                       versions.append(int(raw))
               print(max(versions) if versions else 0)
-          except Exception:
-              print(0)
+          except Exception as exc:
+              raise SystemExit(f"ASC build lookup failed: {exc}")
           PY
           )"
           NEXT="$PROJECT_BUILD"
