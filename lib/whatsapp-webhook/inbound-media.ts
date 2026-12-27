@@ -1,5 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js'
-import { findOpenTicketForPhone } from '@/lib/whatsapp-webhook/flow-ticket'
+import { findOpenTicketForReporterInWindow } from '@/lib/whatsapp-webhook/flow-ticket'
 import { stashPreSessionMedia } from '@/lib/whatsapp-webhook/building-search-stash'
 import {
   downloadWhatsAppMedia,
@@ -277,7 +277,7 @@ export async function handleWhatsAppInboundMedia(
 
   const { data: session, error: sessionError } = await supabaseAdmin
     .from('sessions')
-    .select('id, phone_number, project_id, active_ticket_id, is_active')
+    .select('id, phone_number, project_id, active_ticket_id, is_active, pending_whatsapp_media_id')
     .eq('phone_number', from)
     .eq('client_id', webhookClientId)
     .eq('is_active', true)
@@ -320,9 +320,16 @@ export async function handleWhatsAppInboundMedia(
     return { outcome: 'done' }
   }
 
-  const openTicket = await findOpenTicketForPhone(from, supabaseAdmin, webhookClientId)
-  if (openTicket) {
-    const ticketId = openTicket.id
+  // Attach automatically only to a ticket opened in the current incident window.
+  // A days-old ASSIGNED ticket must not swallow unrelated photos.
+  const recentOpenTicket = await findOpenTicketForReporterInWindow(
+    from,
+    webhookClientId,
+    60 * 60,
+    supabaseAdmin
+  )
+  if (recentOpenTicket) {
+    const ticketId = recentOpenTicket.id
 
     await recoverAllWhatsAppMediaForTicket(
       supabaseAdmin,
@@ -342,7 +349,7 @@ export async function handleWhatsAppInboundMedia(
     )
 
     if (result.ok) {
-      logger.info('WEBHOOK', `${label} attached to open ticket`, { ticketId })
+      logger.info('WEBHOOK', `${label} attached to recent open ticket`, { ticketId })
       try {
         await sendWa(waRecipient, config.templates.attached, residentWhatsAppCreds)
       } catch { /* WA send failure is non-fatal */ }
@@ -370,34 +377,20 @@ export async function handleWhatsAppInboundMedia(
     if (readyCaption) {
       return { outcome: 'stashed_ready_to_open', description: readyCaption }
     }
-    try {
-      await sendWa(waRecipient, config.templates.stashed, residentWhatsAppCreds)
-    } catch { /* WA send failure is non-fatal */ }
+    const alreadyPending = Boolean(
+      (session as { pending_whatsapp_media_id?: string | null }).pending_whatsapp_media_id
+    )
+    if (!alreadyPending) {
+      try {
+        await sendWa(waRecipient, config.templates.stashed, residentWhatsAppCreds)
+      } catch { /* WA send failure is non-fatal */ }
+    }
     return { outcome: 'stashed_awaiting_description' }
   }
 
   if (!isTestWhatsAppSender) {
     const knownResident = await findApprovedResidentByPhoneClient(supabaseAdmin, webhookClientId, from)
     if (knownResident?.project_id) {
-      const lateOpenTicket = await findOpenTicketForPhone(from, supabaseAdmin, webhookClientId)
-      if (lateOpenTicket) {
-        const result = await attachWhatsAppMediaToTicket(
-          supabaseAdmin,
-          lateOpenTicket.id,
-          mediaId,
-          mediaKind,
-          accessToken,
-          webhookClientId
-        )
-        if (result.ok) {
-          try {
-            await sendWa(waRecipient, config.templates.attached, residentWhatsAppCreds)
-          } catch { /* WA send failure is non-fatal */ }
-          await resetSessionCompletely(from, supabaseAdmin, webhookClientId, `known_resident_open_ticket_${label}`)
-          return { outcome: 'done' }
-        }
-      }
-
       await supabaseAdmin
         .from('sessions')
         .update({

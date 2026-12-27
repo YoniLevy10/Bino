@@ -17,6 +17,7 @@ import {
   WHATSAPP_AI_GATEWAY_TIMEOUT_MS,
 } from '@/lib/whatsapp/whatsapp-ai-gateway'
 import { getLogger } from '@/lib/shared/logging'
+import { extractInlineAddressPhrases } from '@/lib/whatsapp/whatsapp-address-extract'
 
 const logger = getLogger()
 
@@ -39,7 +40,7 @@ const INTAKE_SYSTEM = `אתה נציג WhatsApp קצר של Bino לדייר עד
 4. אל תבקש שוב כתובת אם כבר יש רמז — קודם חפש. רק אם החיפוש נכשל בקש מספר בית.
 5. ברכה בלבד → search_query=null ובקש כתובת קצרה.
 6. כמה מועמדים → select_project_index / select_project_id. מספר בלבד (למשל "2") → select_project_index.
-7. אל תמציא תקלה. ticket_description רק ממילות הדייר. אל תכתוב שנפתחה תקלה.
+7. אל תמציא תקלה. ticket_description רק ממילות הדייר. אל תכתוב שנפתחה תקלה, שאני פותח, או שיש מספר. השרת שולח אישור רק אחרי יצירה.
 8. אל תשאל שם דייר ואל תאשר פרטים — השרת עושה זאת.
 9. JSON בלבד לפי הסכמה.`
 
@@ -277,8 +278,12 @@ export function resolveBuildingSearchQuery(
   const raw = latestUserText.trim()
   if (!raw) return null
   if (decision.select_project_id || decision.select_project_index != null) return null
-  if (decision.open_ticket && decision.ticket_description) return null
+  // Never skip building search just because the model asked to open a ticket.
+  // That path sent "I'm opening a ticket" with no building bound and no row created.
+  const addressHints = extractInlineAddressPhrases(raw)
+  if (addressHints[0]) return addressHints[0]
   if (!looksLikeBuildingSearchText(raw)) return null
+  if (raw.length > 80) return null
   return raw
 }
 

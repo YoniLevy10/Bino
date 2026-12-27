@@ -64,12 +64,20 @@ async function processOneInboundMessage(opts: {
   }
 
   try {
-    await runWhatsAppInboundBackground(
-      body,
-      requestId,
-      parsedMessage,
+    const { withWhatsAppInboundPhoneLock } = await import('@/lib/whatsapp-webhook/inbound-phone-lock')
+    const { whatsappDbPhoneKey } = await import('@/lib/whatsapp/whatsapp-test-phone')
+    await withWhatsAppInboundPhoneLock(
       supabaseAdmin,
-      tenantPayload
+      tenantPayload.clientId,
+      whatsappDbPhoneKey(parsedMessage.from),
+      () =>
+        runWhatsAppInboundBackground(
+          body,
+          requestId,
+          parsedMessage,
+          supabaseAdmin,
+          tenantPayload
+        )
     )
     return 'ok'
   } catch (error) {

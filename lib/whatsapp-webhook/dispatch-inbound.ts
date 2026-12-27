@@ -39,7 +39,6 @@ import {
   type SessionRow,
 } from '@/lib/whatsapp-webhook'
 import {
-  findOpenTicketForPhone,
   findDuplicateOpenWhatsAppTicket,
   findOpenTicketForReporterInWindow,
   parseRecentDuplicateWhatsAppTicketError,
@@ -108,6 +107,13 @@ import {
   isUnknownResidentRegisterState,
   runUnknownResidentRegisterTurn,
 } from '@/lib/whatsapp-webhook/unknown-resident-register'
+import {
+  appendFollowUpToTicket,
+  classifyPostOpenFollowUp,
+  findRecentOpenTicketForFollowUp,
+} from '@/lib/whatsapp-webhook/post-open-followup'
+import { sanitizeTicketDescriptionForTechnician } from '@/lib/whatsapp-webhook/ticket-intake-sanitize'
+import { markTicketRecurringByBuildingIssue } from '@/lib/whatsapp-webhook/mark-building-recurring'
 import { refreshManagerTakeoverIfActive } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import {
   handoffResidentToManager,
@@ -965,6 +971,41 @@ export async function runWhatsAppInboundBackground(
       }
     }
 
+    if (textBody?.trim()) {
+      const recentFollowUpTicket = await findRecentOpenTicketForFollowUp(
+        supabaseAdmin,
+        webhookClientId,
+        from
+      )
+      if (recentFollowUpTicket) {
+        const followLang = residentLang
+        const decision = classifyPostOpenFollowUp({
+          text: textBody,
+          ticket: recentFollowUpTicket,
+          language: followLang,
+        })
+        if (decision.kind === 'ack' || decision.kind === 'append') {
+          if (decision.kind === 'append') {
+            await appendFollowUpToTicket(supabaseAdmin, recentFollowUpTicket, textBody)
+          }
+          try {
+            await sendWhatsAppTextMessage(waRecipient, decision.text, residentWhatsAppCreds, {
+              clientId: webhookClientId,
+            })
+            await persistWhatsAppMessage(supabaseAdmin, {
+              clientId: webhookClientId,
+              phone: from,
+              direction: 'out',
+              body: decision.text,
+              messageType: 'text',
+              outboundSource: 'automation',
+            })
+          } catch { /* non-fatal */ }
+          return
+        }
+      }
+    }
+
     // AI chat is on for every client when the master flag is true, unless that
     // client opted out. Any failure falls through to the template flow.
     let clientAiChatOn = false
@@ -1341,6 +1382,9 @@ export async function runWhatsAppInboundBackground(
     }
 
     if (!ticketDescription) ticketDescription = textBody
+    if (ticketDescription) {
+      ticketDescription = sanitizeTicketDescriptionForTechnician(ticketDescription) || ticketDescription
+    }
     openTicketAfterBuildingSearch = null
 
     if (session.project_id) {
@@ -1519,6 +1563,16 @@ export async function runWhatsAppInboundBackground(
     }
 
     // Predictive alert — fire-and-forget, never blocks the response
+    if (session.project_id && ticketDescription) {
+      void markTicketRecurringByBuildingIssue({
+        supabaseAdmin,
+        clientId: webhookClientId,
+        projectId: session.project_id as string,
+        ticketId: createdTicket.id,
+        description: ticketDescription,
+      })
+    }
+
     void checkAndFlagRecurringIssue({
       supabase: supabaseAdmin,
       ticketId: createdTicket.id,
@@ -1720,7 +1774,7 @@ export async function runWhatsAppInboundBackground(
     }
 
     // Product rule: if no image is sent, session must reset after ticket creation confirmation.
-    // If an image is sent later, it will attach to the most recent open ticket for this phone.
+    // Later images attach only to a ticket opened in the last hour, never to a days-old open ticket.
     await resetSessionCompletely(from, supabaseAdmin, webhookClientId, 'ticket_created_text_flow_reset')
 
     return

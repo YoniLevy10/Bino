@@ -77,19 +77,27 @@ export async function findOpenTicketForReporterInWindow(
   return data as { id: string; ticket_number: number; description: string | null; status: string }
 }
 
-/** Most recent non-closed ticket for this reporter + tenant (no time limit). */
+/**
+ * Most recent non-closed ticket for this reporter + tenant.
+ * Pass maxAgeMinutes to refuse stale tickets (media attach uses a short window).
+ */
 export async function findOpenTicketForPhone(
   from: string,
   supabaseAdmin: SupabaseClient,
-  clientId: string
+  clientId: string,
+  maxAgeMinutes?: number
 ): Promise<{ id: string; status: string; created_at: string } | null> {
-  const { data, error } = await supabaseAdmin
+  let query = supabaseAdmin
     .from('tickets')
     .select('id, status, created_at')
     .eq('reporter_phone', from)
     .eq('client_id', clientId)
     .is('deleted_at', null)
     .neq('status', 'CLOSED')
+  if (typeof maxAgeMinutes === 'number' && maxAgeMinutes > 0) {
+    query = query.gte('created_at', new Date(Date.now() - maxAgeMinutes * 60 * 1000).toISOString())
+  }
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()

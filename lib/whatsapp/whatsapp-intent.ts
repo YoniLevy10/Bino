@@ -50,6 +50,7 @@ export function resolveTicketPriorityFromResidentMessage(text: string): 'LOW' | 
   const t = text.trim()
   if (URGENT_PRIORITY_STRICT.test(t)) return 'URGENT'
   if (isUrgentAngryMessage(t)) return 'HIGH'
+  if (/ביוב|sewage|נזיל|דליפ|leak|מים\s*שוטפ/i.test(t)) return 'HIGH'
   return 'MEDIUM'
 }
 

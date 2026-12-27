@@ -46,7 +46,7 @@ function mockSupabaseDuplicateTickets(rows: unknown[], error: unknown = null) {
 }
 
 describe('findOpenTicketForPhone', () => {
-  it('returns most recent open ticket without a time window', async () => {
+  it('returns most recent open ticket without a time window by default', async () => {
     const ticket = {
       id: 'ticket-27',
       status: 'NEW',

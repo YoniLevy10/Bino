@@ -52,6 +52,11 @@ import {
   findApprovedResidentByPhoneClient,
   type ResidentRow,
 } from '@/lib/residents/residents-whatsapp'
+import {
+  fallbackAskIssue,
+  sanitizeResidentFacingAiText,
+} from '@/lib/whatsapp-ai-chat/outbound-truth'
+import { needBuildingReply } from '@/lib/whatsapp-ai-chat/decision'
 
 const logger = getLogger()
 
@@ -107,11 +112,23 @@ async function sendAiText(args: {
   clientId: string
   from: string
   text: string
+  lang?: ResidentLang
+  fallbackText?: string
   waCreds?: { phoneNumberId?: string; accessToken?: string }
 }): Promise<void> {
   const { supabaseAdmin, clientId, from, text, waCreds } = args
-  const body = text.trim()
+  const lang = args.lang || 'he'
+  const sanitized = sanitizeResidentFacingAiText(text, {
+    language: lang,
+    fallbackText: args.fallbackText || needBuildingReply(lang),
+  })
+  const body = sanitized.text.trim()
   if (!body) return
+  if (sanitized.replaced) {
+    logger.warn('WEBHOOK', 'blocked unverified AI intake open/attach claim', {
+      phoneTail: from.slice(-4),
+    })
+  }
   const result = await sendWhatsAppTextMessage(from, body, waCreds, { clientId })
   if (!result) {
     logger.warn('WEBHOOK', 'AI intake Meta send failed', {
@@ -342,7 +359,15 @@ export async function runUnknownResidentAiIntake(
       const reply = decision.reply.trim()
         ? `${decision.reply.trim()}\n\n${listText}`
         : listText
-      await sendAiText({ supabaseAdmin, clientId, from, text: reply, waCreds })
+      await sendAiText({
+        supabaseAdmin,
+        clientId,
+        from,
+        text: reply,
+        lang,
+        fallbackText: listText,
+        waCreds,
+      })
       return { kind: 'handled' }
     } else {
       const notFound =
@@ -356,6 +381,8 @@ export async function runUnknownResidentAiIntake(
         clientId,
         from,
         text: decision.reply.trim() || notFound,
+        lang,
+        fallbackText: notFound,
         waCreds,
       })
       return { kind: 'handled' }
@@ -382,6 +409,7 @@ export async function runUnknownResidentAiIntake(
         supabaseAdmin,
         clientId,
         from,
+        lang,
         text:
           lang === 'en'
             ? 'Technical error. Please try again or scan the building QR.'
@@ -412,7 +440,9 @@ export async function runUnknownResidentAiIntake(
         supabaseAdmin,
         clientId,
         from,
+        lang,
         text: askResidentNamePrompt(lang),
+        fallbackText: askResidentNamePrompt(lang),
         waCreds,
       })
       return { kind: 'handled' }
@@ -431,17 +461,25 @@ export async function runUnknownResidentAiIntake(
       supabaseAdmin,
       clientId,
       from,
+      lang,
       text: defaultAskIssuePrompt(lang, selected.name),
+      fallbackText: defaultAskIssuePrompt(lang, selected.name),
       waCreds,
     })
     return { kind: 'handled' }
   }
 
+  const unresolvedFallback =
+    decision.ticket_description || textBody.trim().length >= 8
+      ? fallbackAskIssue(lang)
+      : needBuildingReply(lang)
   await sendAiText({
     supabaseAdmin,
     clientId,
     from,
+    lang,
     text: decision.reply,
+    fallbackText: unresolvedFallback,
     waCreds,
   })
   return { kind: 'handled' }

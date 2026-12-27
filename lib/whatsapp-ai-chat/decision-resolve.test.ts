@@ -202,6 +202,27 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
     }
   })
 
+  it('refuses a model open claim when the building is still unknown', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'The ticket was opened. A technician will come.',
+        language: 'en',
+        action: 'open_ticket',
+        ticket_description: 'sewage smell in the stairwell',
+        search_query: null,
+      },
+      latestUserText:
+        'There is a horrible smell in the stairwell. I live in Alroi 5 A in Apt 13.',
+      project: null,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text.toLowerCase()).not.toMatch(/ticket was opened|technician will come/)
+    }
+  })
+
   it('explicit handoff request still hands off', () => {
     const turn = resolveAiChatTurn({
       decision: {
