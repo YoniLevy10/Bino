@@ -7,6 +7,7 @@ import {
   BINO_MARKETING_TITLE,
   getMarketingSiteOrigin,
 } from '@/lib/marketing/marketing-site'
+import { redirectIosAppAwayFromMarketing } from '@/lib/ios-app-marketing-gate'
 
 const origin = getMarketingSiteOrigin()
 
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function MarketingLandingPreviewPage() {
+export default async function MarketingLandingPreviewPage() {
+  await redirectIosAppAwayFromMarketing()
   const whatsappHref = waDemoUrl('he')
 
   return (

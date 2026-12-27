@@ -1025,17 +1025,16 @@ const bottomNavStyles: Record<string, CSSProperties> = {
     overflow: 'visible',
   },
   scroll: {
-    flex: 1,
+    /* 5 of the bar's 6 equal slots — primary tabs + "עוד". */
+    flex: '5 1 0',
     minWidth: 0,
     display: 'flex',
     flexDirection: 'row-reverse',
     alignItems: 'stretch',
-    gap: '4px',
-    overflowX: 'auto',
-    overflowY: 'visible',
-    WebkitOverflowScrolling: 'touch',
-    scrollbarWidth: 'none',
-    msOverflowStyle: 'none',
+    gap: '2px',
+    /* No inner horizontal scroll: it pushed "עוד" off-screen and overlapped
+       "הגדרות" on 375px phones. Every slot must fit. */
+    overflow: 'visible',
   },
   settingsDivider: {
     width: '1px',
@@ -1045,10 +1044,10 @@ const bottomNavStyles: Record<string, CSSProperties> = {
     flexShrink: 0,
   },
   link: {
-    /* Fixed flex-basis — flex-grow squeezed tabs until labels/icons clipped */
-    flex: '0 0 auto',
-    width: '68px',
-    maxWidth: '68px',
+    /* Equal slots across the bar width — fixed 68px tabs overflowed narrow phones */
+    flex: '1 1 0',
+    width: 'auto',
+    maxWidth: 'none',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -1056,7 +1055,7 @@ const bottomNavStyles: Record<string, CSSProperties> = {
     gap: '3px',
     minWidth: 0,
     minHeight: '48px',
-    padding: '6px 4px',
+    padding: '6px 2px',
     textDecoration: 'none',
     color: theme.colors.textMuted,
     borderRadius: theme.radius.md,
@@ -1064,9 +1063,10 @@ const bottomNavStyles: Record<string, CSSProperties> = {
     transition: `color ${theme.motion.fast} ease, background ${theme.motion.fast} ease`,
   },
   settingsLink: {
-    flex: '0 0 auto',
-    width: '68px',
-    maxWidth: '68px',
+    /* 1 of the bar's 6 equal slots, separated by the divider. */
+    flex: '1 1 0',
+    width: 'auto',
+    maxWidth: 'none',
   },
   linkActive: {
     color: theme.colors.primary,
@@ -1083,12 +1083,14 @@ const bottomNavStyles: Record<string, CSSProperties> = {
   label: {
     fontSize: '11px',
     fontWeight: 500,
-    lineHeight: 1.25,
+    lineHeight: 1.2,
     textAlign: 'center',
     maxWidth: '100%',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+    /* Hebrew labels ("פרויקטים") need the extra room in a 6-slot bar. */
+    letterSpacing: '-0.2px',
   },
 }
 

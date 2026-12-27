@@ -23,4 +23,10 @@ describe('middleware tenant resolution — admin lock', () => {
     expect(src).toContain('listClientIdsForUserId')
     expect(src).toMatch(/const admin = getSupabaseAdmin\(\)[\s\S]*listClientIdsForUserId/)
   })
+
+  it('sends the iOS shell away from the public marketing home', () => {
+    expect(src).toContain('isBinoIosUserAgent')
+    expect(src).toContain("url.pathname = '/login'")
+    expect(src).toContain("url.pathname = '/dashboard'")
+  })
 })

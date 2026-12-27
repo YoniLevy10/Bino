@@ -4,6 +4,12 @@ Operational guides for platform and tenant features.
 
 ---
 
+## Ship latest (web + PWA + iOS TestFlight)
+
+When the owner says push, every platform must be on latest `main`. See [`SHIP_LATEST.md`](SHIP_LATEST.md) and `npm run ship:status`.
+
+---
+
 ## Production deploy gate (`quality` only)
 
 Gate Production aliasing on GitHub Actions job **`quality`**. Never require Supabase Preview.

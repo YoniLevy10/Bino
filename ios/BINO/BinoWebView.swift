@@ -16,7 +16,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
 
         let script = WKUserScript(
-            source: "window.BinoNative={platform:'ios',version:'1.0'};",
+            source: "window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:true};",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -52,7 +52,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
             if !base.contains("BinoIOS") {
                 webView.customUserAgent = base + " " + AppConfig.userAgentToken
             }
-            webView.load(URLRequest(url: AppConfig.homeURL))
+            webView.load(AppConfig.freshRequest(AppConfig.homeURL))
         }
         return webView
     }

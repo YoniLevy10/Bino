@@ -73,6 +73,34 @@ export function buildIosReadinessReport(opts?: {
               : 'ממתין ל־APPLE_TEAM_ID',
     },
     {
+      id: 'siwa',
+      labelHe: 'Sign in with Apple (4.8)',
+      status: 'info',
+      detailHe:
+        'כפתור SIWA ב־/login ב־iOS/shell · יש להפעיל Apple provider ב־Supabase + Services ID / Key',
+    },
+    {
+      id: 'account_deletion',
+      labelHe: 'מחיקת חשבון (5.1.1v)',
+      status: 'ok',
+      detailHe: 'הגדרות → מחק חשבון · POST /api/account/delete (+ revoke SIWA כשיש טוקן/קוד)',
+    },
+    {
+      id: 'apns',
+      labelHe: 'APNs (מעטפת iOS)',
+      status: process.env.APNS_KEY_ID?.trim() && process.env.APNS_PRIVATE_KEY?.trim() ? 'ok' : 'todo',
+      detailHe:
+        process.env.APNS_KEY_ID?.trim() && process.env.APNS_PRIVATE_KEY?.trim()
+          ? 'מפתחות APNs מוגדרים — dual-send עם VAPID'
+          : 'חסרים APNS_KEY_ID / APNS_PRIVATE_KEY / APNS_TEAM_ID — ראו docs/IOS_APNS.md',
+    },
+    {
+      id: 'native_elevation',
+      labelHe: 'העלאה ל־4.2 (מצלמה + פס ops)',
+      status: 'ok',
+      detailHe: 'SwiftUI ops strip + מצלמה מקורית + APNs registration ב־ios/BINO',
+    },
+    {
       id: 'capacitor',
       labelHe: 'Capacitor / rewrite',
       status: 'info',

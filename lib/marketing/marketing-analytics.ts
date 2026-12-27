@@ -1,3 +1,5 @@
+import { isBinoIosShell } from '@/lib/native-shell'
+
 /** Public marketing paths allowed to load GA4 (not private/app routes). */
 export type MarketingPagePath =
   | '/'
@@ -56,6 +58,16 @@ export function isValidGaMeasurementId(id: string | undefined | null): id is str
   return typeof id === 'string' && /^G-[A-Z0-9]+$/.test(id)
 }
 
+/**
+ * GA4 / gtag only on public marketing pages in browser/PWA.
+ * Never inside the iOS App Store WKWebView shell (no ATT / no tracking).
+ */
+export function shouldLoadMarketingGa(): boolean {
+  if (!isValidGaMeasurementId(getMarketingGaMeasurementId())) return false
+  if (typeof window !== 'undefined' && isBinoIosShell()) return false
+  return true
+}
+
 export type MarketingLeadMethod =
   | 'whatsapp_demo'
   | 'whatsapp_savings'
@@ -65,13 +77,14 @@ export type MarketingLeadMethod =
 
 /**
  * Fire a GA4 event on public marketing pages only.
- * No-ops when Measurement ID is missing or gtag is not ready.
+ * No-ops when Measurement ID is missing, gtag is not ready, or inside the iOS shell.
  */
 export function trackMarketingEvent(
   eventName: string,
   params?: Record<string, string | number | boolean | undefined>
 ): void {
   if (typeof window === 'undefined') return
+  if (!shouldLoadMarketingGa()) return
   const measurementId = getMarketingGaMeasurementId()
   if (!isValidGaMeasurementId(measurementId)) return
   if (typeof window.gtag !== 'function') return

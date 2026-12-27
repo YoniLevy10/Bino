@@ -1,0 +1,179 @@
+name: iOS · TestFlight upload
+
+# Builds ios/BINO on macOS and uploads to TestFlight.
+# See docs/SHIP_LATEST.md and docs/APP_STORE_UPLOAD_HE.md.
+# Requires GitHub Actions secrets. Do not run without owner written approval
+# in that turn — macOS runners can incur GitHub Actions charges.
+
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: 'Marketing version (e.g. 1.0.1). Empty keeps the Xcode project value.'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Archive & upload
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_P8_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          set -eu
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing secret $name — see docs/APP_STORE_UPLOAD_HE.md"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ]
+
+      - name: Install App Store Connect API key
+        run: |
+          set -eu
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR" "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+          cp "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" "$HOME/.appstoreconnect/private_keys/"
+          chmod 600 "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Resolve build number
+        id: build
+        run: |
+          set -eu
+          PROJECT_BUILD="$(python3 - <<'PY'
+          import re, pathlib
+          text = pathlib.Path("ios/BINO.xcodeproj/project.pbxproj").read_text()
+          vals = [int(v) for v in re.findall(r"CURRENT_PROJECT_VERSION = ([0-9]+);", text)]
+          print(max(vals) if vals else 0)
+          PY
+          )"
+          LAST_ASC="$(python3 - <<'PY'
+          import json, os, time, urllib.request
+          try:
+              import jwt
+          except ImportError:
+              import subprocess, sys
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "PyJWT", "cryptography", "-q"])
+              import jwt
+          key_id = os.environ["ASC_KEY_ID"]
+          issuer = os.environ["ASC_ISSUER_ID"]
+          key_path = os.path.expandvars("$RUNNER_TEMP/asc/AuthKey_%s.p8" % key_id)
+          with open(key_path) as f:
+              private_key = f.read()
+          now = int(time.time())
+          token = jwt.encode(
+              {"iss": issuer, "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1"},
+              private_key,
+              algorithm="ES256",
+              headers={"kid": key_id, "typ": "JWT"},
+          )
+          if isinstance(token, bytes):
+              token = token.decode()
+          headers = {"Authorization": "Bearer " + token}
+
+          def get(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.load(resp)
+
+          try:
+              apps = get("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=casa.bino.app&limit=1")
+              data = apps.get("data") or []
+              if not data:
+                  print(0)
+                  raise SystemExit(0)
+              app_id = data[0]["id"]
+              builds = get(
+                  "https://api.appstoreconnect.apple.com/v1/builds?filter[app]="
+                  + app_id
+                  + "&sort=-version&limit=20"
+              )
+              versions = []
+              for item in builds.get("data") or []:
+                  raw = str((item.get("attributes") or {}).get("version") or "")
+                  if raw.isdigit():
+                      versions.append(int(raw))
+              print(max(versions) if versions else 0)
+          except Exception:
+              print(0)
+          PY
+          )"
+          NEXT="$PROJECT_BUILD"
+          if [ "$NEXT" -lt 3 ]; then
+            NEXT=3
+          fi
+          if [ "$LAST_ASC" -ge "$NEXT" ]; then
+            NEXT=$((LAST_ASC + 1))
+          fi
+          echo "project=$PROJECT_BUILD last_asc=$LAST_ASC next=$NEXT"
+          echo "number=$NEXT" >> "$GITHUB_OUTPUT"
+
+      - name: Archive
+        env:
+          MARKETING_VERSION_INPUT: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.number }}
+        run: |
+          set -eu
+          VERSION_ARG=""
+          if [ -n "${MARKETING_VERSION_INPUT:-}" ]; then
+            VERSION_ARG="MARKETING_VERSION=${MARKETING_VERSION_INPUT}"
+          fi
+          xcodebuild \
+            -project ios/BINO.xcodeproj \
+            -scheme BINO \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BINO.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            ${VERSION_ARG:+"$VERSION_ARG"} \
+            archive
+
+      - name: Export IPA
+        run: |
+          set -eu
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/BINO.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BINO-ipa-${{ github.run_number }}
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload to TestFlight
+        run: |
+          set -eu
+          xcrun altool --upload-app --type ios \
+            --file "$RUNNER_TEMP/export/BINO.ipa" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            --verbose

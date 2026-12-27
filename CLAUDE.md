@@ -243,6 +243,15 @@ Auth token is at `%APPDATA%\com.vercel.cli\Data\auth.json` — use with REST API
 
 | Variable | How to get |
 |----------|-----------|
+| `APPLE_TEAM_ID` | 10-char Apple Team ID — required for AASA `/.well-known/apple-app-site-association` (live AASA is 404 until this is set) |
+| `APPLE_SIGN_IN_CLIENT_ID` | Apple Services ID for SIWA revoke on account deletion — see `docs/APP_STORE_SIWA_ACCOUNT_DELETION.md` |
+| `APPLE_SIGN_IN_KEY_ID` | Apple Sign in with Apple key ID (server only) |
+| `APPLE_SIGN_IN_PRIVATE_KEY` | SIWA `.p8` PEM (`\n` newlines in Vercel) — **never commit** |
+| `APNS_KEY_ID` | Apple Push key ID (iOS shell) — see `docs/IOS_APNS.md` |
+| `APNS_TEAM_ID` | Apple Team ID for APNs JWT (often same as `APPLE_TEAM_ID`) |
+| `APNS_PRIVATE_KEY` | APNs `.p8` PEM (`\n` newlines in Vercel) — **never commit** |
+| `APNS_BUNDLE_ID` | Optional; default `casa.bino.app` |
+| `APNS_PRODUCTION` | Exact `true` for production APNs host; else sandbox |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 property **bino** → Data stream → Measurement ID (`G-XXXXXXXX`) — **required for Google Analytics** |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Search Console → HTML tag content for `https://bino.casa` (optional if DNS TXT used) |
 | `GOOGLE_PLACES_API_KEY` | Google Cloud → enable **Places API (New)** + billing → create API key — **required for sales-lead discovery** |
