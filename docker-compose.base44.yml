@@ -1,0 +1,54 @@
+# Base44 sandbox dev stack for BINO.
+#
+# The app runs FROM THE CLONED SOURCE (bind mount + `next dev`), so edits show up
+# live. Data comes from a LOCAL Supabase stack (`npx supabase start` in the
+# sandbox) exposed on host port 54321 — never production. See AGENTS.md →
+# "Base44 sandbox".
+services:
+  web:
+    image: node:22
+    working_dir: /app
+    restart: on-failure
+    ports:
+      - "3000:3000"
+    volumes:
+      - "${BASE44_PROJECT_ROOT}:/app"
+    env_file:
+      # Platform-delivered app secrets (may be absent). Listed last so the
+      # dashboard always wins for anything it defines.
+      - /run/base44/app.env
+    environment:
+      # Local Supabase gateway (host port 54321). Browser + server both reach it
+      # through the sandbox public proxy.
+      - NEXT_PUBLIC_SUPABASE_URL=https://54321-${BASE44_PUBLIC_HOST_SUFFIX}
+      - NEXT_PUBLIC_APP_URL=https://3000-${BASE44_PUBLIC_HOST_SUFFIX}
+      - BASE44_PUBLIC_HOST_SUFFIX
+      - BASE44_PREVIEW_MODE
+      - NEXT_TELEMETRY_DISABLED=1
+      # Bind mounts on Linux often miss inotify events — poll instead.
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+      # Non-secret dev placeholders for the sandbox only.
+      - ADMIN_SETUP_SECRET=base44-local-admin-setup
+      - CRON_SECRET=base44-local-cron
+      - NEXT_PUBLIC_BAMAKOR_CLIENT_ID=07773bb3-4969-4bce-8ce2-faab3b26383c
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -d node_modules/next ]; then
+          npm ci --no-audit --no-fund
+        fi
+        # A local `supabase start` signs its demo JWTs with a fixed dev secret.
+        # Derive the anon / service_role keys from it instead of committing keys.
+        node -e 'const fs=require("fs"),c=require("crypto"),s="super-secret-jwt-token-with-at-least-32-characters-long",b=o=>Buffer.from(JSON.stringify(o)).toString("base64url"),k=r=>{const h=b({alg:"HS256",typ:"JWT"}),p=b({iss:"supabase-demo",ref:"supabase-demo",role:r,iat:1641769200,exp:1799535600}),d=h+"."+p;return d+"."+c.createHmac("sha256",s).update(d).digest("base64url")};fs.writeFileSync("/tmp/sb.env","export NEXT_PUBLIC_SUPABASE_ANON_KEY="+k("anon")+"\nexport SUPABASE_SERVICE_ROLE_KEY="+k("service_role")+"\n")'
+        . /tmp/sb.env
+        exec npx next dev -H 0.0.0.0 -p 3000
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 240s
