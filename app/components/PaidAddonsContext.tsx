@@ -19,6 +19,7 @@ import { resolveBinoClientIdForBrowser } from '@/lib/bamakor-client'
 import { PAID_ADDON_KEYS, type AddonEntitlement, type PaidAddonKey } from '@/lib/addons/paid-addons'
 import { ADDONS_CACHE_PREFIX, tryReadSessionBoundClientId } from '@/lib/tenant/tenant-browser-cache'
 import { useAppRefreshListener } from '@/lib/hooks/use-app-refresh'
+import { createClient } from '@/utils/supabase/client'
 
 export type { AddonEntitlement }
 
@@ -103,6 +104,12 @@ function readInitialAddonsState(): {
 type LoadOptions = {
   forceNetwork?: boolean
   skipCache?: boolean
+  /** One retry after a 401, once login cookies have settled. */
+  authRetry?: boolean
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export function PaidAddonsProvider({ children }: { children: ReactNode }) {
@@ -115,12 +122,27 @@ export function PaidAddonsProvider({ children }: { children: ReactNode }) {
   const [catalogMissing, setCatalogMissing] = useState(false)
   const [addons, setAddons] = useState<AddonEntitlement[]>([])
   const lastNetworkFetchRef = useRef(0)
+  const loadGenerationRef = useRef(0)
+  const sawInitialSessionRef = useRef(false)
+  const hasSessionRef = useRef(false)
+  const prevPathnameRef = useRef(pathname)
+  const addonsCountRef = useRef(0)
+  addonsCountRef.current = addons.length
 
   const load = useCallback(async (opts?: LoadOptions) => {
+    const generation = ++loadGenerationRef.current
     try {
-      const clientId = await resolveBinoClientIdForBrowser()
+      // Entitlements come from the session cookie. Resolve client id for cache
+      // only — a tenant-resolve miss after login must not skip the fetch.
+      let clientId = tryReadSessionBoundClientId() || ''
+      try {
+        clientId = (await resolveBinoClientIdForBrowser()) || clientId
+      } catch {
+        /* session cookie is enough for /api/addons/entitlements */
+      }
+      if (generation !== loadGenerationRef.current) return
 
-      if (!opts?.skipCache) {
+      if (clientId && !opts?.skipCache) {
         const cached = readAddonsCache(clientId, { allowStale: true })
         if (cached) {
           setAddons(cached.addons)
@@ -132,26 +154,37 @@ export function PaidAddonsProvider({ children }: { children: ReactNode }) {
       }
 
       const res = await fetchWithTimeout('/api/addons/entitlements')
-      const json = (await res.json()) as {
+      if (generation !== loadGenerationRef.current) return
+      const json = (await res.json().catch(() => ({}))) as {
         addons?: AddonEntitlement[]
         catalog_missing?: boolean
         error?: string
       }
       if (!res.ok) {
+        // Login can race the first cookie write. Retry once before hiding paid nav.
+        if (res.status === 401 && !opts?.authRetry) {
+          await sleep(200)
+          if (generation !== loadGenerationRef.current) return
+          await load({ ...opts, authRetry: true })
+          return
+        }
         // Keep last known entitlements — empty flash would hide paid nav items.
-        setCatalogMissing(true)
         return
       }
       const nextAddons = json.addons || []
       const nextMissing = !!json.catalog_missing
       setCatalogMissing(nextMissing)
       setAddons(nextAddons)
-      writeAddonsCache(clientId, { addons: nextAddons, catalogMissing: nextMissing })
+      if (clientId) {
+        writeAddonsCache(clientId, { addons: nextAddons, catalogMissing: nextMissing })
+      }
       lastNetworkFetchRef.current = Date.now()
     } catch {
       // Keep previous addons on network failure (stable menu).
     } finally {
-      setIsBootstrapped(true)
+      if (generation === loadGenerationRef.current) {
+        setIsBootstrapped(true)
+      }
     }
   }, [])
 
@@ -166,19 +199,77 @@ export function PaidAddonsProvider({ children }: { children: ReactNode }) {
     lastNetworkFetchRef.current = hydrated.ts
   }, [skipManagerAddons])
 
+  // Wait for the auth session. Loading on the login page marks entitlements
+  // ready-and-empty, and client navigation after sign-in never remounts this provider.
+  // That hid auto-addons such as WhatsApp inbox for tenants that have them enabled.
   useEffect(() => {
     if (skipManagerAddons) {
       // Do not wipe entitlements — returning to the tenant shell must keep cached nav.
       setIsBootstrapped(true)
       return
     }
-    void load()
+    const supabase = createClient()
+    let cancelled = false
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const authed = Boolean(session?.user)
+      if (event === 'SIGNED_OUT' || !authed) {
+        hasSessionRef.current = false
+      } else {
+        hasSessionRef.current = true
+      }
+
+      if (event === 'SIGNED_OUT') {
+        setAddons([])
+        setCatalogMissing(false)
+        setIsBootstrapped(false)
+        lastNetworkFetchRef.current = 0
+      }
+
+      if (event === 'INITIAL_SESSION') {
+        sawInitialSessionRef.current = true
+        window.setTimeout(() => {
+          if (cancelled) return
+          if (session?.user) void load()
+          else setIsBootstrapped(true)
+        }, 0)
+        return
+      }
+
+      // Password / OAuth login emits SIGNED_IN, then the app client-navigates
+      // to the dashboard without remounting providers.
+      if (event === 'SIGNED_IN' && session?.user && sawInitialSessionRef.current) {
+        window.setTimeout(() => {
+          if (cancelled) return
+          void load({ skipCache: true, forceNetwork: true })
+        }, 0)
+      }
+    })
+    return () => {
+      cancelled = true
+      subscription.unsubscribe()
+    }
   }, [skipManagerAddons, load])
+
+  // Client navigation from /login → /dashboard keeps this provider mounted.
+  // Reload entitlements on that entry so WhatsApp and other auto-addons appear.
+  useEffect(() => {
+    const prev = prevPathnameRef.current
+    prevPathnameRef.current = pathname
+    if (skipManagerAddons) return
+    if (!pathname || pathname === '/login' || pathname.startsWith('/login/')) return
+    const leftLogin = !prev || prev === '/login' || prev.startsWith('/login/')
+    if (!leftLogin && addonsCountRef.current > 0) return
+    if (!hasSessionRef.current) return
+    void load({ skipCache: true, forceNetwork: true })
+  }, [pathname, skipManagerAddons, load])
 
   useEffect(() => {
     if (skipManagerAddons) return
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
+      if (!hasSessionRef.current) return
       const elapsed = Date.now() - lastNetworkFetchRef.current
       if (lastNetworkFetchRef.current > 0 && elapsed < ADDONS_REFETCH_MIN_INTERVAL_MS) return
       void load({ forceNetwork: true })
