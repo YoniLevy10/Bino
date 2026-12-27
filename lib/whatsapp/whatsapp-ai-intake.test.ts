@@ -169,6 +169,18 @@ describe('resolveBuildingSearchQuery', () => {
     d.select_project_index = 1
     expect(resolveBuildingSearchQuery(d, '1')).toBeNull()
   })
+
+  it('still searches building when the model asks to open a ticket', () => {
+    const d = emptyAiIntakeDecision("I'm opening a maintenance ticket right away.")
+    d.open_ticket = true
+    d.ticket_description = 'sewage smell in the stairwell'
+    expect(
+      resolveBuildingSearchQuery(
+        d,
+        'There is a horrible smell in the stairwell. I live in Alroi 5 A in Apt 13.'
+      )
+    ).toMatch(/Alroi 5/i)
+  })
 })
 
 describe('runUnknownResidentAiIntake', () => {

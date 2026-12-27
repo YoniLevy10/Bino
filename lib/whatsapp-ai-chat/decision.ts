@@ -71,6 +71,7 @@ HARD RULES when Known building is set:
 
 FORBIDDEN:
 - Invent ticket numbers, statuses, building names, addresses, worker names, phone numbers, or URLs.
+- Never say a ticket was opened, is opening, or has a number. The server sends that confirmation after insert.
 - Promise arrival times, prices, or outcomes.
 - Free chat off maintenance / ticket / portal / human handoff.
 - Put a URL or phone number in reply (server adds portal link / handoff).
@@ -420,7 +421,11 @@ export function resolveAiChatTurn(input: {
 
   if (decision.action === 'open_ticket') {
     if (!project) {
-      return { kind: 'reply', language: lang, text: reply || needBuildingReply(lang) }
+      const safe =
+        reply && !/התקלה נפתחה|ticket (?:was |has been |is )?opened|i(?:'m| am) opening|אני פותח|אפתח דיווח/i.test(reply)
+          ? reply
+          : needBuildingReply(lang)
+      return { kind: 'reply', language: lang, text: safe }
     }
     // Greeting / small-talk must never open from stale history or model invention.
     if (isGreetingSmallTalk(latestUserText)) {

@@ -39,6 +39,10 @@ import {
   askResidentNamePrompt,
   beginUnknownResidentNameRegistration,
 } from '@/lib/whatsapp-webhook/unknown-resident-register'
+import {
+  fallbackAskIssue,
+  sanitizeResidentFacingAiText,
+} from '@/lib/whatsapp-ai-chat/outbound-truth'
 
 const logger = getLogger()
 
@@ -266,10 +270,22 @@ export async function runClientWhatsAppAiChat(
     searchBuildings = searchProjectsByBuilding,
     findResident = findApprovedResidentByPhoneClient,
   } = args
-  const sendText =
+  const sendTextRaw =
     args.sendText ??
     ((text: string) =>
       defaultSendText({ supabaseAdmin, clientId, from, text, waCreds }))
+  const sendText = async (text: string, language: ResidentLang = 'he', fallbackText?: string) => {
+    const sanitized = sanitizeResidentFacingAiText(text, {
+      language,
+      fallbackText: fallbackText || fallbackAskIssue(language),
+    })
+    if (sanitized.replaced) {
+      logger.warn('WEBHOOK', 'blocked unverified WhatsApp AI open/attach claim', {
+        phoneTail: from.slice(-4),
+      })
+    }
+    await sendTextRaw(sanitized.text)
+  }
 
   const text = textBody.trim()
   if (!text) return { kind: 'passthrough' }
@@ -318,7 +334,7 @@ export async function runClientWhatsAppAiChat(
       project = { id: matches[0].id, name: matches[0].name }
     } else if (matches.length > 1) {
       try {
-        await sendText(formatBuildingChoices(matches, decision.language))
+        await sendText(formatBuildingChoices(matches, decision.language), decision.language)
         await rememberLanguage(supabaseAdmin, clientId, from, decision.language, null)
       } catch (e) {
         logger.warn('WEBHOOK', 'WhatsApp AI chat building-list send failed', {
@@ -345,7 +361,7 @@ export async function runClientWhatsAppAiChat(
         ? needBuildingReply(turn.language)
         : turn.text
     try {
-      await sendText(textOut)
+      await sendText(textOut, turn.language, !project ? needBuildingReply(turn.language) : fallbackAskIssue(turn.language))
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat reply send failed', {
@@ -358,7 +374,7 @@ export async function runClientWhatsAppAiChat(
   if (turn.kind === 'ticket_status') {
     try {
       const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from)
-      await sendText(formatOpenTicketsStatusReply(lines, turn.language))
+      await sendText(formatOpenTicketsStatusReply(lines, turn.language), turn.language)
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat ticket_status send failed', {
@@ -412,7 +428,8 @@ export async function runClientWhatsAppAiChat(
           ? 'Erreur technique. Réessayez dans un instant.'
           : turn.language === 'en'
             ? 'Technical error. Please try again in a moment.'
-            : 'תקלה טכנית. נסו שוב עוד רגע.'
+            : 'תקלה טכנית. נסו שוב עוד רגע.',
+        turn.language
       )
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat session-error reply failed', {
@@ -436,7 +453,7 @@ export async function runClientWhatsAppAiChat(
         sessionId: session.id,
         pendingDescription: turn.description,
       })
-      await sendText(askResidentNamePrompt(turn.language))
+      await sendText(askResidentNamePrompt(turn.language), turn.language, askResidentNamePrompt(turn.language))
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat name-registration handoff failed', {

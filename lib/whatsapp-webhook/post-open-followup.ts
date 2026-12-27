@@ -1,0 +1,93 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
+import { isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
+import {
+  isLikelyNewIssue,
+  isShortAckFollowUp,
+} from '@/lib/whatsapp-webhook/ticket-intake-sanitize'
+
+export const POST_OPEN_FOLLOWUP_WINDOW_SECONDS = 24 * 60 * 60
+export const DUPLICATE_INSERT_WINDOW_SECONDS = 3 * 60
+
+export type RecentOpenTicket = {
+  id: string
+  ticket_number: number
+  description: string | null
+  created_at: string
+}
+
+export async function findRecentOpenTicketForFollowUp(
+  supabaseAdmin: SupabaseClient,
+  clientId: string,
+  from: string,
+  windowSeconds = POST_OPEN_FOLLOWUP_WINDOW_SECONDS
+): Promise<RecentOpenTicket | null> {
+  const sinceIso = new Date(Date.now() - windowSeconds * 1000).toISOString()
+  const { data, error } = await supabaseAdmin
+    .from('tickets')
+    .select('id, ticket_number, description, created_at')
+    .eq('client_id', clientId)
+    .eq('reporter_phone', from)
+    .is('deleted_at', null)
+    .neq('status', 'CLOSED')
+    .gte('created_at', sinceIso)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error || !data?.id || !data.ticket_number || !data.created_at) return null
+  return data as RecentOpenTicket
+}
+
+export function followUpAckText(lang: ResidentLang, ticketNumber: number): string {
+  if (lang === 'fr') return `Merci. La demande #${ticketNumber} est bien ouverte.`
+  if (lang === 'en') return `Thanks. Ticket #${ticketNumber} is already open.`
+  return `תודה. תקלה #${ticketNumber} כבר פתוחה.`
+}
+
+export function followUpAppendedText(lang: ResidentLang, ticketNumber: number): string {
+  if (lang === 'fr') return `Ajouté à la demande #${ticketNumber}.`
+  if (lang === 'en') return `Added to ticket #${ticketNumber}.`
+  return `הוספנו את הפרט לתקלה #${ticketNumber}.`
+}
+
+export async function appendFollowUpToTicket(
+  supabaseAdmin: SupabaseClient,
+  ticket: RecentOpenTicket,
+  followUp: string
+): Promise<void> {
+  const prev = (ticket.description || '').trim()
+  const next = prev ? `${prev} — ${followUp.trim()}` : followUp.trim()
+  await supabaseAdmin
+    .from('tickets')
+    .update({ description: next.slice(0, 4000) })
+    .eq('id', ticket.id)
+}
+
+export type FollowUpDecision =
+  | { kind: 'ack'; text: string }
+  | { kind: 'append'; text: string }
+  | { kind: 'status' }
+  | { kind: 'new_issue' }
+  | { kind: 'continue' }
+
+export function classifyPostOpenFollowUp(input: {
+  text: string
+  ticket: RecentOpenTicket
+  language: ResidentLang
+}): FollowUpDecision {
+  const text = input.text.trim()
+  if (!text) return { kind: 'continue' }
+  if (isStatusQuestion(text)) return { kind: 'status' }
+  if (isShortAckFollowUp(text)) {
+    return { kind: 'ack', text: followUpAckText(input.language, input.ticket.ticket_number) }
+  }
+  const ageMs = Date.now() - new Date(input.ticket.created_at).getTime()
+  const withinDupWindow = ageMs <= DUPLICATE_INSERT_WINDOW_SECONDS * 1000
+  if (isLikelyNewIssue(text, input.ticket.description || '') && !withinDupWindow) {
+    return { kind: 'new_issue' }
+  }
+  return {
+    kind: 'append',
+    text: followUpAppendedText(input.language, input.ticket.ticket_number),
+  }
+}
