@@ -383,6 +383,46 @@ describe('runUnknownResidentAiIntake', () => {
     expect(supabase._state.sessions.at(-1)?.state).toBe(SESSION_STATE_AWAITING_NAME)
     expect(supabase._state.sessions.at(-1)?.pending_ticket_description).toMatch(/נזילה/)
   })
+
+  it('26 Dec Alroi: model open claim still searches the building and asks for a name', async () => {
+    process.env.WHATSAPP_AI_ENABLED = 'true'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test'
+
+    const project = {
+      id: 'p-alroi-5a',
+      name: 'אלרואי 5א',
+      project_code: 'BMK5A',
+      address: 'אלרואי 5א',
+      address_en: 'Alroi 5 A',
+    }
+    const supabase = mockSupabase()
+
+    const result = await runUnknownResidentAiIntake({
+      supabaseAdmin: supabase as never,
+      clientId: 'c1',
+      from: '972500006348',
+      textBody:
+        'There is a horrible smell in the stairwell. I live in Alroi 5 A in Apt 13.',
+      findApprovedResident: async () => null,
+      searchBuildings: async () => [project] as never,
+      decideTurn: async () => ({
+        reply: "Thank you. I'm opening a maintenance ticket for the sewage smell right away.",
+        language: 'en',
+        search_query: null,
+        select_project_id: null,
+        select_project_index: null,
+        ticket_description: 'sewage smell in the stairwell',
+        open_ticket: true,
+      }),
+    })
+
+    expect(result.kind).toBe('handled')
+    expect(supabase._state.sessions.at(-1)?.state).toBe(SESSION_STATE_AWAITING_NAME)
+    expect(supabase._state.sessions.at(-1)?.project_id).toBe('p-alroi-5a')
+    expect(String(supabase._state.sessions.at(-1)?.pending_ticket_description || '')).toMatch(
+      /smell|sewage/i
+    )
+  })
 })
 
 describe('E2E unknown resident AI intake', () => {
