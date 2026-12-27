@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { isBinoIosShell } from '@/lib/native-shell'
 import { useClientBranding } from './ClientBrandingContext'
 import { theme } from './ui/theme'
 
@@ -15,8 +16,13 @@ export function InstallPromptBanner() {
   const { displayName, logoUrl } = useClientBranding()
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(false)
+  const [inIosShell, setInIosShell] = useState(false)
 
   useEffect(() => {
+    if (isBinoIosShell()) {
+      setInIosShell(true)
+      return
+    }
     if (window.matchMedia('(display-mode: standalone)').matches) return
     if (sessionStorage.getItem('pwa-install-dismissed')) return
 
@@ -45,6 +51,9 @@ export function InstallPromptBanner() {
     sessionStorage.setItem('pwa-install-dismissed', '1')
     setDismissed(true)
   }
+
+  // App Store shell already is the installed app — never nudge PWA install.
+  if (inIosShell) return null
 
   // Keep marketing / legal surfaces clean for guests and crawlers
   if (

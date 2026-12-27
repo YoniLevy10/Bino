@@ -12,6 +12,7 @@ import {
   getMarketingOgImageUrl,
   getMarketingSiteOrigin,
 } from '@/lib/marketing/marketing-site'
+import { redirectIosAppAwayFromMarketing } from '@/lib/ios-app-marketing-gate'
 
 const origin = getMarketingSiteOrigin()
 
@@ -67,7 +68,8 @@ export const metadata: Metadata = {
   },
 }
 
-export default function MarketingHomePage() {
+export default async function MarketingHomePage() {
+  await redirectIosAppAwayFromMarketing()
   const jsonLd = buildMarketingJsonLd()
   // Demo CTA uses sales WhatsApp — not LEGAL_PHONE (SMS sender / ops).
   const whatsappHref = waDemoUrl('he')

@@ -255,6 +255,27 @@ export const pushSubscribeBodySchema = z.object({
   client_id: z.string().uuid().optional(),
 })
 
+/** iOS shell APNs device token registration (casa.bino.app). */
+export const nativePushRegisterBodySchema = z.object({
+  device_token: z
+    .string()
+    .min(64)
+    .max(128)
+    .regex(/^[0-9a-fA-F\s]+$/),
+  platform: z.literal('ios').optional().default('ios'),
+  bundle_id: z.string().min(3).max(128).optional(),
+  environment: z.enum(['sandbox', 'production']).optional(),
+})
+
+export const nativePushUnregisterBodySchema = z.object({
+  device_token: z
+    .string()
+    .min(64)
+    .max(128)
+    .regex(/^[0-9a-fA-F\s]+$/)
+    .optional(),
+})
+
 /** Worker portal push — authenticated via access token, not Supabase session. */
 export const workerPushSubscribeBodySchema = z.object({
   token: z.string().uuid(),
@@ -1065,4 +1086,11 @@ export const bankMatchActionBodySchema = z.discriminatedUnion('action', [
 export const bankMatchRemindersBodySchema = z.object({
   project_id: z.string().uuid(),
   charge_ids: z.array(z.string().uuid()).max(100).optional(),
+})
+
+/** App Store 5.1.1(v) — in-app account deletion. Phrase must match DELETE_ACCOUNT_CONFIRM_PHRASE. */
+export const deleteAccountBodySchema = z.object({
+  confirm_phrase: z.string().min(1).max(80),
+  apple_refresh_token: z.string().min(1).max(4000).optional(),
+  apple_authorization_code: z.string().min(1).max(4000).optional(),
 })

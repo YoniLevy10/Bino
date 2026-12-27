@@ -34,6 +34,7 @@ import {
   redirectWithMiddlewareCookies,
 } from '@/lib/tenant/middleware-auth-cookies'
 import { bearerFallbackJwt, shouldSignOutResolvedSession } from '@/lib/user-access-jwt'
+import { isBinoIosUserAgent, isMarketingWebsitePath } from '@/lib/native-shell'
 
 type Pending = { response: NextResponse }
 
@@ -182,7 +183,25 @@ export async function middleware(req: NextRequest) {
         return redirectWithCookies(pending, url)
       }
     }
+    // Installed TestFlight/App Store shell: never land guests on the marketing site.
+    if (isBinoIosUserAgent(req.headers.get('user-agent'))) {
+      const url = req.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = ''
+      return redirectWithCookies(pending, url)
+    }
     return pending.response
+  }
+
+  if (
+    isMarketingWebsitePath(pathname) &&
+    isBinoIosUserAgent(req.headers.get('user-agent'))
+  ) {
+    const url = req.nextUrl.clone()
+    // Product home; unauthenticated users then hit the existing /dashboard → /login gate.
+    url.pathname = '/dashboard'
+    url.search = ''
+    return NextResponse.redirect(url)
   }
 
   // Resident login / shared join link / UX sandbox / local QA demo are public.

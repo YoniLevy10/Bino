@@ -1,0 +1,31 @@
+---
+description: When the owner says push, ship latest main to every BINO platform (web, PWA, iOS TestFlight)
+alwaysApply: true
+---
+
+# Ship latest — all platforms (P0)
+
+**Source of truth:** `origin/main`. Side branches, Preview URLs, and an old TestFlight IPA are not latest.
+
+Canonical: `docs/SHIP_LATEST.md`. Status: `npm run ship:status`.
+
+## Platforms
+
+- Web + PWA: Vercel Production from `main` → `https://bino.casa` (Bamakor alias is the same deploy).
+- iOS TestFlight: WKWebView of `bino.casa`. Web UI follows Production. Native `ios/` changes need a new TestFlight build with a higher `CURRENT_PROJECT_VERSION`.
+- Android: none in this repo.
+- Staging is not Production.
+
+## When the owner says push / תדחוף / תעלה
+
+1. Start from latest `origin/main`. Do not ship a stale side branch that rewrites unrelated `main` work.
+2. Deploy web via merge to `main`. Then `npm run test:bamakor-smoke` and runtime logs.
+3. Confirm the iOS shell is not stuck on marketing (`BinoIOS` on `/` must redirect to login/dashboard).
+4. If `ios/` changed since the last TestFlight build, upload a new build. Do **not** run the macOS TestFlight Action or upload to Apple without owner written approval **in that turn** (Actions minutes can bill).
+5. Report `ship:status`: Production SHA, iOS routing, whether a native upload is still pending.
+
+Open PRs are not shipped until they are on `main`.
+
+## Hebrew (owner intent)
+
+כשהבעלים אומר לדחוף — זה כל הגרסאות העדכניות מ־`main`: האתר, ה־PWA, ומעטפת ה־TestFlight. לא ענף צד, לא Preview, ולא בילד ישן.

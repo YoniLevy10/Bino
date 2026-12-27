@@ -129,8 +129,16 @@
   opacity: 0.65;
 }
 
+.oauthStack {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .submitButton,
-.googleButton {
+.googleButton,
+.appleButton {
   display: inline-flex;
   min-height: 54px;
   align-items: center;
@@ -163,11 +171,18 @@
   background: #1E40AF;
 }
 
-.googleButton {
+.googleButton,
+.appleButton {
   width: 100%;
   border: 1px solid #E2E8F0;
   background: #fff;
   color: #0F172A;
+}
+
+.appleButton {
+  border-color: #111827;
+  background: #111827;
+  color: #fff;
 }
 
 .googleButton:hover:not(:disabled) {
@@ -176,14 +191,22 @@
   background: #F8FAFC;
 }
 
+.appleButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #000;
+  border-color: #000;
+}
+
 .submitButton:focus-visible,
-.googleButton:focus-visible {
+.googleButton:focus-visible,
+.appleButton:focus-visible {
   outline: 3px solid rgba(0, 122, 255, 0.35);
   outline-offset: 3px;
 }
 
 .submitButton:disabled,
-.googleButton:disabled {
+.googleButton:disabled,
+.appleButton:disabled {
   cursor: wait;
   opacity: 0.72;
 }
@@ -558,6 +581,7 @@
 @media (prefers-reduced-motion: reduce) {
   .submitButton,
   .googleButton,
+  .appleButton,
   .input,
   .spinner {
     animation-duration: 0.01ms !important;
