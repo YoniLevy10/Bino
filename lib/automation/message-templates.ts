@@ -63,15 +63,15 @@ export const AUTOMATION_TEMPLATES = {
     samples: ['#128', 'הרצל 10'],
   },
   vendor_offer: {
-    name: 'bino_vendor_offer',
+    name: 'bino_vendor_offer_v2',
     purpose: 'העברת תקלה לספק חיצוני',
-    body: 'פנייה לטיפול בתקלה {{1}} בבניין {{2}}. לפרטים ולאישור: {{3}} תודה.',
+    body: 'עדכון הזמנת עבודה: תקלה {{1}} בבניין {{2}} הועברה לטיפולך. פרטי המשימה ואישור קבלתה: {{3}} נא לעדכן סטטוס.',
     samples: ['#128', 'הרצל 10', 'https://bino.casa/pay/vendor/abc'],
   },
   quote_decision: {
-    name: 'bino_quote_decision',
+    name: 'bino_quote_decision_v2',
     purpose: 'עדכון לעובד או לספק על הצעת מחיר',
-    body: 'הצעת המחיר לתקלה {{1}} בסך {{2}} ש"ח {{3}}. תודה על העדכון.',
+    body: 'עדכון סטטוס הזמנת עבודה: בקשת אישור העלות ששלחת עבור תקלה {{1}} בסך {{2}} ש"ח {{3}} על ידי מנהל הבניין.',
     samples: ['#128', '800', 'אושרה'],
   },
 } satisfies Record<string, AutomationTemplate>
