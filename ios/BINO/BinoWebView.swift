@@ -16,7 +16,17 @@ struct BinoWebRepresentable: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
 
         let script = WKUserScript(
-            source: "window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:true};",
+            source: """
+            window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:false};
+            document.documentElement.setAttribute('data-bino-ios','1');
+            (function(){
+              var css='html[data-bino-ios] .lg-chrome{padding-top:12px !important;}';
+              var style=document.createElement('style');
+              style.setAttribute('data-bino-ios-chrome','1');
+              style.appendChild(document.createTextNode(css));
+              document.documentElement.appendChild(style);
+            })();
+            """,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -103,6 +113,13 @@ struct BinoWebRepresentable: UIViewRepresentable {
             Task { @MainActor in
                 self.model.isLoading = true
                 self.model.showOffline = false
+                self.model.noteURL(webView.url)
+            }
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            Task { @MainActor in
+                self.model.noteURL(webView.url)
             }
         }
 

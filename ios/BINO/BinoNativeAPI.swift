@@ -4,6 +4,13 @@ import WebKit
 /// Cookie-aware HTTPS calls to bino.casa from the native shell.
 enum BinoNativeAPI {
     static let baseURL = URL(string: "https://bino.casa")!
+    private static let nativeSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpCookieStorage = .shared
+        config.httpCookieAcceptPolicy = .always
+        config.httpShouldSetCookies = true
+        return URLSession(configuration: config)
+    }()
 
     struct OpsTicket: Decodable, Identifiable {
         let id: String
@@ -11,6 +18,25 @@ enum BinoNativeAPI {
         let status: String
         let description: String
         let href: String
+
+        enum CodingKeys: String, CodingKey {
+            case id, ticket_number, status, description, href
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            if let number = try? container.decode(Int.self, forKey: .ticket_number) {
+                ticket_number = number
+            } else if let raw = try? container.decode(String.self, forKey: .ticket_number) {
+                ticket_number = Int(raw) ?? 0
+            } else {
+                ticket_number = 0
+            }
+            status = (try? container.decode(String.self, forKey: .status)) ?? "NEW"
+            description = (try? container.decode(String.self, forKey: .description)) ?? ""
+            href = (try? container.decode(String.self, forKey: .href)) ?? "/tickets"
+        }
     }
 
     struct OpsStripResponse: Decodable {
@@ -41,7 +67,7 @@ enum BinoNativeAPI {
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await nativeSession.data(for: request)
             return (response as? HTTPURLResponse)?.statusCode == 200
         } catch {
             return false
@@ -51,7 +77,7 @@ enum BinoNativeAPI {
     static func fetchOpsStrip() async -> [OpsTicket] {
         let url = baseURL.appendingPathComponent("api/native/ops-strip")
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await nativeSession.data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return [] }
             let decoded = try JSONDecoder().decode(OpsStripResponse.self, from: data)
             return decoded.tickets
@@ -81,7 +107,7 @@ enum BinoNativeAPI {
         request.httpBody = body
 
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await nativeSession.data(for: request)
             return (response as? HTTPURLResponse)?.statusCode == 200
         } catch {
             return false

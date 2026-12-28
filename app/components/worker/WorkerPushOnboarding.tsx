@@ -8,6 +8,7 @@ import {
   isWorkerPushSupported,
   subscribeWorkerPush,
 } from '@/lib/worker/worker-push-client'
+import { isBinoIosShell } from '@/lib/native-shell'
 
 const PUSH_BANNER_DISMISS_KEY = 'bino_worker_push_banner_dismissed'
 const BANNER_AUTO_DISMISS_MS = 10_000
@@ -51,6 +52,11 @@ export function WorkerPushOnboarding({
   }, [])
 
   const refreshState = useCallback(async () => {
+    if (isBinoIosShell()) {
+      setVisible(false)
+      setChecking(false)
+      return
+    }
     setChecking(true)
     try {
       const enabled = await isWorkerPushFullyEnabled()
@@ -91,7 +97,7 @@ export function WorkerPushOnboarding({
     }
   }
 
-  if (checking || !visible || dismissed) return null
+  if (isBinoIosShell() || checking || !visible || dismissed) return null
 
   const unsupported = !isWorkerPushSupported()
   const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
