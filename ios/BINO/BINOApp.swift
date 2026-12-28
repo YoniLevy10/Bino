@@ -48,8 +48,6 @@ struct BinoRootView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BinoOpsStripView(model: model)
-
             ZStack(alignment: .top) {
                 BinoWebRepresentable(model: model)
                     .background(BinoColor.background)

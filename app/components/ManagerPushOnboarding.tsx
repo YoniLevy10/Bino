@@ -12,6 +12,7 @@ import {
   subscribeManagerPush,
   syncManagerPushIfGranted,
 } from '@/lib/manager-push-client'
+import { isBinoIosShell } from '@/lib/native-shell'
 
 const PUSH_BANNER_DISMISS_KEY = 'bino_manager_push_banner_dismissed'
 /** Hide the prompt when it is ignored, until the next visit (sessionStorage). */
@@ -36,12 +37,19 @@ function shouldSkipManagerPushUi(pathname: string | null): boolean {
   )
 }
 
+function shouldHideManagerPushBanner(pathname: string | null): boolean {
+  // PWA / browser prompt. The iOS shell registers APNs natively.
+  if (typeof window !== 'undefined' && isBinoIosShell()) return true
+  return shouldSkipManagerPushUi(pathname)
+}
+
 /**
- * Prominent prompt for dashboard PWA users — hidden after push is enabled.
+ * Prominent prompt for dashboard PWA / browser users — hidden after push is enabled.
+ * Never shown inside the iOS App Store shell.
  */
 export function ManagerPushOnboarding({ colors = theme.colors }: { colors?: typeof theme.colors }) {
   const pathname = usePathname()
-  const skip = shouldSkipManagerPushUi(pathname)
+  const skip = shouldHideManagerPushBanner(pathname)
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [checking, setChecking] = useState(true)

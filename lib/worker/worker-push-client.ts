@@ -5,6 +5,7 @@ import {
   urlBase64ToUint8Array,
 } from '@/lib/push/push-client-core'
 import { ensureServiceWorkerReady, isStandaloneWorkerPwa } from '@/lib/service-worker-register'
+import { isBinoIosShell } from '@/lib/native-shell'
 
 
 let subscribeInflight: Promise<{ ok: boolean; error?: string }> | null = null
@@ -12,6 +13,7 @@ let subscribeInflight: Promise<{ ok: boolean; error?: string }> | null = null
 
 export function isWorkerPushSupported(): boolean {
   if (typeof window === 'undefined') return false
+  if (isBinoIosShell()) return false
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
 
@@ -145,6 +147,9 @@ export async function subscribeWorkerPush(token: string): Promise<{ ok: boolean;
 }
 
 async function subscribeWorkerPushInner(token: string): Promise<{ ok: boolean; error?: string }> {
+  if (isBinoIosShell()) {
+    return { ok: false, error: 'התראות עובד זמינות מדפדפן או מאפליקציית מסך הבית' }
+  }
   const vapid = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').trim()
   if (!vapid) return { ok: false, error: 'התראות לא מוגדרות בשרת' }
   if (!isWorkerPushSupported()) {

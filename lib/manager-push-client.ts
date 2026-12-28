@@ -13,11 +13,13 @@ let subscribeInflight: Promise<{ ok: boolean; error?: string }> | null = null
 
 export function isManagerPushSupported(): boolean {
   if (typeof window === 'undefined') return false
+  // The App Store shell uses APNs. Web Push APIs are a browser/PWA surface.
+  if (isBinoIosShell()) return true
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
 
 export async function getManagerPushSubscription(): Promise<PushSubscription | null> {
-  if (!isManagerPushSupported()) return null
+  if (isBinoIosShell() || !isManagerPushSupported()) return null
   try {
     await ensureServiceWorkerReady()
     const reg = await navigator.serviceWorker.ready
@@ -58,6 +60,8 @@ export function hasManagerPushEnabledFlag(): boolean {
 
 /** True when manager completed push setup — hide onboarding. */
 export async function isManagerPushFullyEnabled(): Promise<boolean> {
+  // Native shell owns the permission prompt; never treat missing Web Push as "not enabled".
+  if (isBinoIosShell()) return true
   if (!isManagerPushSupported()) return false
   if (Notification.permission === 'denied') {
     clearManagerPushEnabled()
@@ -75,6 +79,7 @@ export async function isManagerPushFullyEnabled(): Promise<boolean> {
 
 export function getManagerPushBlockedReason(): string | null {
   if (typeof window === 'undefined') return null
+  if (isBinoIosShell()) return null
   if (!('serviceWorker' in navigator)) {
     return 'הדפדפן לא תומך בהתראות'
   }
@@ -114,6 +119,23 @@ export async function registerManagerPushOnServer(
  */
 export async function unsubscribeManagerPushBestEffort(): Promise<void> {
   clearManagerPushEnabled()
+  if (isBinoIosShell()) {
+    try {
+      await fetchWithTimeout(
+        '/api/push/native/register',
+        {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+          keepalive: true,
+        },
+        PUSH_FETCH_TIMEOUT_MS
+      )
+    } catch {
+      /* best-effort — exclusive reclaim on next login is the safety net */
+    }
+    return
+  }
   if (!isManagerPushSupported()) return
   try {
     const sub = await getManagerPushSubscription()

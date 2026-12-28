@@ -29,6 +29,7 @@ import { getClientPublicOrigin } from '@/lib/shared/public-origin'
 import { PageTransitionLoader } from '@/app/components/page-skeleton'
 import { CollapsibleSection } from '@/app/components/shared/CollapsibleSection'
 import { subscribeManagerPush } from '@/lib/manager-push-client'
+import { isBinoIosShell } from '@/lib/native-shell'
 import {
   GROW_STATUS_TONE_COLOR,
   growProjectStatusView,
@@ -174,6 +175,7 @@ function SettingsPageInner() {
   const [testingWa, setTestingWa] = useState(false)
   const [testingSms, setTestingSms] = useState(false)
   const [pushEnabling, setPushEnabling] = useState(false)
+  const [inIosShell, setInIosShell] = useState(() => typeof window !== 'undefined' && isBinoIosShell())
   const [notifToolsOpen, setNotifToolsOpen] = useState(false)
   const [emailTo, setEmailTo] = useState('')
   const [emailSubject, setEmailSubject] = useState('')
@@ -209,6 +211,10 @@ function SettingsPageInner() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- public origin for webhook / vaad-pay URLs
     setOrigin(getClientPublicOrigin())
+  }, [])
+
+  useEffect(() => {
+    setInIosShell(isBinoIosShell())
   }, [])
 
   const webhookUrl = useMemo(
@@ -1161,10 +1167,13 @@ function SettingsPageInner() {
                     )}
                   </div>
                   <div>
-                    <label style={styles.formLabel}>התראות דחיפה (PWA)</label>
+                    <label style={styles.formLabel}>
+                      {inIosShell ? 'התראות במכשיר' : 'התראות דחיפה (PWA)'}
+                    </label>
                     <p style={styles.formHint}>
-                      קבלו התראה בטלפון כשנפתחת תקלה חדשה — גם כשהאפליקציה סגורה. באייפון יש להתקין למסך הבית
-                      קודם.
+                      {inIosShell
+                        ? 'קבלו התראה בטלפון כשנפתחת תקלה חדשה — גם כשהאפליקציה סגורה. האפליקציה מבקשת אישור מהמכשיר.'
+                        : 'קבלו התראה בטלפון כשנפתחת תקלה חדשה — גם כשהאפליקציה סגורה. באייפון יש להתקין למסך הבית קודם.'}
                     </p>
                     <LoadingButton
                       variant="secondary"

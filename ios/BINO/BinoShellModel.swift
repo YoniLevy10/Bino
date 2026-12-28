@@ -12,6 +12,17 @@ final class BinoShellModel: NSObject, ObservableObject {
     @Published var cameraTicketId: String?
     @Published var cameraStatusMessage: String?
     @Published var showTicketPicker = false
+    @Published var currentPath = ""
+
+    /// Product pages after login. Native push still registers here even without a top strip.
+    private var isAuthenticatedProductPath: Bool {
+        let path = currentPath
+        if path.isEmpty || path == "/" || path.hasPrefix("/login") || path.hasPrefix("/auth")
+            || path.hasPrefix("/privacy") || path.hasPrefix("/terms") {
+            return false
+        }
+        return true
+    }
 
     weak var webView: WKWebView?
     private var authSession: ASWebAuthenticationSession?
@@ -54,17 +65,25 @@ final class BinoShellModel: NSObject, ObservableObject {
         }
     }
 
+    func noteURL(_ url: URL?) {
+        currentPath = url?.path ?? ""
+    }
+
     func noteFinished() {
         isLoading = false
         progress = 1
         showOffline = false
+        noteURL(webView?.url)
+        if currentPath.isEmpty, let url = webView?.url {
+            noteURL(url)
+        }
         applyPendingNotificationRouteIfNeeded()
-        let path = webView?.url?.path ?? ""
-        if path.hasPrefix("/dashboard") || path.hasPrefix("/tickets") {
+        if isAuthenticatedProductPath {
             Task {
                 await BinoPushManager.shared.uploadTokenIfPossible(webView: webView)
-                await refreshOpsStrip()
             }
+        } else {
+            opsTickets = []
         }
     }
 
