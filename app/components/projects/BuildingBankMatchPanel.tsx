@@ -17,6 +17,7 @@ import { toast, errorMessageFromResponseJson } from '@/lib/errors/error-handler'
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
 import { useTenantProjectsList } from '@/lib/hooks/use-projects-list'
 import { Button, LoadingSpinner, Select, theme } from '@/app/components/ui'
+import { findKnownPayerResidents, payerKey, suggestPayerName } from '@/lib/bank-match/known-payers'
 
 const BANK_IMPORT_FETCH_TIMEOUT_MS = 5 * 60_000
 const LAST_PROJECT_STORAGE_KEY = 'last_addon_project_id'
@@ -34,6 +35,7 @@ type TxRow = {
   booked_at: string | null
   description: string | null
   reference: string | null
+  counterparty?: string | null
   match_status: string
   matched_charge_id: string | null
   suggested_charge_id: string | null
@@ -43,6 +45,7 @@ type TxRow = {
 
 type ChargeRow = {
   id: string
+  resident_id?: string | null
   amount: number
   status: string
   period_label: string | null
@@ -52,6 +55,13 @@ type ChargeRow = {
     | { full_name?: string; apartment_number?: string }
     | { full_name?: string; apartment_number?: string }[]
     | null
+}
+
+type KnownPayerRow = {
+  id: string
+  resident_id: string
+  payer_name: string
+  residents?: ChargeRow['residents']
 }
 
 function formatIls(n: number): string {
@@ -224,6 +234,8 @@ function BuildingBankMatchBody({
   const [transactions, setTransactions] = useState<TxRow[]>([])
   const [charges, setCharges] = useState<ChargeRow[]>([])
   const [csvBusy, setCsvBusy] = useState(false)
+  const [knownPayers, setKnownPayers] = useState<KnownPayerRow[] | null>(null)
+  const [payerDraft, setPayerDraft] = useState<{ transactionId: string; name: string; label: string } | null>(null)
 
   useEffect(() => {
     if (isMobileProp !== undefined) {
@@ -253,11 +265,23 @@ function BuildingBankMatchBody({
         summary?: typeof summary
         transactions?: TxRow[]
         charges?: ChargeRow[]
+        known_payers_enabled?: boolean
       }
       if (matchRes.ok) {
         if (matchJson.summary) setSummary(matchJson.summary)
         setTransactions(matchJson.transactions || [])
         setCharges(matchJson.charges || [])
+        if (matchJson.known_payers_enabled) {
+          const payersRes = await fetchWithTimeout(
+            `/api/automation/known-payers?project_id=${encodeURIComponent(projectId)}`
+          ).catch(() => null)
+          const payersJson = payersRes?.ok
+            ? ((await payersRes.json().catch(() => ({}))) as { payers?: KnownPayerRow[] })
+            : null
+          setKnownPayers(payersJson ? payersJson.payers || [] : null)
+        } else {
+          setKnownPayers(null)
+        }
       }
     } finally {
       setLoading(false)
@@ -265,6 +289,7 @@ function BuildingBankMatchBody({
   }, [projectId])
 
   useEffect(() => {
+    setPayerDraft(null)
     void load()
   }, [load])
 
@@ -344,6 +369,41 @@ function BuildingBankMatchBody({
       return
     }
     toast.success('עודכן')
+    if (body.action === 'apply' && knownPayers) {
+      const tx = transactions.find((t) => t.id === body.transaction_id)
+      const charge = charges.find((c) => c.id === body.charge_id)
+      const name = tx ? suggestPayerName(tx) : null
+      const known = tx
+        ? findKnownPayerResidents(
+            tx,
+            knownPayers.map((p) => ({ resident_id: p.resident_id, payer_key: payerKey(p.payer_name) ?? '' }))
+          )
+        : []
+      if (tx && charge?.resident_id && name && !known.includes(charge.resident_id)) {
+        setPayerDraft({ transactionId: tx.id, name, label: residentLabel(charge) })
+      }
+    }
+    if (body.action === 'unmatch' && payerDraft?.transactionId === body.transaction_id) setPayerDraft(null)
+    await load()
+  }
+
+  async function payerAction(body: Record<string, unknown>) {
+    const res = await fetchWithTimeout(
+      '/api/automation/known-payers',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, project_id: projectId }),
+      },
+      MUTATION_FETCH_TIMEOUT_MS
+    )
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      toast.error(errorMessageFromResponseJson(json, 'שמירת המשלם נכשלה'))
+      return
+    }
+    setPayerDraft(null)
+    toast.success(body.action === 'remove' ? 'המשלם הוסר' : 'המשלם נשמר ויזוהה בפעם הבאה')
     await load()
   }
 
@@ -384,8 +444,10 @@ function BuildingBankMatchBody({
     )
   }
 
-  const queue = transactions.filter((t) =>
-    ['unmatched', 'suggested', 'unmatched_after_revoke'].includes(t.match_status)
+  const queue = transactions.filter(
+    (t) =>
+      ['unmatched', 'suggested', 'unmatched_after_revoke'].includes(t.match_status) &&
+      !(knownPayers && (t.direction === 'debit' || Number(t.amount) <= 0))
   )
   const chargeById = new Map(charges.map((c) => [c.id, c]))
 
@@ -464,6 +526,40 @@ function BuildingBankMatchBody({
         </Button>
       </div>
 
+      {payerDraft ? (
+        <div style={s.payerBox}>
+          <p style={{ ...s.suggest, margin: 0 }}>
+            לזכור את המשלם עבור {payerDraft.label}? העברות הבאות מהשם הזה ישויכו אוטומטית.
+          </p>
+          <div style={s.queueActions}>
+            <input
+              aria-label="שם המשלם"
+              style={s.payerInput}
+              value={payerDraft.name}
+              maxLength={200}
+              onChange={(ev) => setPayerDraft({ ...payerDraft, name: ev.target.value })}
+            />
+            <button
+              type="button"
+              style={s.primaryBtn}
+              disabled={!payerKey(payerDraft.name)}
+              onClick={() =>
+                void payerAction({
+                  action: 'remember',
+                  transaction_id: payerDraft.transactionId,
+                  payer_name: payerDraft.name.trim(),
+                })
+              }
+            >
+              זכור משלם
+            </button>
+            <button type="button" style={s.textBtn} onClick={() => setPayerDraft(null)}>
+              לא עכשיו
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <p style={s.panelTitle}>תור אישור ידני</p>
       {queue.length === 0 ? (
         <p style={s.muted}>אין תנועות ממתינות — ייבאו קובץ בנק להתחלה.</p>
@@ -478,6 +574,7 @@ function BuildingBankMatchBody({
                 <div style={s.queueMain}>
                   <span style={s.queueAmount}>{formatIls(t.amount)}</span>
                   <span style={s.queueDesc}>
+                    {knownPayers && t.counterparty ? `${t.counterparty} · ` : ''}
                     {t.description || t.reference || 'תנועה'}
                     {t.booked_at ? ` · ${t.booked_at}` : ''}
                   </span>
@@ -580,6 +677,36 @@ function BuildingBankMatchBody({
                   </button>
                 </li>
               ))}
+          </ul>
+        </>
+      ) : null}
+
+      {knownPayers && knownPayers.length > 0 ? (
+        <>
+          <p style={s.panelTitle}>משלמים מוכרים</p>
+          <ul style={s.queue}>
+            {knownPayers.map((p) => {
+              const r = Array.isArray(p.residents) ? p.residents[0] : p.residents
+              return (
+                <li key={p.id} style={s.queueItem}>
+                  <div style={s.queueMain}>
+                    <span style={s.suggest}>{p.payer_name}</span>
+                    <span style={s.queueDesc}>
+                      משלם עבור {[r?.full_name, r?.apartment_number ? `דירה ${r.apartment_number}` : '']
+                        .filter(Boolean)
+                        .join(' · ') || 'דייר'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    style={s.textBtn}
+                    onClick={() => void payerAction({ action: 'remove', payer_id: p.id })}
+                  >
+                    הסר
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </>
       ) : null}
@@ -751,6 +878,27 @@ function styles(isMobile: boolean): Record<string, CSSProperties> {
       fontFamily: 'inherit',
       cursor: 'pointer',
       textDecoration: 'underline',
+    },
+    payerBox: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10,
+      marginTop: 16,
+      padding: 12,
+      borderRadius: 8,
+      border: `1px solid ${theme.colors.border}`,
+      background: theme.colors.surface,
+    },
+    payerInput: {
+      flex: 1,
+      minWidth: 160,
+      padding: '8px 10px',
+      borderRadius: 8,
+      border: `1px solid ${theme.colors.border}`,
+      fontFamily: 'inherit',
+      fontSize: 13,
+      background: theme.colors.background,
+      color: theme.colors.textPrimary,
     },
     select: {
       maxWidth: isMobile ? '100%' : 220,

@@ -7,6 +7,7 @@ import { bankMatchActionBodySchema } from '@/lib/api-body-schemas'
 import { isBankMatchPocEnabled } from '@/lib/bank-match/flags'
 import { applyBankMatch, unmatchBankMatch } from '@/lib/bank-match/apply-match'
 import { runMatchPassForProject } from '@/lib/bank-match/run-match-pass'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
   const { data: openCharges } = await admin
     .from('collection_charges')
     .select(
-      `id, amount, status, period_label, payment_reference, paid_at, bank_transaction_id,
+      `id, resident_id, amount, status, period_label, payment_reference, paid_at, bank_transaction_id,
        payment_confirmed_at, funds_received_at,
        residents ( full_name, apartment_number )`
     )
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
     },
     transactions: txs || [],
     charges: openCharges || [],
+    known_payers_enabled: isAutomationEnabled(),
   })
 }
 

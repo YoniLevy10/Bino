@@ -10,6 +10,7 @@ import {
   listAccounts,
   listTransactions,
 } from '@/lib/bank/financy-gateway'
+import { buildingFieldsForTx, loadBankLinks } from '@/lib/automation/open-banking'
 
 export type SyncBankResult = {
   accountsUpserted: number
@@ -133,6 +134,7 @@ export async function syncFinancyAccountsAndTransactions(params: {
     if (!nextPage) break
   }
 
+  const bankLinks = await loadBankLinks(admin, clientId)
   let txNext: string | undefined
   for (let page = 0; page < maxTxPages; page++) {
     const listed = await listTransactions(creds, {
@@ -178,6 +180,9 @@ export async function syncFinancyAccountsAndTransactions(params: {
         ? accountIdByExternal.get(String(tx.accountId)) || null
         : null
 
+      const linkedProjectId = bankAccountId ? bankLinks.get(bankAccountId) : undefined
+      if (linkedProjectId && tx.isDuplicate === true) continue
+
       const { error } = await admin.from('bank_transactions').upsert(
         {
           client_id: clientId,
@@ -194,6 +199,9 @@ export async function syncFinancyAccountsAndTransactions(params: {
           category_sub: category?.sub || null,
           raw: tx as unknown as Record<string, unknown>,
           synced_at: new Date().toISOString(),
+          ...(linkedProjectId
+            ? buildingFieldsForTx(tx as unknown as Record<string, unknown>, amount, linkedProjectId)
+            : {}),
         },
         { onConflict: 'client_id,external_sk' }
       )

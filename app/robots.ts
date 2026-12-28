@@ -26,6 +26,7 @@ const DISALLOW = [
   '/addons',
   '/qr',
   '/summary',
+  '/automation',
   '/intake',
   '/report',
   '/pilot-sms',

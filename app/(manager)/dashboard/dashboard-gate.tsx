@@ -46,6 +46,6 @@ function DashboardBodyFallback() {
 }
 
 /** Data UI loads after the heading is already in the document. */
-export function DashboardGate() {
-  return <DashboardClient />
+export function DashboardGate({ automationEnabled = false }: { automationEnabled?: boolean }) {
+  return <DashboardClient automationEnabled={automationEnabled} />
 }
