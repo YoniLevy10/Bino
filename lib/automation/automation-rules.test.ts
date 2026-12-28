@@ -1,3 +1,4 @@
+import { usableTemplates } from '@/lib/automation/template-approval'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { planAllocation, spreadPayment, type AllocCharge } from '@/lib/bank-match/allocation'
 import { findCrossSourceDuplicates } from '@/lib/bank-match/dedupe'
@@ -69,6 +70,15 @@ describe('messages and replies', () => {
     for (const key of Object.keys(AUTOMATION_TEMPLATES) as AutomationTemplateKey[]) {
       expect(renderTemplate(key, ['a', 'b', 'c', 'd'])).not.toMatch(/\{\{\d\}\}/)
     }
+  })
+
+  it('picks up only approved Utility templates from Meta', () => {
+    const names = usableTemplates([
+      { name: 'a', status: 'APPROVED', category: 'UTILITY', language: 'he' },
+      { name: 'b', status: 'APPROVED', category: 'MARKETING', language: 'he' },
+      { name: 'c', status: 'PENDING', category: 'UTILITY', language: 'he' },
+    ])
+    expect([...names]).toEqual(['a'])
   })
 
   it('backs off failed jobs', () => {

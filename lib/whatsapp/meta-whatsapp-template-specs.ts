@@ -176,7 +176,7 @@ export const META_WHATSAPP_TEMPLATE_SPECS: MetaTemplateSpec[] = [
       footer: null,
       buttonComponents: t.buttons ? t.buttons.map((text) => ({ type: 'QUICK_REPLY' as const, text })) : null,
       buttons: t.buttons ? `QUICK_REPLY · ${t.buttons.join(' / ')}` : null,
-      notes: [`אחרי אישור Meta יש להוסיף את ${t.name} ל־WHATSAPP_AUTOMATION_TEMPLATES. עד אז נשלח SMS.`],
+      notes: [`התבנית נכנסת לשימוש אוטומטית אחרי ש־Meta מאשרת אותה כ־Utility. בחשבון WhatsApp אחר יש להוסיף את ${t.name} ל־WHATSAPP_AUTOMATION_TEMPLATES. עד אז נשלח SMS.`],
     })
   ),
 ]

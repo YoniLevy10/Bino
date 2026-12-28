@@ -7,13 +7,13 @@ import { sendResidentTextOrTemplate } from '@/lib/whatsapp/whatsapp-resident-out
 import { enqueueJob } from '@/lib/automation/jobs'
 import {
   AUTOMATION_TEMPLATES,
-  approvedTemplateName,
   renderTemplate,
   type AutomationTemplate,
   type AutomationTemplateKey,
 } from '@/lib/automation/message-templates'
 import { isMessagingWindow, nextMessagingWindow } from '@/lib/automation/schedule'
 import { loadSettings } from '@/lib/automation/store'
+import { resolveTemplateName } from '@/lib/automation/template-approval'
 
 export type ReplyOption = { key: string; label: string }
 
@@ -179,7 +179,8 @@ export async function sendAutomationMessage(admin: SupabaseClient, input: Automa
     input.reply?.options ?? (input.reply ? (tpl.buttons ?? []).map((label, i) => ({ key: `o${i}`, label })) : [])
   const body = renderTemplate(input.template, input.params)
   let sms = toSmsText(input.smsBody ?? body)
-  if (input.reply && options.length) sms += `\nלמענה: ${publicLink(`/pay/reply/${replyLinkToken(id)}`)}`
+  const replyLink = input.reply && options.length ? publicLink(`/pay/reply/${replyLinkToken(id)}`) : null
+  if (replyLink) sms += `\nלמענה: ${replyLink}`
 
   const { data: claimed, error } = await admin
     .from('automation_messages')
@@ -214,14 +215,14 @@ export async function sendAutomationMessage(admin: SupabaseClient, input: Automa
   const ch = await clientChannels(admin, input.clientId)
   let waError: string | null = null
   if (ch.whatsapp_phone_number_id && ch.whatsapp_access_token) {
-    const approved = approvedTemplateName(input.template)
+    const approved = await resolveTemplateName(input.template, ch.whatsapp_phone_number_id, ch.whatsapp_access_token)
     const templateButtons = Boolean(tpl.buttons?.length) && tpl.buttons!.length === options.length
     const res = await sendResidentTextOrTemplate(admin, {
       clientId: input.clientId,
       phone,
       textBody: body,
       templateName: approved ?? '',
-      templateParams: input.params.map((p) => p.replace(/\s+/g, ' ').trim().slice(0, 300) || '-'),
+      templateParams: input.params.map((p, i) => (replyLink && i === tpl.linkParam ? replyLink : p.replace(/\s+/g, ' ').trim().slice(0, 300) || '-')),
       creds: { phoneNumberId: ch.whatsapp_phone_number_id, accessToken: ch.whatsapp_access_token },
       persistOutbound: true,
       outboundSource: 'automation',

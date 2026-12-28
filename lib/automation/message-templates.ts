@@ -4,6 +4,8 @@ export type AutomationTemplate = {
   body: string
   samples: string[]
   buttons?: string[]
+  /** Template variable that carries the reply link when choices cannot fit fixed buttons. */
+  linkParam?: number
 }
 
 /** Utility templates used by automation. Bodies follow Meta's {{n}} format. */
@@ -31,45 +33,46 @@ export const AUTOMATION_TEMPLATES = {
     name: 'bino_visit_offer',
     purpose: 'תיאום מועד ביקור עם הדייר',
     body: 'לתיאום ביקור עבור תקלה {{1}} בבניין {{2}} אפשר לבחור מועד כאן: {{3}} תודה.',
-    samples: ['128', 'הרצל 10', 'https://bino.casa/a/abc'],
+    samples: ['#128', 'הרצל 10', 'https://bino.casa/pay/reply/abc'],
+    linkParam: 2,
   },
   visit_notice: {
     name: 'bino_visit_notice',
     purpose: 'אישור או תזכורת למועד ביקור',
     body: 'עדכון לגבי תקלה {{1}} בבניין {{2}}: הביקור נקבע ל־{{3}}. נשמח לראותכם.',
-    samples: ['128', 'הרצל 10', 'יום ב׳ 10:00'],
+    samples: ['#128', 'הרצל 10', 'יום ב׳ 10:00'],
   },
   fix_verify: {
     name: 'bino_fix_verify',
     purpose: 'אימות מול הדייר שהתקלה תוקנה',
     body: 'תקלה {{1}} בבניין {{2}} סומנה כטופלה. האם התקלה תוקנה?',
-    samples: ['128', 'הרצל 10'],
+    samples: ['#128', 'הרצל 10'],
     buttons: ['כן, תוקן', 'לא תוקן'],
   },
   worker_offer: {
-    name: 'bino_worker_offer',
+    name: 'bino_worker_offer_v2',
     purpose: 'הצעת תקלה לעובד לאישור',
-    body: 'שויכה אליך תקלה {{1}} בבניין {{2}}: {{3}}. האם אתה לוקח אותה?',
-    samples: ['128', 'הרצל 10', 'נזילה בלובי'],
+    body: 'עדכון שיבוץ עבודה: תקלה {{1}} בבניין {{2}} הועברה לטיפולך. תיאור התקלה: {{3}}. נא לאשר את קבלת המשימה.',
+    samples: ['#128', 'הרצל 10', 'נזילה בלובי'],
     buttons: ['לוקח', 'לא יכול'],
   },
   worker_reminder: {
     name: 'bino_worker_reminder',
     purpose: 'תזכורת לעובד על תקלה פתוחה',
     body: 'תזכורת: תקלה {{1}} בבניין {{2}} עדיין פתוחה. נא לעדכן סטטוס.',
-    samples: ['128', 'הרצל 10'],
+    samples: ['#128', 'הרצל 10'],
   },
   vendor_offer: {
     name: 'bino_vendor_offer',
     purpose: 'העברת תקלה לספק חיצוני',
     body: 'פנייה לטיפול בתקלה {{1}} בבניין {{2}}. לפרטים ולאישור: {{3}} תודה.',
-    samples: ['128', 'הרצל 10', 'https://bino.casa/vendor/abc'],
+    samples: ['#128', 'הרצל 10', 'https://bino.casa/pay/vendor/abc'],
   },
   quote_decision: {
     name: 'bino_quote_decision',
     purpose: 'עדכון לעובד או לספק על הצעת מחיר',
     body: 'הצעת המחיר לתקלה {{1}} בסך {{2}} ש"ח {{3}}. תודה על העדכון.',
-    samples: ['128', '800', 'אושרה'],
+    samples: ['#128', '800', 'אושרה'],
   },
 } satisfies Record<string, AutomationTemplate>
 
