@@ -48,6 +48,7 @@ function displayWhatsAppBody(m: Message): string {
 
 type Props = {
   reporterPhone: string
+  reporterName?: string | null
   ticketId: string
   mode?: 'manager' | 'worker'
   workerToken?: string
@@ -59,9 +60,11 @@ type Props = {
 
 /** Safety-net poll when Realtime is quiet; was 15s and doubled Realtime load. */
 const POLL_MS = 60_000
+const LOCAL_MESSAGE_PREFIX = 'local-'
 
 export function TicketWhatsAppThread({
   reporterPhone,
+  reporterName,
   ticketId,
   mode = 'manager',
   workerToken,
@@ -74,10 +77,12 @@ export function TicketWhatsAppThread({
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [historyLocked, setHistoryLocked] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const loadSeq = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const [mobileSheet, setMobileSheet] = useState(false)
   const [sheetReady, setSheetReady] = useState(false)
   const workerSheet = mode === 'worker' && mobileSheet
@@ -109,6 +114,15 @@ export function TicketWhatsAppThread({
         messages?: Message[]
         conversation_id?: string | null
         error?: string
+        code?: string
+      }
+      if (json.code === 'ADDON_REQUIRED') {
+        if (seq !== loadSeq.current) return
+        setHistoryLocked(true)
+        // Without the inbox add-on, only replies sent from this open ticket can be shown.
+        setMessages((prev) => prev.filter((m) => m.id.startsWith(LOCAL_MESSAGE_PREFIX)))
+        setLoadError(null)
+        return
       }
       if (!res.ok) throw new Error(json.error || 'טעינה נכשלה')
       if (seq !== loadSeq.current) return
@@ -162,14 +176,36 @@ export function TicketWhatsAppThread({
     pane.scrollTop = pane.scrollHeight
   }, [messages.length, loading])
 
+  // A hidden mobile tab loses its scroll offset; jump back to the latest message when shown.
   useEffect(() => {
+    const pane = logRef.current
+    if (mode !== 'manager' || !pane || typeof ResizeObserver === 'undefined') return
+    let wasHidden = pane.clientHeight === 0
+    const observer = new ResizeObserver(() => {
+      const hidden = pane.clientHeight === 0
+      if (wasHidden && !hidden) pane.scrollTop = pane.scrollHeight
+      wasHidden = hidden
+    })
+    observer.observe(pane)
+    return () => observer.disconnect()
+  }, [mode])
+
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    input.style.height = 'auto'
+    input.style.height = `${Math.min(input.scrollHeight + 2, 120)}px`
+  }, [draft])
+
+  useEffect(() => {
+    if (historyLocked) return
     const timer = window.setInterval(() => {
       // Skip background-tab polls — realtime still covers inserts while visible.
       if (typeof document !== 'undefined' && document.hidden) return
       void loadMessages({ silent: true })
     }, POLL_MS)
     return () => window.clearInterval(timer)
-  }, [loadMessages])
+  }, [loadMessages, historyLocked])
 
   async function sendReply() {
     const body = draft.trim()
@@ -215,7 +251,19 @@ export function TicketWhatsAppThread({
         toast.success(mode === 'worker' ? 'ההודעה נשלחה לדייר' : 'ההודעה נשלחה לדייר ב-WhatsApp')
       }
       setDraft('')
-      await loadMessages({ silent: true })
+      if (historyLocked) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `${LOCAL_MESSAGE_PREFIX}${Date.now()}`,
+            direction: 'out',
+            body,
+            created_at: new Date().toISOString(),
+          },
+        ])
+      } else {
+        await loadMessages({ silent: true })
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'שליחה נכשלה')
     } finally {
@@ -350,11 +398,27 @@ export function TicketWhatsAppThread({
     return thread
   }
 
+  const residentName = reporterName?.trim() || 'הדייר'
+  const inputId = `wa-manager-${ticketId}`
+
   return (
-    <div style={styles.root}>
-      <div style={isWorker ? styles.sectionLabelWorker : styles.sectionLabel}>
-        {isWorker ? 'שיחה עם הדייר' : 'ענה לדייר בוואטסאפ'}
-      </div>
+    <section style={styles.root} aria-label="שיחת וואטסאפ עם הדייר">
+      <header style={styles.header}>
+        <span style={styles.avatar} aria-hidden>
+          {reporterName?.trim() ? residentName.charAt(0) : 'ד'}
+        </span>
+        <span style={styles.identity}>
+          <span style={styles.title}>{residentName}</span>
+          <span style={styles.sub}>
+            וואטסאפ · <bdi dir="ltr">{phoneLabel}</bdi>
+          </span>
+        </span>
+        <a href={`tel:${reporterPhone}`} style={styles.call} aria-label="התקשרות לדייר" title="התקשרות לדייר">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
+          </svg>
+        </a>
+      </header>
 
       {needsMediaRecover && (
         <div style={styles.recoverBar}>
@@ -374,7 +438,7 @@ export function TicketWhatsAppThread({
       )}
 
       {loadError ? (
-        <div style={styles.loadErrorBar}>
+        <div style={{ ...styles.loadErrorBar, margin: 10 }}>
           <span style={styles.loadErrorText}>{loadError}</span>
           <button type="button" style={styles.retryBtn} onClick={() => void loadMessages()}>
             נסו שוב
@@ -382,92 +446,166 @@ export function TicketWhatsAppThread({
         </div>
       ) : null}
 
-      {loading && messages.length === 0 ? (
-        <p style={styles.muted}>{isWorker ? 'טוען הודעות…' : 'טוען שיחת WhatsApp…'}</p>
-      ) : showEmptyThread ? (
-        <p style={styles.muted}>
-          {isWorker ? 'עדיין אין הודעות — כתבו למטה ושלחו לדייר.' : 'אין הודעות WhatsApp שמורות — אפשר לשלוח הודעה ראשונה.'}
-        </p>
-      ) : messages.length > 0 ? (
-        <div
-          style={isWorker ? styles.wrapWorker : styles.wrap}
-          role="log"
-          aria-label="שיחת WhatsApp עם הדייר"
-          aria-live="polite"
-        >
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              style={{
-                ...styles.bubble,
-                ...(m.direction === 'out' ? styles.out : styles.in),
-              }}
-            >
-              <div>{displayWhatsAppBody(m)}</div>
-              <div style={styles.time}>
-                {new Date(m.created_at).toLocaleString('he-IL')}
+      <div
+        ref={logRef}
+        className="wa-ticket-log"
+        style={styles.log}
+        role="log"
+        aria-label="שיחת WhatsApp עם הדייר"
+        aria-live="polite"
+      >
+        {loading && messages.length === 0 ? (
+          <p style={styles.notice}>טוען שיחה…</p>
+        ) : historyLocked && messages.length === 0 ? (
+          <div style={styles.notice}>
+            <p style={styles.noticeTitle}>כתבו לדייר בוואטסאפ</p>
+            <p style={styles.noticeBody}>היסטוריית השיחה זמינה עם תוסף תיבת WhatsApp.</p>
+          </div>
+        ) : showEmptyThread ? (
+          <div style={styles.notice}>
+            <p style={styles.noticeTitle}>עדיין אין הודעות</p>
+            <p style={styles.noticeBody}>כתבו לדייר למטה. אם וואטסאפ לא זמין, ההודעה תישלח ב-SMS.</p>
+          </div>
+        ) : (
+          messages.map((m, index) => {
+            const day = waDayLabel(m.created_at)
+            const prev = index > 0 ? messages[index - 1] : null
+            const showDay = !prev || waDayLabel(prev.created_at) !== day
+            const outgoing = m.direction === 'out'
+            return (
+              <div key={m.id} style={workerStyles.block}>
+                {showDay ? <div style={workerStyles.chip}>{day}</div> : null}
+                <div style={{ ...workerStyles.bubble, ...(outgoing ? workerStyles.out : workerStyles.in) }}>
+                  <span style={{ ...workerStyles.body, overflowWrap: 'anywhere' }}>{displayWhatsAppBody(m)}</span>
+                  <span style={workerStyles.time}>{waClock(m.created_at)}</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+            )
+          })
+        )}
+      </div>
 
-      <div style={styles.compose}>
+      <form
+        style={styles.compose}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void sendReply()
+        }}
+      >
+        <label htmlFor={inputId} style={workerStyles.srOnly}>
+          הודעה לדייר
+        </label>
         <textarea
+          ref={inputRef}
+          id={inputId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={isWorker ? 'כתבו כאן הודעה לדייר…' : 'כתבו הודעה לדייר/ה…'}
-          rows={isWorker ? 4 : 3}
+          onKeyDown={(e) => {
+            // Desktop: Enter sends, Shift+Enter adds a line. Touch keyboards keep Enter as newline.
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+            if (window.matchMedia('(pointer: coarse)').matches) return
+            e.preventDefault()
+            void sendReply()
+          }}
+          placeholder="כתבו הודעה לדייר…"
+          rows={1}
           maxLength={4096}
-          style={isWorker ? styles.textareaWorker : styles.textarea}
-          disabled={sending}
+          style={styles.input}
+          readOnly={sending}
         />
-        <Button
-          variant="primary"
-          size={isWorker ? 'md' : 'sm'}
-          loading={sending}
-          disabled={!draft.trim()}
-          onClick={() => void sendReply()}
+        <button
+          type="submit"
+          aria-label="שליחה ב-WhatsApp"
+          title="שליחה ב-WhatsApp"
+          disabled={sending || !draft.trim()}
+          style={{
+            ...workerStyles.send,
+            ...(sending || !draft.trim() ? styles.sendOff : {}),
+          }}
         >
-          {isWorker ? 'שלח לדייר' : 'שליחה ב-WhatsApp'}
-        </Button>
-        <p style={styles.hint}>
-          הדייר כבר דיווח — כתבו ושלחו. ההודעה תגיע ב-WhatsApp; אם לא אפשרי, נשלח SMS גיבוי. הדייר לא צריך לעשות דבר נוסף.
-        </p>
-      </div>
-    </div>
+          {sending ? <span style={workerStyles.sendWait}>…</span> : <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}><WaSendIcon /></span>}
+        </button>
+      </form>
+    </section>
   )
 }
 
 const styles: Record<string, CSSProperties> = {
-  root: { display: 'flex', flexDirection: 'column', gap: 12 },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: 600,
-    color: theme.colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-  },
-  sectionLabelWorker: {
-    fontSize: 14,
-    fontWeight: 800,
-    color: theme.colors.textPrimary,
-  },
-  wrap: { display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 280, overflowY: 'auto', padding: 4 },
-  wrapWorker: {
+  root: {
+    position: 'relative',
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
-    maxHeight: 'min(42vh, 280px)',
-    overflowY: 'auto',
-    padding: 6,
-    WebkitOverflowScrolling: 'touch',
+    flex: '1 1 auto',
+    minHeight: 0,
+    minWidth: 0,
+    height: '100%',
+    background: '#efeae2',
   },
-  bubble: { padding: '10px 12px', borderRadius: 12, fontSize: 14, maxWidth: '92%', lineHeight: 1.4 },
-  in: { alignSelf: 'flex-start', background: theme.colors.muted },
-  out: { alignSelf: 'flex-end', background: '#dcf8c6' },
-  time: { fontSize: 10, color: theme.colors.textMuted, marginTop: 4 },
-  muted: { color: theme.colors.textMuted, fontSize: 13, margin: 0 },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    flexShrink: 0,
+    padding: '10px 16px',
+    background: '#fff',
+    borderBottom: '1px solid #e9edef',
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: '50%',
+    background: '#e7f6f1',
+    color: '#008069',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: 700,
+    fontSize: 15,
+    flexShrink: 0,
+  },
+  identity: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1, gap: 1 },
+  title: {
+    fontSize: 15,
+    fontWeight: 600,
+    color: '#111b21',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  sub: { fontSize: 12, color: '#667781' },
+  call: {
+    width: 38,
+    height: 38,
+    borderRadius: '50%',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#54656f',
+    background: '#f0f2f5',
+    flexShrink: 0,
+  },
+  log: {
+    flex: '1 1 0%',
+    minHeight: 0,
+    maxHeight: 'none',
+    padding: '12px 16px',
+    gap: 3,
+  },
+  notice: {
+    alignSelf: 'center',
+    margin: 'auto 0',
+    maxWidth: 300,
+    padding: '12px 16px',
+    borderRadius: 12,
+    background: 'rgba(255, 255, 255, 0.94)',
+    color: '#54656f',
+    fontSize: 13,
+    lineHeight: 1.45,
+    textAlign: 'center',
+    boxShadow: '0 1px 0.5px rgba(11, 20, 26, 0.13)',
+  },
+  noticeTitle: { margin: 0, fontSize: 14, fontWeight: 600, color: '#111b21' },
+  noticeBody: { margin: '4px 0 0' },
   loadErrorBar: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -477,6 +615,7 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: theme.radius.md,
     background: theme.colors.warningMuted,
     border: `1px solid ${theme.colors.warning}`,
+    flexShrink: 0,
   },
   loadErrorText: { fontSize: 13, color: theme.colors.textPrimary, flex: 1, minWidth: 160 },
   retryBtn: {
@@ -488,46 +627,46 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 600,
     cursor: 'pointer',
   },
-  compose: { display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8, borderTop: `1px solid ${theme.colors.border}` },
-  textarea: {
-    width: '100%',
-    boxSizing: 'border-box',
-    background: theme.colors.surfaceElevated,
-    border: `1px solid ${theme.colors.border}`,
-    borderRadius: theme.radius.md,
+  compose: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: 8,
+    flexShrink: 0,
     padding: '10px 12px',
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    resize: 'vertical',
-    minHeight: 72,
-    fontFamily: 'inherit',
-    lineHeight: 1.4,
+    background: '#f0f2f5',
+    borderTop: '1px solid #e9edef',
   },
-  textareaWorker: {
+  input: {
+    flex: 1,
+    minWidth: 0,
     width: '100%',
-    boxSizing: 'border-box',
-    background: theme.colors.surface,
-    border: `2px solid ${theme.colors.border}`,
-    borderRadius: 12,
-    padding: '14px 16px',
-    fontSize: 16,
-    color: theme.colors.textPrimary,
-    resize: 'vertical',
-    minHeight: 96,
+    resize: 'none',
+    minHeight: 44,
+    maxHeight: 120,
+    padding: '11px 14px',
+    borderRadius: 22,
+    border: '1px solid #e1e5e8',
+    background: '#fff',
     fontFamily: 'inherit',
-    lineHeight: 1.45,
+    fontSize: 16,
+    lineHeight: 1.3,
+    color: '#111b21',
+    boxSizing: 'border-box',
+    outline: 'none',
   },
-  hint: { fontSize: 11, color: theme.colors.textMuted, margin: 0, lineHeight: 1.4 },
+  sendOff: { background: '#b5c0c6', cursor: 'default' },
   recoverBar: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    padding: '10px 12px',
+    margin: 10,
+    padding: '8px 12px',
     borderRadius: theme.radius.md,
     background: theme.colors.warningMuted,
     border: `1px solid ${theme.colors.warning}`,
+    flexShrink: 0,
   },
   recoverText: { fontSize: 13, color: theme.colors.textPrimary, fontWeight: 500 },
 }

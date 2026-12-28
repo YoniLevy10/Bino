@@ -66,6 +66,14 @@ export function useTicketDeepLinkOpen<T extends { id: string }>({
       }
       const clientId = resolveClientId ? await resolveClientId() : await resolveBinoClientIdForBrowser()
       const fetched = await fetchTicketForDetail(supabase, clientId, ticketId)
+      // The ticket list may have opened this ticket while the fetch was in flight;
+      // opening it again would toggle the drawer closed.
+      if (
+        deepLinkHandledRef.current === ticketId ||
+        parseTicketIdFromSearchParams(new URLSearchParams(window.location.search)) !== ticketId
+      ) {
+        return
+      }
       if (fetched) {
         deepLinkHandledRef.current = ticketId
         onOpenTicketRef.current(mapFetchedTicket(fetched), { skipDeepLink: true })

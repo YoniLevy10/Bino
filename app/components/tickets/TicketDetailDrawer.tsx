@@ -2,10 +2,9 @@
 
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
-import { Drawer, Button, Select, StatusBadge, PriorityDot, theme } from '../ui'
+import { Button, Select, StatusBadge, PriorityDot, theme } from '../ui'
 import { TicketWhatsAppThread } from './TicketWhatsAppThread'
 import { TicketAttachmentThumb } from '../shared/TicketAttachmentThumb'
-import { CollapsibleSection } from '../shared/CollapsibleSection'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { TICKET_STATUSES, ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
 import { ForwardToProfessionalBlock, type ProfessionalOption } from './ForwardToProfessionalBlock'
@@ -19,7 +18,7 @@ import {
   normalizeReporterPhone,
   savedResidentDisplayName,
 } from '@/lib/reporter/reporter-display'
-import { TabBar } from '../ui/TabBar'
+import { useVisualViewportFrame } from '@/lib/hooks/use-visual-viewport-frame'
 import { TicketDetailMobileShell } from './TicketDetailMobileShell'
 import type {
   TicketDetailAttachment,
@@ -122,7 +121,18 @@ export function TicketDetailDrawer({
   onCancel,
 }: TicketDetailDrawerProps) {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<Tab>('details')
+  // The chosen tab is tied to a ticket id, so every newly opened ticket starts on its default tab.
+  const [tabChoice, setTabChoice] = useState<{ ticketId: string; tab: Tab } | null>(null)
+  const hasChat = !!selectedTicket?.reporter_phone?.trim()
+  const defaultTab: Tab = isMobile && hasChat ? 'whatsapp' : 'details'
+  const chosenTab =
+    selectedTicket && tabChoice?.ticketId === selectedTicket.id ? tabChoice.tab : defaultTab
+  const activeTab: Tab = !isMobile && chosenTab === 'whatsapp' ? 'details' : chosenTab
+  const setActiveTab = (tab: Tab) => {
+    if (selectedTicket) setTabChoice({ ticketId: selectedTicket.id, tab })
+  }
+  const viewportFrame = useVisualViewportFrame(isMobile && !!selectedTicket)
+  const keyboardFrame = viewportFrame?.keyboardOpen ? viewportFrame : null
   const [internalTranslation, setInternalTranslation] = useState('')
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [lookedUpName, setLookedUpName] = useState<string | null>(null)
@@ -142,7 +152,7 @@ export function TicketDetailDrawer({
   }
 
   useEffect(() => {
-    setActiveTab('details')
+    setTabChoice(null)
     setInternalTranslation('')
     setAdvancedOpen(false)
   }, [selectedTicket?.id])
@@ -151,8 +161,12 @@ export function TicketDetailDrawer({
   useEffect(() => {
     if (!selectedTicket?.id || typeof window === 'undefined') return
     const focus = new URLSearchParams(window.location.search).get('focus')
+    if (focus === 'assign') {
+      setTabChoice({ ticketId: selectedTicket.id, tab: 'details' })
+      return
+    }
     if (focus !== 'forward' && focus !== 'midrag') return
-    setActiveTab('details')
+    setTabChoice({ ticketId: selectedTicket.id, tab: 'details' })
     setAdvancedOpen(true)
     const t = window.setTimeout(() => {
       const el = document.getElementById(
@@ -210,8 +224,6 @@ export function TicketDetailDrawer({
   const showRecover =
     !!selectedTicket?.reporter_phone && selectedTicket.status !== 'CLOSED' && !!onRecoverMedia
   const hasAttachments = selectedTicketAttachments.length > 0
-  const showAttachmentsBlock =
-    loadingAttachments || hasAttachments || (!!selectedTicket?.reporter_phone && showRecover)
 
   async function translateDescriptionInternal() {
     if (onTranslateDescription) {
@@ -265,34 +277,33 @@ export function TicketDetailDrawer({
   )
 
   const mobileComfort = isMobile ? styles.mobileComfort : undefined
+  const isOpenTicket = !!selectedTicket && selectedTicket.status !== 'CLOSED'
 
-  const footerActions =
-    selectedTicket && activeTab === 'details' ? (
-      <div style={{ ...styles.drawerActions, ...(isMobile ? styles.drawerActionsMobile : {}) }}>
-        {selectedTicket.status !== 'CLOSED' && (
-          <Button
-            variant="danger"
-            size={isMobile ? 'lg' : 'md'}
-            onClick={onCloseTicket}
-            style={styles.footerButtonFull}
-          >
-            סגירת תקלה
-          </Button>
-        )}
+  const footerActions = selectedTicket ? (
+    <div style={styles.drawerActions}>
+      <Button
+        variant="primary"
+        size={isMobile ? 'lg' : 'md'}
+        onClick={onSave}
+        loading={savingTicket}
+        style={styles.saveButton}
+      >
+        שמירה
+      </Button>
+      {isOpenTicket && (
         <Button
-          variant="primary"
+          variant="secondary"
           size={isMobile ? 'lg' : 'md'}
-          onClick={onSave}
-          loading={savingTicket}
-          style={styles.footerButtonFull}
+          onClick={onCloseTicket}
+          style={styles.closeTicketButton}
         >
-          שמירה
+          סגירת תקלה
         </Button>
-      </div>
-    ) : undefined
+      )}
+    </div>
+  ) : null
 
   const drawerTitle = selectedTicket ? `תקלה #${selectedTicket.ticket_number}` : ''
-  const drawerSubtitle = selectedTicket?.project_name || 'פרטי בניין'
   const ticketAgeLabel = selectedTicket?.created_at
     ? (() => {
         const ms = Date.now() - new Date(selectedTicket.created_at).getTime()
@@ -302,346 +313,408 @@ export function TicketDetailDrawer({
         return `לפני ${Math.floor(h / 24)} ימים`
       })()
     : null
+  const drawerSubtitle = [selectedTicket?.project_name, ticketAgeLabel].filter(Boolean).join(' · ')
 
-  const drawerBody = selectedTicket ? (
-        <div style={{ ...styles.drawerContent, ...(isMobile ? styles.drawerContentMobile : {}) }}>
-          <TabBar
-            tabs={[
-              {
-                id: 'details' as const,
-                label: `פרטים${hasAttachments ? ` · ${selectedTicketAttachments.length}` : ''}`,
-              },
-              {
-                id: 'activity' as const,
-                label: `פעילות${ticketLogs.length > 0 ? ` · ${ticketLogs.length}` : ''}`,
-              },
-              { id: 'whatsapp' as const, label: 'צ׳אט' },
-            ]}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            ariaLabel="פרטי תקלה"
-            comfortable={isMobile}
+  const priority = (onPriorityChange ? draftPriority : selectedTicket?.priority) || selectedTicket?.priority || ''
+  const priorityLabel = PRIORITY_OPTIONS.find((o) => o.value === priority)?.label
+  const descriptionText = (descriptionReadOnly ? selectedTicket?.description : draftDescription) || ''
+  const needsTranslation = /[A-Za-zÀ-ÿЀ-ӿ؀-ۿ]{3,}/.test(descriptionText)
+  const assignedName = draftWorkerId ? workersMap[draftWorkerId] : ''
+
+  const badges = selectedTicket ? (
+    <>
+      <StatusBadge status={draftStatus || selectedTicket.status} size="sm" />
+      {priorityLabel && priority !== 'LOW' ? (
+        <span style={styles.priorityChip}>
+          <PriorityDot priority={priority} />
+          עדיפות {priorityLabel}
+        </span>
+      ) : null}
+    </>
+  ) : null
+
+  const tabs: { id: Tab; label: string }[] = [
+    ...(isMobile && hasChat ? [{ id: 'whatsapp' as const, label: 'וואטסאפ' }] : []),
+    {
+      id: 'details' as const,
+      label: `פרטים${hasAttachments ? ` · ${selectedTicketAttachments.length}` : ''}`,
+    },
+    {
+      id: 'activity' as const,
+      label: `פעילות${ticketLogs.length > 0 ? ` · ${ticketLogs.length}` : ''}`,
+    },
+  ]
+
+  const tabBar = (
+    <div style={styles.tabBar} role="tablist" aria-label="פרטי תקלה">
+      {tabs.map((tab) => {
+        const active = activeTab === tab.id
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => setActiveTab(tab.id)}
+            style={{
+              ...styles.tab,
+              ...(active ? styles.tabActive : null),
+              ...(active && tab.id === 'whatsapp' ? styles.tabWhatsAppActive : null),
+            }}
+          >
+            {tab.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  const chatPane =
+    selectedTicket && hasChat ? (
+      <TicketWhatsAppThread
+        key={selectedTicket.id}
+        reporterPhone={selectedTicket.reporter_phone || ''}
+        reporterName={lookedUpName || savedResidentDisplayName(storedReporterName)}
+        ticketId={selectedTicket.id}
+        attachments={selectedTicketAttachments}
+        recoveringMedia={recoveringMedia}
+        onRecoverMedia={onRecoverMedia}
+      />
+    ) : null
+
+  const detailsPane = selectedTicket ? (
+    <div style={styles.drawerContent}>
+      <section style={styles.drawerSection}>
+        <div style={styles.sectionHead}>
+          <div style={styles.drawerLabel}>תיאור התקלה</div>
+          {needsTranslation ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              loading={translating}
+              onClick={() => void translateDescriptionInternal()}
+              style={styles.linkButton}
+            >
+              תרגם לעברית
+            </Button>
+          ) : null}
+        </div>
+        {descriptionReadOnly ? (
+          <p style={styles.descriptionText}>{selectedTicket.description || '—'}</p>
+        ) : (
+          <textarea
+            value={draftDescription}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            aria-label="תיאור התקלה"
+            style={styles.drawerTextarea}
+            rows={3}
           />
+        )}
+        {translation ? (
+          <div style={styles.translationBox}>
+            <div style={styles.translationLabel}>תרגום</div>
+            {translation}
+          </div>
+        ) : null}
+      </section>
 
-          {activeTab === 'details' && (
-            <>
-              <div style={styles.decisionHeader}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <StatusBadge status={draftStatus || selectedTicket.status} />
-                  {draftPriority || selectedTicket.priority ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                      <PriorityDot priority={draftPriority || selectedTicket.priority || 'MEDIUM'} />
-                      עדיפות
-                    </span>
-                  ) : null}
-                  {ticketAgeLabel ? (
-                    <span style={{ fontSize: 12, color: theme.colors.textMuted, fontWeight: 600 }}>
-                      {ticketAgeLabel}
-                    </span>
-                  ) : null}
-                </div>
-                <div style={styles.decisionZone}>
-                  <div style={styles.drawerLabel}>שיוך עובד — החלטה ראשונה</div>
-                  <select
-                    className="app-select-input"
-                    value={draftWorkerId}
-                    onChange={(e) => onWorkerChange(e.target.value)}
-                    style={{ ...styles.drawerSelect, ...mobileComfort }}
-                  >
-                    <option value="">לא משויך</option>
-                    {Object.entries(workersMap).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedTicket.status !== 'CLOSED' ? (
-                    <SuggestWorkerAssignButton
-                      ticketId={selectedTicket.id}
-                      assignedWorkerId={draftWorkerId || selectedTicket.assigned_worker_id}
-                      ticketCreatedAt={selectedTicket.created_at}
-                      onAssigned={(workerId) => onWorkerChange(workerId)}
-                    />
-                  ) : null}
-                  <div style={styles.drawerLabel}>סטטוס</div>
-                  <Select
-                    value={draftStatus}
-                    onChange={onStatusChange}
-                    options={TICKET_STATUSES.map((status) => ({
-                      value: status,
-                      label: ticketStatusLabelHe(status),
-                    }))}
-                    style={{ width: '100%', ...mobileComfort }}
-                  />
-                </div>
-              </div>
-
-              <div style={styles.drawerSection}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <div style={styles.drawerLabel}>תיאור</div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    loading={translating}
-                    onClick={() => void translateDescriptionInternal()}
-                  >
-                    תרגם לעברית
-                  </Button>
-                </div>
-                {descriptionReadOnly ? (
-                  <div style={styles.descriptionBox}>{selectedTicket.description || '—'}</div>
-                ) : (
-                  <textarea
-                    value={draftDescription}
-                    onChange={(e) => onDescriptionChange(e.target.value)}
-                    style={{ ...styles.drawerTextarea, ...(isMobile ? styles.drawerTextareaMobile : {}) }}
-                    rows={isMobile ? 5 : 4}
-                  />
-                )}
-                {translation ? (
-                  <div style={styles.translationBox}>
-                    <div style={styles.translationLabel}>תרגום</div>
-                    {translation}
-                  </div>
-                ) : null}
-              </div>
-
-              {selectedTicket.status !== 'CLOSED' && (
-                <div style={styles.drawerSection}>
-                  <Button
-                    variant="secondary"
-                    size={isMobile ? 'lg' : 'md'}
-                    type="button"
-                    onClick={goCreateMaintenanceTask}
-                    style={styles.footerButtonFull}
-                  >
-                    יצירת משימת אחזקה
-                  </Button>
-                </div>
-              )}
-
-              <div style={{ ...styles.formRow, ...(isMobile ? styles.formRowMobile : {}) }}>
-                <div style={styles.drawerSection}>
-                  <div style={styles.drawerLabel}>מדווח</div>
-                  {selectedTicket.reporter_phone ? (
-                    <a href={`tel:${selectedTicket.reporter_phone}`} style={styles.phoneLink}>
-                      {reporterLabel || selectedTicket.reporter_phone}
-                    </a>
-                  ) : (
-                    <div style={styles.drawerValue}>{reporterLabel || '—'}</div>
-                  )}
-                </div>
-                <div style={styles.drawerSection}>
-                  <div style={styles.drawerLabel}>נוצר</div>
-                  <div style={styles.drawerValue}>
-                    {selectedTicket.created_at
-                      ? new Date(selectedTicket.created_at).toLocaleDateString('he-IL', {
-                          day: 'numeric',
-                          month: 'long',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : '—'}
-                  </div>
-                </div>
-              </div>
-
-              {showAttachmentsBlock && (
-                <div style={styles.drawerSection}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div style={styles.drawerLabel}>
-                      מדיה / קבצים מצורפים
-                      {hasAttachments ? ` (${selectedTicketAttachments.length})` : ''}
-                    </div>
-                    {showRecover && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        type="button"
-                        loading={recoveringMedia}
-                        onClick={() => void onRecoverMedia?.()}
-                      >
-                        שחזר תמונה/וידאו מ-WhatsApp
-                      </Button>
-                    )}
-                  </div>
-                  {loadingAttachments ? (
-                    <p style={styles.loadingState}>טוען קבצים…</p>
-                  ) : hasAttachments ? (
-                    <div style={styles.attachmentGrid}>
-                      {selectedTicketAttachments.map((attachment) => (
-                        <button
-                          key={attachment.id}
-                          type="button"
-                          onClick={() => {
-                            const mime = attachment.mime_type || ''
-                            if (mime.startsWith('image/')) {
-                              onSelectImage(getImageUrl(attachment), 'image')
-                            } else if (mime.startsWith('video/')) {
-                              onSelectImage(getImageUrl(attachment), 'video')
-                            }
-                          }}
-                          style={styles.attachmentThumb}
-                        >
-                          <TicketAttachmentThumb
-                            mimeType={attachment.mime_type || ''}
-                            url={getImageUrl(attachment)}
-                            fileName={attachment.file_name || ''}
-                            imageStyle={styles.attachmentImg}
-                            videoStyle={styles.attachmentVideo}
-                            fileStyle={styles.attachmentFile}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p style={styles.emptyAttachments}>
-                      אין קבצים עדיין — לחצו «שחזר תמונה/וידאו מ-WhatsApp», או פתחו את טאב WhatsApp דייר.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {(hasAdvancedActions || ticketLogs.length > 0 || drawerLoading) && (
-                <CollapsibleSection
-                  title="פעולות מתקדמות"
-                  open={advancedOpen}
-                  onToggle={() => setAdvancedOpen((v) => !v)}
+      {(loadingAttachments || hasAttachments) && (
+        <section style={styles.drawerSection}>
+          <div style={styles.drawerLabel}>
+            תמונות וקבצים
+            {hasAttachments ? ` (${selectedTicketAttachments.length})` : ''}
+          </div>
+          {loadingAttachments ? (
+            <p style={styles.loadingState}>טוען קבצים…</p>
+          ) : (
+            <div style={styles.attachmentGrid}>
+              {selectedTicketAttachments.map((attachment) => (
+                <button
+                  key={attachment.id}
+                  type="button"
+                  aria-label={attachment.file_name || 'קובץ מצורף'}
+                  onClick={() => {
+                    const mime = attachment.mime_type || ''
+                    if (mime.startsWith('image/')) {
+                      onSelectImage(getImageUrl(attachment), 'image')
+                    } else if (mime.startsWith('video/')) {
+                      onSelectImage(getImageUrl(attachment), 'video')
+                    }
+                  }}
+                  style={styles.attachmentThumb}
                 >
-                  {onPriorityChange && (
-                    <div style={styles.drawerSection}>
-                      <div style={styles.drawerLabel}>עדיפות</div>
-                      <Select
-                        value={draftPriority}
-                        onChange={onPriorityChange}
-                        options={PRIORITY_OPTIONS}
-                        style={{ width: '100%' }}
-                      />
-                    </div>
-                  )}
-
-                  {onLoadMergeCandidates && selectedTicket.status !== 'CLOSED' && (
-                    <div style={styles.drawerSection}>
-                      <div style={styles.drawerLabel}>מיזוג תקלות</div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        type="button"
-                        loading={mergeLoading}
-                        onClick={() => void onLoadMergeCandidates()}
-                        style={{ width: '100%' }}
-                      >
-                        טען תקלות פתוחות מאותו בניין
-                      </Button>
-                      {mergeCandidates.length > 0 && (
-                        <div style={styles.mergeList}>
-                          {mergeCandidates.map((c) => (
-                            <div key={c.id} style={styles.mergeRow}>
-                              <span style={styles.mergeText}>
-                                #{c.ticket_number} — {(c.description || '').slice(0, 60)}
-                                {(c.description?.length || 0) > 60 ? '…' : ''}
-                              </span>
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                type="button"
-                                loading={savingTicket}
-                                onClick={() => void onMerge?.(c.id)}
-                              >
-                                מזג לכאן
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <EntityRecommendations entityType="ticket" entityId={selectedTicket.id} />
-
-                  {onTicketForwarded && (
-                    <>
-                      <ForwardToProfessionalBlock
-                        ticketId={selectedTicket.id}
-                        professionals={professionals}
-                        onForwarded={onTicketForwarded}
-                      />
-                      <div id="ticket-midrag-block">
-                        <TicketMidragBlock ticketId={selectedTicket.id} isMobile={isMobile} />
-                      </div>
-                    </>
-                  )}
-
-                  {(onCancel || onDelete) && (
-                    <div style={styles.advancedDanger}>
-                      {onCancel && (
-                        <Button variant="secondary" onClick={onCancel} style={{ width: '100%' }}>
-                          ביטול
-                        </Button>
-                      )}
-                      {onDelete && (
-                        <Button
-                          variant="danger"
-                          onClick={() => void onDelete()}
-                          loading={deletingTicket}
-                          style={{ width: '100%' }}
-                        >
-                          מחק תקלה
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </CollapsibleSection>
-              )}
-            </>
-          )}
-
-          {activeTab === 'activity' && (
-            <div style={styles.drawerSection}>
-              <div style={styles.drawerLabel}>היסטוריית פעולות</div>
-              {drawerLoading ? (
-                <div style={styles.loadingState}>טוען...</div>
-              ) : ticketLogs.length === 0 ? (
-                <div style={styles.emptyLogs}>אין פעילות עדיין</div>
-              ) : (
-                <div style={styles.logsList}>
-                  {ticketLogs.map((log) => (
-                    <div key={log.id} style={styles.logItem}>
-                      <div style={styles.logHeader}>
-                        <span style={styles.logAction}>{formatLogTitle(log.action_type)}</span>
-                        <span style={styles.logTime}>
-                          {new Date(log.created_at).toLocaleDateString('he-IL', {
-                            day: 'numeric',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                      </div>
-                      {log.notes && <div style={styles.logNotes}>{log.notes}</div>}
-                    </div>
-                  ))}
-                </div>
-              )}
+                  <TicketAttachmentThumb
+                    mimeType={attachment.mime_type || ''}
+                    url={getImageUrl(attachment)}
+                    fileName={attachment.file_name || ''}
+                    imageStyle={styles.attachmentImg}
+                    videoStyle={styles.attachmentVideo}
+                    fileStyle={styles.attachmentFile}
+                  />
+                </button>
+              ))}
             </div>
           )}
+        </section>
+      )}
 
-          {activeTab === 'whatsapp' && selectedTicket.reporter_phone && (
-            <TicketWhatsAppThread
-              reporterPhone={selectedTicket.reporter_phone}
-              ticketId={selectedTicket.id}
-              attachments={selectedTicketAttachments}
-              recoveringMedia={recoveringMedia}
-              onRecoverMedia={onRecoverMedia}
-            />
-          )}
-          {activeTab === 'whatsapp' && !selectedTicket.reporter_phone && (
-            <p style={{ color: theme.colors.textMuted, fontSize: 13 }}>אין טלפון דייר לתקלה זו.</p>
-          )}
+      <section style={styles.handlingCard}>
+        <label style={styles.field}>
+          <span style={styles.drawerLabel}>עובד מטפל</span>
+          <Select
+            value={draftWorkerId}
+            onChange={onWorkerChange}
+            placeholder="לא משויך"
+            options={Object.entries(workersMap).map(([id, name]) => ({ value: id, label: name }))}
+            style={{ ...styles.drawerSelect, ...mobileComfort }}
+          />
+        </label>
+        {isOpenTicket ? (
+          <SuggestWorkerAssignButton
+            ticketId={selectedTicket.id}
+            assignedWorkerId={draftWorkerId || selectedTicket.assigned_worker_id}
+            ticketCreatedAt={selectedTicket.created_at}
+            onAssigned={(workerId) => onWorkerChange(workerId)}
+          />
+        ) : null}
+        <label style={styles.field}>
+          <span style={styles.drawerLabel}>סטטוס</span>
+          <Select
+            value={draftStatus}
+            onChange={onStatusChange}
+            options={TICKET_STATUSES.map((status) => ({
+              value: status,
+              label: ticketStatusLabelHe(status),
+            }))}
+            style={{ ...styles.drawerSelect, ...mobileComfort }}
+          />
+        </label>
+      </section>
+
+      <dl style={styles.metaList}>
+        <div style={styles.metaRow}>
+          <dt style={styles.drawerLabel}>מדווח</dt>
+          <dd style={styles.drawerValue}>
+            {selectedTicket.reporter_phone ? (
+              <a href={`tel:${selectedTicket.reporter_phone}`} style={styles.phoneLink}>
+                {reporterLabel || selectedTicket.reporter_phone}
+              </a>
+            ) : (
+              reporterLabel || '—'
+            )}
+          </dd>
         </div>
+        <div style={styles.metaRow}>
+          <dt style={styles.drawerLabel}>נפתחה</dt>
+          <dd style={styles.drawerValue}>
+            {selectedTicket.created_at
+              ? new Date(selectedTicket.created_at).toLocaleDateString('he-IL', {
+                  day: 'numeric',
+                  month: 'long',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '—'}
+          </dd>
+        </div>
+      </dl>
+
+      {(hasAdvancedActions || isOpenTicket || ticketLogs.length > 0 || drawerLoading) && (
+        <section style={styles.moreSection}>
+          <button
+            type="button"
+            style={styles.moreToggle}
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((v) => !v)}
+          >
+            <span>פעולות נוספות</span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+              style={{ transform: advancedOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {advancedOpen ? (
+            <div style={styles.moreBody}>
+            {onPriorityChange && (
+              <label style={styles.field}>
+                <span style={styles.drawerLabel}>עדיפות</span>
+                <Select
+                  value={draftPriority}
+                  onChange={onPriorityChange}
+                  options={PRIORITY_OPTIONS}
+                  style={styles.drawerSelect}
+                />
+              </label>
+            )}
+
+            <div style={styles.secondaryActions}>
+              {isOpenTicket && (
+                <Button variant="secondary" size="sm" type="button" onClick={goCreateMaintenanceTask} style={styles.secondaryAction}>
+                  יצירת משימת אחזקה
+                </Button>
+              )}
+              {!needsTranslation && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  loading={translating}
+                  onClick={() => void translateDescriptionInternal()}
+                  style={styles.secondaryAction}
+                >
+                  תרגם לעברית
+                </Button>
+              )}
+              {showRecover && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  loading={recoveringMedia}
+                  onClick={() => void onRecoverMedia?.()}
+                  style={styles.secondaryAction}
+                >
+                  שחזר תמונה/וידאו מ-WhatsApp
+                </Button>
+              )}
+            </div>
+
+            {onLoadMergeCandidates && isOpenTicket && (
+              <div style={styles.drawerSection}>
+                <div style={styles.drawerLabel}>מיזוג תקלות</div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  loading={mergeLoading}
+                  onClick={() => void onLoadMergeCandidates()}
+                  style={{ width: '100%' }}
+                >
+                  טען תקלות פתוחות מאותו בניין
+                </Button>
+                {mergeCandidates.length > 0 && (
+                  <div style={styles.mergeList}>
+                    {mergeCandidates.map((c) => (
+                      <div key={c.id} style={styles.mergeRow}>
+                        <span style={styles.mergeText}>
+                          #{c.ticket_number} — {(c.description || '').slice(0, 60)}
+                          {(c.description?.length || 0) > 60 ? '…' : ''}
+                        </span>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          type="button"
+                          loading={savingTicket}
+                          onClick={() => void onMerge?.(c.id)}
+                        >
+                          מזג לכאן
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <EntityRecommendations entityType="ticket" entityId={selectedTicket.id} />
+
+            {onTicketForwarded && (
+              <>
+                <ForwardToProfessionalBlock
+                  ticketId={selectedTicket.id}
+                  professionals={professionals}
+                  onForwarded={onTicketForwarded}
+                />
+                <div id="ticket-midrag-block">
+                  <TicketMidragBlock ticketId={selectedTicket.id} isMobile={isMobile} />
+                </div>
+              </>
+            )}
+
+            {(onCancel || onDelete) && (
+              <div style={styles.advancedDanger}>
+                {onCancel && (
+                  <Button variant="secondary" onClick={onCancel} style={{ width: '100%' }}>
+                    ביטול
+                  </Button>
+                )}
+                {onDelete && (
+                  <Button
+                    variant="danger"
+                    onClick={() => void onDelete()}
+                    loading={deletingTicket}
+                    style={{ width: '100%' }}
+                  >
+                    מחק תקלה
+                  </Button>
+                )}
+              </div>
+            )}
+            </div>
+          ) : null}
+        </section>
+      )}
+    </div>
   ) : null
+
+  const activityPane = (
+    <div style={styles.drawerSection}>
+      <div style={styles.drawerLabel}>היסטוריית פעולות</div>
+      {drawerLoading ? (
+        <div style={styles.loadingState}>טוען...</div>
+      ) : ticketLogs.length === 0 ? (
+        <div style={styles.emptyLogs}>אין פעילות עדיין</div>
+      ) : (
+        <div style={styles.logsList}>
+          {ticketLogs.map((log) => (
+            <div key={log.id} style={styles.logItem}>
+              <span style={styles.logDot} aria-hidden />
+              <div style={styles.logHeader}>
+                <span style={styles.logAction}>{formatLogTitle(log.action_type)}</span>
+                <span style={styles.logTime}>
+                  {new Date(log.created_at).toLocaleDateString('he-IL', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+              {log.notes && <div style={styles.logNotes}>{log.notes}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
+  // Details stay mounted so the worker suggestion is loaded once and ready on tab switch.
+  const sidePanes = (
+    <>
+      <div
+        style={{ ...styles.scrollPane, display: activeTab === 'details' ? 'block' : 'none' }}
+        role="tabpanel"
+      >
+        {detailsPane}
+      </div>
+      {activeTab === 'activity' ? (
+        <div style={styles.scrollPane} role="tabpanel">
+          {activityPane}
+        </div>
+      ) : null}
+    </>
+  )
 
   if (isMobile) {
     return (
@@ -650,25 +723,60 @@ export function TicketDetailDrawer({
         onClose={onClose}
         title={drawerTitle}
         subtitle={drawerSubtitle}
-        footer={footerActions}
+        badges={badges}
+        footer={activeTab === 'details' ? footerActions : undefined}
+        keyboardFrame={keyboardFrame}
       >
-        {drawerBody}
+        {selectedTicket ? (
+          <>
+            {tabBar}
+            {hasChat ? (
+              // Keep the chat mounted so a half-written reply survives a look at the details.
+              <div style={{ ...styles.chatColumn, display: activeTab === 'whatsapp' ? 'flex' : 'none' }}>
+                {!keyboardFrame && descriptionText ? (
+                  <button type="button" style={styles.summaryStrip} onClick={() => setActiveTab('details')}>
+                    <span style={styles.summaryText}>{descriptionText}</span>
+                    {assignedName || isOpenTicket ? (
+                      <span style={assignedName ? styles.summaryMeta : styles.summaryAssign}>
+                        {assignedName || 'שיוך עובד'}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : null}
+                {chatPane}
+              </div>
+            ) : null}
+            {sidePanes}
+          </>
+        ) : null}
       </TicketDetailMobileShell>
     )
   }
 
   return (
-    <Drawer
+    <TicketDetailMobileShell
       open={!!selectedTicket}
       onClose={onClose}
       title={drawerTitle}
       subtitle={drawerSubtitle}
-      isMobile={false}
-      placement="center"
-      footer={footerActions}
+      badges={badges}
+      wide
+      compact={!hasChat}
     >
-      {drawerBody}
-    </Drawer>
+      {selectedTicket ? (
+        <div style={hasChat ? styles.workspace : styles.workspaceSingle}>
+          {hasChat ? <div style={styles.chatColumn}>{chatPane}</div> : null}
+          <aside
+            style={hasChat ? styles.sidePane : { ...styles.sidePane, borderInlineStart: 'none' }}
+            aria-label="פרטי התקלה"
+          >
+            {tabBar}
+            {sidePanes}
+            {activeTab === 'details' ? <div style={styles.sideFooter}>{footerActions}</div> : null}
+          </aside>
+        </div>
+      ) : null}
+    </TicketDetailMobileShell>
   )
 }
 
@@ -732,129 +840,284 @@ function TicketMidragBlock({ ticketId, isMobile }: { ticketId: string; isMobile:
 }
 
 const styles: Record<string, CSSProperties> = {
+  workspace: {
+    flex: 1,
+    minHeight: 0,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) clamp(320px, 36%, 400px)',
+    gridTemplateRows: 'minmax(0, 1fr)',
+  },
+  chatColumn: {
+    flex: 1,
+    minHeight: 0,
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  sidePane: {
+    minHeight: 0,
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    borderInlineStart: `1px solid ${theme.colors.border}`,
+    background: theme.colors.surfaceElevated,
+  },
+  sideFooter: {
+    flexShrink: 0,
+    padding: '12px 16px',
+    borderTop: `1px solid ${theme.colors.border}`,
+    background: theme.colors.surface,
+  },
+  scrollPane: {
+    flex: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    WebkitOverflowScrolling: 'touch',
+    padding: 16,
+  },
+  tabBar: {
+    display: 'flex',
+    flexShrink: 0,
+    padding: '0 8px',
+    borderBottom: `1px solid ${theme.colors.border}`,
+    background: theme.colors.surfaceElevated,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    padding: '8px 6px',
+    borderWidth: '0 0 2px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
+    marginBottom: -1,
+    background: 'transparent',
+    color: theme.colors.textMuted,
+    fontFamily: 'inherit',
+    fontSize: 14,
+    fontWeight: 500,
+    cursor: 'pointer',
+  },
+  tabActive: {
+    color: theme.colors.primary,
+    borderColor: theme.colors.primary,
+    fontWeight: 700,
+  },
+  tabWhatsAppActive: {
+    color: '#008069',
+    borderColor: '#00a884',
+  },
+  priorityChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    fontSize: 12,
+    fontWeight: 600,
+    color: theme.colors.textSecondary,
+  },
+  summaryStrip: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    flexShrink: 0,
+    width: '100%',
+    padding: '9px 14px',
+    border: 'none',
+    borderBottom: `1px solid ${theme.colors.border}`,
+    background: theme.colors.background,
+    fontFamily: 'inherit',
+    textAlign: 'right',
+    cursor: 'pointer',
+  },
+  summaryText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    color: theme.colors.textPrimary,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  summaryMeta: {
+    flexShrink: 0,
+    maxWidth: '40%',
+    fontSize: 12,
+    fontWeight: 600,
+    color: theme.colors.textSecondary,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  summaryAssign: {
+    flexShrink: 0,
+    fontSize: 12,
+    fontWeight: 700,
+    color: theme.colors.primary,
+  },
+  workspaceSingle: {
+    flex: 1,
+    minHeight: 0,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gridTemplateRows: 'minmax(0, 1fr)',
+  },
   drawerContent: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '20px',
-  },
-  drawerContentMobile: {
-    gap: '18px',
-  },
-  decisionHeader: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-    padding: '14px 16px',
-    borderRadius: theme.radius.lg,
-    border: `1px solid ${theme.colors.border}`,
-    background: theme.colors.surface,
-    boxShadow: theme.shadows.xs,
-  },
-  decisionZone: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
+    gap: 18,
   },
   drawerSection: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: 8,
   },
-  formRow: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '16px',
+  sectionHead: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
   },
-  formRowMobile: {
-    gridTemplateColumns: '1fr',
+  linkButton: {
+    height: 'auto',
+    minHeight: 0,
+    padding: '2px 4px',
+    color: theme.colors.primary,
   },
   drawerLabel: {
-    fontSize: '12px',
+    fontSize: 12,
     fontWeight: 600,
     color: theme.colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
   },
   drawerValue: {
-    fontSize: '14px',
+    margin: 0,
+    fontSize: 14,
     color: theme.colors.textPrimary,
+    textAlign: 'left',
   },
-  descriptionBox: {
-    padding: '12px 14px',
-    borderRadius: theme.radius.md,
-    background: theme.colors.surfaceElevated,
-    border: `1px solid ${theme.colors.border}`,
-    fontSize: '14px',
+  descriptionText: {
+    margin: 0,
+    fontSize: 16,
+    fontWeight: 500,
     color: theme.colors.textPrimary,
     lineHeight: 1.5,
     whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
+  },
+  handlingCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+    padding: 14,
+    borderRadius: theme.radius.lg,
+    border: `1px solid ${theme.colors.border}`,
+    background: theme.colors.background,
+  },
+  field: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6,
+  },
+  metaList: {
+    margin: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 10,
+  },
+  metaRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 12,
   },
   phoneLink: {
-    fontSize: '14px',
+    fontSize: 14,
     color: theme.colors.primary,
     textDecoration: 'none',
     fontWeight: 500,
   },
   drawerSelect: {
     width: '100%',
+    minWidth: 0,
     maxWidth: '100%',
-    boxSizing: 'border-box',
-    background: theme.colors.surfaceElevated,
-    border: `1px solid ${theme.colors.border}`,
-    borderRadius: theme.radius.md,
-    padding: '10px 14px',
-    fontSize: '16px',
-    color: theme.colors.textPrimary,
-    outline: 'none',
-    cursor: 'pointer',
+    fontSize: 16,
+    padding: '8px 14px 8px 38px',
+    background: `${theme.colors.surfaceElevated} url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat left 12px center / 16px`,
   },
   drawerTextarea: {
     width: '100%',
     maxWidth: '100%',
     boxSizing: 'border-box',
     background: theme.colors.surfaceElevated,
-    border: `1px solid ${theme.colors.border}`,
+    border: `1px solid ${theme.colors.inputBorder}`,
     borderRadius: theme.radius.md,
-    padding: '12px 14px',
-    fontSize: '16px',
+    padding: '10px 12px',
+    fontSize: 16,
+    fontFamily: 'inherit',
     color: theme.colors.textPrimary,
     outline: 'none',
     resize: 'vertical',
-    minHeight: '100px',
+    minHeight: 84,
     lineHeight: 1.5,
   },
   drawerActions: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
+    gap: 8,
   },
-  drawerActionsMobile: {
-    gap: '12px',
+  saveButton: {
+    flex: 1,
+    minWidth: 0,
   },
-  footerButtonFull: {
-    width: '100%',
-    minHeight: '48px',
+  closeTicketButton: {
+    flexShrink: 0,
+    color: theme.colors.error,
   },
   mobileComfort: {
-    minHeight: '48px',
-    padding: '12px 16px',
-    fontSize: '16px',
+    minHeight: 48,
+    height: 48,
   },
-  drawerTextareaMobile: {
-    minHeight: '120px',
-    padding: '14px 16px',
+  moreSection: {
+    borderTop: `1px solid ${theme.colors.border}`,
+  },
+  moreToggle: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    minHeight: 44,
+    padding: '10px 0',
+    border: 'none',
+    background: 'transparent',
+    color: theme.colors.textSecondary,
+    fontFamily: 'inherit',
+    fontSize: 14,
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  moreBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 14,
+    paddingTop: 4,
+  },
+  secondaryActions: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+  },
+  secondaryAction: {
+    width: '100%',
   },
   advancedDanger: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    paddingTop: '4px',
+    gap: 8,
+    paddingTop: 10,
     borderTop: `1px solid ${theme.colors.border}`,
   },
   attachmentGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
-    gap: '10px',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))',
+    gap: 8,
   },
   attachmentThumb: {
     width: '100%',
@@ -883,92 +1146,98 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
-    fontSize: '11px',
+    fontSize: 11,
     color: theme.colors.textMuted,
-    padding: '8px',
+    padding: 8,
     textAlign: 'center',
     wordBreak: 'break-word',
   },
   mergeList: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: 8,
   },
   mergeRow: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '8px',
+    gap: 8,
     padding: '10px 12px',
     background: theme.colors.muted,
     borderRadius: theme.radius.md,
   },
   mergeText: {
-    fontSize: '14px',
+    fontSize: 14,
     flex: 1,
   },
   emptyLogs: {
-    fontSize: '13px',
+    fontSize: 13,
     color: theme.colors.textMuted,
     padding: '8px 0',
   },
   logsList: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
+    gap: 16,
+    marginInlineStart: 4,
+    paddingInlineStart: 16,
+    borderInlineStart: `2px solid ${theme.colors.border}`,
   },
   logItem: {
-    padding: '12px',
-    borderRadius: theme.radius.md,
-    background: theme.colors.surfaceElevated,
-    border: `1px solid ${theme.colors.border}`,
+    position: 'relative',
+  },
+  logDot: {
+    position: 'absolute',
+    insetInlineStart: -22,
+    top: 5,
+    width: 10,
+    height: 10,
+    borderRadius: '50%',
+    background: theme.colors.primary,
+    boxShadow: `0 0 0 3px ${theme.colors.surfaceElevated}`,
   },
   logHeader: {
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '4px',
+    alignItems: 'baseline',
+    gap: 8,
   },
   logAction: {
-    fontSize: '13px',
+    fontSize: 14,
     fontWeight: 600,
     color: theme.colors.textPrimary,
   },
   logTime: {
-    fontSize: '11px',
+    fontSize: 12,
     color: theme.colors.textMuted,
+    whiteSpace: 'nowrap',
   },
   logNotes: {
-    fontSize: '13px',
+    marginTop: 4,
+    fontSize: 13,
     color: theme.colors.textSecondary,
-    lineHeight: 1.4,
+    lineHeight: 1.45,
+    overflowWrap: 'anywhere',
   },
   loadingState: {
-    fontSize: '13px',
+    fontSize: 13,
     color: theme.colors.textMuted,
     padding: '8px 0',
     margin: 0,
   },
-  emptyAttachments: {
-    fontSize: '13px',
-    color: theme.colors.textMuted,
-    margin: 0,
-  },
   translationBox: {
-    padding: '12px 14px',
+    padding: '10px 12px',
     borderRadius: theme.radius.md,
     background: theme.colors.muted,
     borderInlineStart: `3px solid ${theme.colors.primary}`,
-    fontSize: '14px',
+    fontSize: 14,
     color: theme.colors.textPrimary,
     lineHeight: 1.5,
   },
   translationLabel: {
-    fontSize: '11px',
+    fontSize: 12,
     fontWeight: 600,
     color: theme.colors.textMuted,
-    marginBottom: '6px',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.05em',
+    marginBottom: 4,
   },
 }
