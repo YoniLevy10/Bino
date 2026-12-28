@@ -14,6 +14,12 @@ export function isComposioMailEnabled(): boolean {
   return process.env.COMPOSIO_MAIL_ENABLED === 'true' && Boolean(getComposioApiKey())
 }
 
+class ComposioError extends Error {
+  constructor(public status: number, public slug: string) {
+    super(`Composio HTTP ${status}${slug ? ` ${slug}` : ''}`)
+  }
+}
+
 async function call<T>(path: string, method: string, body?: unknown, timeoutMs = 20_000): Promise<T> {
   const key = getComposioApiKey()
   if (!key) throw new Error('Composio is not configured')
@@ -27,7 +33,10 @@ async function call<T>(path: string, method: string, body?: unknown, timeoutMs =
     timeoutMs
   )
   if (!res) throw new Error('Composio request timed out')
-  if (!res.ok) throw new Error(`Composio HTTP ${res.status}`)
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: { slug?: string } }
+    throw new ComposioError(res.status, err.error?.slug ?? '')
+  }
   return (await res.json().catch(() => ({}))) as T
 }
 
@@ -85,7 +94,13 @@ export async function proxyGet<T>(
       parameters: Object.entries(query).map(([name, value]) => ({ name, value, type: 'query' })),
     },
     30_000
-  )
+  ).catch((e: unknown) => {
+    // An expired or removed connection surfaces as a Composio error before reaching the provider.
+    if (e instanceof ComposioError && (e.slug === 'TOOL_AUTH_BadConnectedAccountState' || e.status === 404)) {
+      throw new MailProxyError(401)
+    }
+    throw e
+  })
   if (res.status < 200 || res.status >= 300) throw new MailProxyError(res.status)
   return res.data
 }
