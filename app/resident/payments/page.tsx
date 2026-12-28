@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
+import { useSearchParams } from 'next/navigation'
 import {
   ResidentAlert,
   ResidentCard,
@@ -43,25 +42,25 @@ function PaymentsUnavailable() {
 }
 
 function PaymentsInner() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const returned = searchParams.get('returned') === '1'
   const [charges, setCharges] = useState<Charge[]>([])
   const [openBalance, setOpenBalance] = useState(0)
   const [error, setError] = useState('')
   const [payingId, setPayingId] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
-    if (!isResidentPaymentsEnabled()) {
-      router.replace('/resident')
-      return
-    }
     let cancelled = false
     ;(async () => {
       try {
         const res = await fetch('/api/resident/charges')
         const json = await res.json()
         if (cancelled) return
+        if (res.status === 404) {
+          setUnavailable(true)
+          return
+        }
         if (!res.ok) {
           setError(json.error || 'טעינת חיובים נכשלה')
           return
@@ -75,9 +74,9 @@ function PaymentsInner() {
     return () => {
       cancelled = true
     }
-  }, [router])
+  }, [])
 
-  if (!isResidentPaymentsEnabled()) {
+  if (unavailable) {
     return <PaymentsUnavailable />
   }
 
@@ -179,9 +178,6 @@ function statusLabel(c: Charge): string {
 }
 
 export default function ResidentPaymentsPage() {
-  if (!isResidentPaymentsEnabled()) {
-    return <PaymentsUnavailable />
-  }
   return (
     <Suspense fallback={<ResidentMuted>טוען…</ResidentMuted>}>
       <PaymentsInner />

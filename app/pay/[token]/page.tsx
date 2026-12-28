@@ -28,7 +28,14 @@ type PayPayload = {
   resident_name: string | null
   apartment_number: string | null
   project_name: string | null
-  pay_options?: { card: boolean; bank: { account: string; reference: string | null } | null }
+  pay_options?: {
+    card: boolean
+    bank: { account: string; reference: string | null } | null
+    remaining?: number
+    standing_order?: { available: boolean; active: boolean; last4: string | null } | null
+  }
+  receipts?: Array<{ id: string; amount: number; method: string; provider: string; url: string | null; paid_at: string }>
+  standing_order?: { active: boolean; last4: string | null; max_amount: number } | null
 }
 
 export default function PublicPayPage() {
@@ -44,6 +51,7 @@ export default function PublicPayPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [returnedFromCard, setReturnedFromCard] = useState(false)
+  const [saveCard, setSaveCard] = useState(false)
   const cardConfirm = useRef<Promise<unknown> | null>(null)
 
   useEffect(() => {
@@ -171,7 +179,7 @@ export default function PublicPayPage() {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'start', email: email.trim() || null }),
+          body: JSON.stringify({ action: 'start', email: email.trim() || null, save_card: saveCard }),
         },
         60_000
       )
@@ -184,6 +192,24 @@ export default function PublicPayPage() {
       window.location.href = json.url
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'לא הצלחנו לפתוח את דף התשלום')
+      setSaving(false)
+    }
+  }
+
+  async function cancelStanding() {
+    if (!window.confirm('לבטל את הוראת הקבע?')) return
+    setSaving(true)
+    try {
+      const res = await fetchWithTimeout(
+        `/api/public/pay/${encodeURIComponent(token)}/card`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel_standing_order' }) },
+        60_000
+      )
+      if (res.ok) setData((prev) => (prev ? { ...prev, standing_order: null } : prev))
+      else setFormError('ביטול הוראת הקבע נכשל')
+    } catch {
+      setFormError('ביטול הוראת הקבע נכשל')
+    } finally {
       setSaving(false)
     }
   }
@@ -245,11 +271,49 @@ export default function PublicPayPage() {
               <p style={styles.paidTitle}>התשלום התקבל. תודה!</p>
               {data.receipt_email_sent ? (
                 <p style={styles.metaDark}>אישור נשלח למייל.</p>
-              ) : data.receipt_email ? (
+              ) : data.receipt_email && !data.receipts?.length ? (
                 <p style={styles.metaDark}>
                   חשבונית רשמית מ-Grow נשלחת בנפרד למייל שהזנתם (אם מופעל בחשבון).
                 </p>
               ) : null}
+            </div>
+          ) : null}
+
+          {options?.remaining != null && options.remaining < Number(data.amount) ? (
+            <p style={styles.sub}>יתרה לתשלום: <b>{options.remaining.toLocaleString('he-IL')} ₪</b></p>
+          ) : null}
+
+          {data.receipts?.length ? (
+            <div style={styles.bankBox}>
+              <p style={styles.bankTitle}>אישורי תשלום</p>
+              {data.receipts.map((r) => (
+                <p key={r.id} style={styles.metaDark}>
+                  {new Date(r.paid_at).toLocaleDateString('he-IL')} · {r.amount.toLocaleString('he-IL')} ₪ ·{' '}
+                  {r.method === 'transfer' ? 'העברה בנקאית' : r.method === 'card' ? 'כרטיס אשראי' : 'תשלום'}
+                  {r.url ? (
+                    <>
+                      {' · '}
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={styles.inlineLink}>
+                        לקבלה
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          {data.standing_order ? (
+            <div style={styles.bankBox}>
+              <p style={styles.bankTitle}>{data.standing_order.active ? 'הוראת קבע פעילה' : 'הוראת קבע מושהית'}</p>
+              <p style={styles.metaDark}>
+                {data.standing_order.last4 ? `כרטיס המסתיים ב־${data.standing_order.last4} · ` : ''}
+                עד {data.standing_order.max_amount.toLocaleString('he-IL')} ₪ בכל חיוב
+              </p>
+              <button type="button" disabled={saving} style={{ ...styles.inlineLink, background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => void cancelStanding()}>
+                ביטול הוראת הקבע
+              </button>
+              {formError && !options?.card ? <p style={styles.formErr}>{formError}</p> : null}
             </div>
           ) : null}
 
@@ -307,6 +371,14 @@ export default function PublicPayPage() {
                   </Link>
                 </span>
               </label>
+              {options.standing_order?.available && !data.standing_order ? (
+                <label style={styles.checkLabel}>
+                  <input type="checkbox" checked={saveCard} onChange={(ev) => setSaveCard(ev.target.checked)} />
+                  <span>
+                    אני מאשר/ת לשמור את הכרטיס ולחייב אותו בכל חודש עד {data.amount_label}. אפשר לבטל בכל עת מעמוד זה.
+                  </span>
+                </label>
+              ) : null}
               {formError ? <p style={styles.formErr}>{formError}</p> : null}
               <button type="submit" style={styles.ctaBtn} disabled={saving || !acceptedTerms}>
                 {saving ? 'פותח…' : 'תשלום בכרטיס אשראי'}

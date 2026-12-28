@@ -107,6 +107,10 @@ final class BinoShellModel: NSObject, ObservableObject {
             guard let urlString = payload["url"] as? String,
                   let url = URL(string: urlString) else { return }
             beginOAuth(url: url)
+        case "mailConnect":
+            guard let urlString = payload["url"] as? String,
+                  let url = URL(string: urlString) else { return }
+            beginMailConnect(url: url)
         case "registerPush", "sessionReady":
             Task {
                 await BinoPushManager.shared.uploadTokenIfPossible(webView: webView)
@@ -150,6 +154,29 @@ final class BinoShellModel: NSObject, ObservableObject {
         if !session.start() {
             authSession = nil
             load(url)
+        }
+    }
+
+    func beginMailConnect(url: URL) {
+        guard AppConfig.isAllowedMailConnectStart(url) else {
+            load(AppConfig.mailConnectReturnURL(from: nil))
+            return
+        }
+        authSession?.cancel()
+        let session = ASWebAuthenticationSession(url: url, callback: .customScheme(AppConfig.nativeScheme)) { [weak self] callbackURL, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.authSession = nil
+                self.load(AppConfig.mailConnectReturnURL(from: callbackURL))
+            }
+        }
+        session.presentationContextProvider = oauthPresenter
+        session.prefersEphemeralWebBrowserSession = false
+        oauthPresenter.anchorView = webView
+        authSession = session
+        if !session.start() {
+            authSession = nil
+            UIApplication.shared.open(url)
         }
     }
 

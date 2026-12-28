@@ -9,10 +9,13 @@ import {
 } from '@/lib/composio/composio-connections'
 import { ingestExpenseDocument, isSenderAllowed, sniffMime } from '@/lib/automation/expense-inbox'
 import { senderAddress } from '@/lib/automation/expense-extract'
+import { downloadInvoiceLink, findInvoiceLinks, type InvoiceLink } from '@/lib/automation/invoice-links'
+import { openException } from '@/lib/automation/store'
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me'
 const GRAPH = 'https://graph.microsoft.com/v1.0/me'
 const MAX_MESSAGES = 20
+const MAX_LISTED = 1000
 
 export type Mailbox = {
   id: string
@@ -22,7 +25,10 @@ export type Mailbox = {
   email_address: string | null
   status: string
   last_synced_at: string | null
+  sync_cursor?: SyncCursor | null
 }
+
+type SyncCursor = { until: string; ids: string[]; failures?: Record<string, number> }
 
 export const MAILBOX_SELECT = 'id, client_id, provider, connected_account_id, email_address, status, last_synced_at'
 
@@ -42,6 +48,22 @@ type MailMessage = {
   subject: string
   body: string
   attachments: Attachment[]
+  links?: InvoiceLink[]
+}
+
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<\/?(br|p|div|tr|li|h\d)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#8362;/g, '₪')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim()
+    .slice(0, 10_000)
 }
 
 /** Per-building address on a connected mailbox, e.g. office+b123@gmail.com. */
@@ -117,6 +139,7 @@ export function parseGmailMessage(raw: { id: string; snippet?: string; payload?:
   const header = (n: string) => headers.filter((h) => h.name.toLowerCase() === n).map((h) => h.value)
   const attachments: Attachment[] = []
   let body = ''
+  let html = ''
   const walk = (part: GmailPart | undefined) => {
     if (!part) return
     if (part.filename && (part.body?.attachmentId || part.body?.data)) {
@@ -129,6 +152,8 @@ export function parseGmailMessage(raw: { id: string; snippet?: string; payload?:
       })
     } else if (part.mimeType === 'text/plain' && part.body?.data && !body) {
       body = Buffer.from(part.body.data, 'base64url').toString('utf8').slice(0, 10_000)
+    } else if (part.mimeType === 'text/html' && part.body?.data && !html) {
+      html = Buffer.from(part.body.data, 'base64url').toString('utf8').slice(0, 200_000)
     }
     part.parts?.forEach(walk)
   }
@@ -140,8 +165,9 @@ export function parseGmailMessage(raw: { id: string; snippet?: string; payload?:
       v.split(',')
     ),
     subject: header('subject')[0] ?? '',
-    body: body || raw.snippet || '',
+    body: body.trim() ? body : htmlToText(html) || raw.snippet || '',
     attachments,
+    links: findInvoiceLinks(html, body),
   }
 }
 
@@ -153,6 +179,8 @@ type GraphMessage = {
   toRecipients?: GraphAddress[]
   ccRecipients?: GraphAddress[]
   bodyPreview?: string
+  hasAttachments?: boolean
+  body?: { contentType?: string; content?: string }
 }
 
 export function parseOutlookMessage(raw: GraphMessage): MailMessage {
@@ -162,8 +190,9 @@ export function parseOutlookMessage(raw: GraphMessage): MailMessage {
     from: f?.address ? (f.name ? `${f.name.replace(/[<>"]/g, '')} <${f.address}>` : f.address) : '',
     to: [...(raw.toRecipients ?? []), ...(raw.ccRecipients ?? [])].map((r) => r.emailAddress?.address ?? '').filter(Boolean),
     subject: raw.subject ?? '',
-    body: raw.bodyPreview ?? '',
+    body: (raw.body?.content ? htmlToText(raw.body.content.slice(0, 200_000)) : '') || raw.bodyPreview || '',
     attachments: [],
+    links: raw.body?.content ? findInvoiceLinks(raw.body.content.slice(0, 200_000), raw.body.contentType === 'text' ? raw.body.content : '') : [],
   }
 }
 
@@ -221,29 +250,47 @@ async function loadRules(admin: SupabaseClient, clientId: string): Promise<Build
   })
 }
 
-async function listMessages(box: Mailbox, since: Date): Promise<Array<{ id: string; msg?: MailMessage }>> {
+const GMAIL_FILTER = '(has:attachment OR subject:(invoice OR receipt OR חשבונית OR קבלה OR "דרישת תשלום"))'
+
+/** Every candidate message in the window, oldest first. */
+async function listMessages(box: Mailbox, since: Date, until: Date): Promise<string[]> {
+  const ids: string[] = []
   if (box.provider === 'gmail') {
-    const res = await proxyGet<{ messages?: Array<{ id: string }> }>(box.client_id, box.connected_account_id, `${GMAIL}/messages`, {
-      q: `has:attachment -in:sent -in:spam -in:trash after:${Math.floor(since.getTime() / 1000)}`,
-      maxResults: '50',
-    })
-    return (res.messages ?? []).map((m) => ({ id: m.id }))
+    let pageToken: string | undefined
+    do {
+      const res: { messages?: Array<{ id: string }>; nextPageToken?: string } = await proxyGet(box.client_id, box.connected_account_id, `${GMAIL}/messages`, {
+        q: `${GMAIL_FILTER} -in:sent -in:spam -in:trash after:${Math.floor(since.getTime() / 1000)} before:${Math.ceil(until.getTime() / 1000)}`,
+        maxResults: '100',
+        ...(pageToken ? { pageToken } : {}),
+      })
+      ids.push(...(res.messages ?? []).map((m) => m.id))
+      pageToken = res.nextPageToken
+    } while (pageToken && ids.length < MAX_LISTED)
+    return ids.reverse()
   }
-  const res = await proxyGet<{ value?: GraphMessage[] }>(box.client_id, box.connected_account_id, `${GRAPH}/mailFolders/inbox/messages`, {
-    $filter: `receivedDateTime ge ${since.toISOString()} and hasAttachments eq true`,
-    $orderby: 'receivedDateTime desc',
-    $select: 'id,subject,from,toRecipients,ccRecipients,bodyPreview',
-    $top: '50',
-  })
-  return (res.value ?? []).map((m) => ({ id: m.id, msg: parseOutlookMessage(m) }))
+  for (let skip = 0; skip < MAX_LISTED * 2; skip += 100) {
+    const res = await proxyGet<{ value?: GraphMessage[] }>(box.client_id, box.connected_account_id, `${GRAPH}/mailFolders/inbox/messages`, {
+      $filter: `receivedDateTime ge ${since.toISOString()} and receivedDateTime le ${until.toISOString()}`,
+      $orderby: 'receivedDateTime asc',
+      $select: 'id,subject,hasAttachments',
+      $top: '100',
+      $skip: String(skip),
+    })
+    const page = res.value ?? []
+    ids.push(...page.filter((m) => m.hasAttachments || EXPENSE_WORDS.test(m.subject ?? '')).map((m) => m.id))
+    if (page.length < 100) break
+  }
+  return ids
 }
 
-async function loadMessage(box: Mailbox, id: string, known?: MailMessage): Promise<MailMessage> {
+async function loadMessage(box: Mailbox, id: string): Promise<MailMessage> {
   const enc = encodeURIComponent(id)
   if (box.provider === 'gmail') {
     return parseGmailMessage(await proxyGet(box.client_id, box.connected_account_id, `${GMAIL}/messages/${enc}`, { format: 'full' }))
   }
-  const msg = known ?? parseOutlookMessage(await proxyGet(box.client_id, box.connected_account_id, `${GRAPH}/messages/${enc}`))
+  const raw = await proxyGet<GraphMessage>(box.client_id, box.connected_account_id, `${GRAPH}/messages/${enc}`)
+  const msg = parseOutlookMessage(raw)
+  if (raw.hasAttachments === false) return msg
   const res = await proxyGet<{ value?: Array<{ id: string; name?: string; size?: number; contentType?: string; isInline?: boolean }> }>(
     box.client_id,
     box.connected_account_id,
@@ -268,62 +315,93 @@ async function download(box: Mailbox, messageId: string, a: Attachment): Promise
   return Buffer.from(res.contentBytes ?? '', 'base64')
 }
 
+async function ingestMessage(admin: SupabaseClient, box: Mailbox, msg: MailMessage, rules: BuildingMailRule[]) {
+  const docs = msg.attachments.filter(isDocument).slice(0, 5)
+  const view = { ...msg, filenames: docs.map((d) => d.filename) }
+  if (!looksLikeExpense(view, rules)) return { ingested: 0, outcome: 'skipped' }
+  const projectId = routeMailToBuilding(view, rules)
+  const common = { clientId: box.client_id, projectId, channel: 'email' as const, sender: msg.from, subject: msg.subject, body: msg.body }
+  let ingested = 0
+  for (const doc of docs) {
+    const bytes = await download(box, msg.id, doc)
+    if (!sniffMime(bytes)) continue
+    const res = await ingestExpenseDocument(admin, { ...common, bytes, fileName: doc.filename })
+    if (res.status === 'recorded' || res.status === 'pending_review') ingested++
+  }
+  if (docs.length) return { ingested, outcome: 'ingested' }
+
+  const links = msg.links ?? []
+  for (const link of links) {
+    if (!link.allowed) continue
+    const bytes = await downloadInvoiceLink(link.url)
+    if (!bytes || !sniffMime(bytes)) continue
+    const res = await ingestExpenseDocument(admin, { ...common, bytes, fileName: 'invoice.pdf', sourceUrl: link.url })
+    return { ingested: res.status === 'recorded' || res.status === 'pending_review' ? 1 : 0, outcome: 'ingested' }
+  }
+  if (!links[0]) return { ingested: 0, outcome: 'skipped' }
+  await openException(admin, {
+    clientId: box.client_id,
+    projectId,
+    kind: 'expense_link',
+    dedupeKey: `expense_link:${box.id}:${msg.id}`,
+    title: `חשבונית בקישור: ${msg.subject.slice(0, 80) || msg.from}`,
+    detail: `מאת ${msg.from}. פתחו את הקישור והעלו את הקובץ.`,
+    payload: { url: links[0].url, sender: msg.from },
+  })
+  return { ingested: 0, outcome: 'link' }
+}
+
 export async function syncMailbox(admin: SupabaseClient, box: Mailbox, rules: BuildingMailRule[]) {
   const now = new Date()
   // Overlap the previous run; processed ids keep this idempotent.
   const since = box.last_synced_at
-    ? new Date(Math.max(Date.parse(box.last_synced_at) - 3_600_000, now.getTime() - 7 * 86_400_000))
+    ? new Date(Math.max(Date.parse(box.last_synced_at) - 3_600_000, now.getTime() - 30 * 86_400_000))
     : new Date(now.getTime() - 3 * 86_400_000)
-  const listed = await listMessages(box, since)
-  const ids = listed.map((m) => m.id)
-  const { data: seenRows } = ids.length
-    ? await admin.from('expense_mailbox_messages').select('message_id').eq('mailbox_id', box.id).in('message_id', ids)
-    : { data: [] }
-  const seen = new Set((seenRows ?? []).map((r) => r.message_id as string))
-  const fresh = listed.filter((m) => !seen.has(m.id))
+  const cursor: SyncCursor = box.sync_cursor?.ids?.length
+    ? box.sync_cursor
+    : { until: now.toISOString(), ids: await listMessages(box, since, now) }
 
+  const seen = new Set<string>()
+  for (let i = 0; i < cursor.ids.length; i += 100) {
+    const { data } = await admin.from('expense_mailbox_messages').select('message_id').eq('mailbox_id', box.id).in('message_id', cursor.ids.slice(i, i + 100))
+    for (const r of data ?? []) seen.add(r.message_id as string)
+  }
+  const fresh = cursor.ids.filter((id) => !seen.has(id))
+  const failures: Record<string, number> = { ...(cursor.failures ?? {}) }
+  const retry: string[] = []
   let ingested = 0
-  let failed = false
-  for (const item of fresh.slice(0, MAX_MESSAGES)) {
-    let outcome = 'skipped'
+  let processed = 0
+  const started = Date.now()
+  for (const id of fresh.slice(0, MAX_MESSAGES)) {
+    if (processed > 0 && Date.now() - started > 35_000) break
+    processed++
+    let outcome = 'failed'
     try {
-      const msg = await loadMessage(box, item.id, item.msg)
-      const docs = msg.attachments.filter(isDocument).slice(0, 5)
-      const view = { ...msg, filenames: docs.map((d) => d.filename) }
-      const projectId = docs.length && looksLikeExpense(view, rules) ? routeMailToBuilding(view, rules) : null
-      if (projectId) {
-        for (const doc of docs) {
-          const bytes = await download(box, msg.id, doc)
-          if (!sniffMime(bytes)) continue
-          const res = await ingestExpenseDocument(admin, {
-            clientId: box.client_id,
-            projectId,
-            channel: 'email',
-            bytes,
-            fileName: doc.filename,
-            sender: msg.from,
-            subject: msg.subject,
-            body: msg.body,
-          })
-          if (res.status === 'recorded' || res.status === 'pending_review') ingested++
-        }
-        outcome = 'ingested'
-      }
+      const res = await ingestMessage(admin, box, await loadMessage(box, id), rules)
+      ingested += res.ingested
+      outcome = res.outcome
     } catch (e) {
       if (e instanceof MailProxyError && (e.status === 401 || e.status === 403 || e.status === 429)) throw e
-      failed = true
-      continue
+      failures[id] = (failures[id] ?? 0) + 1
+      if (failures[id] < 5) {
+        retry.push(id)
+        continue
+      }
     }
+    delete failures[id]
     await admin
       .from('expense_mailbox_messages')
-      .upsert({ mailbox_id: box.id, client_id: box.client_id, message_id: item.id, outcome }, { onConflict: 'mailbox_id,message_id', ignoreDuplicates: true })
+      .upsert({ mailbox_id: box.id, client_id: box.client_id, message_id: id, outcome }, { onConflict: 'mailbox_id,message_id', ignoreDuplicates: true })
   }
 
-  // Keep the window open while there is a backlog or a failed message.
-  const caughtUp = !failed && fresh.length <= MAX_MESSAGES
+  const rest = [...fresh.slice(processed), ...retry]
   await admin
     .from('expense_mailboxes')
-    .update({ last_synced_at: caughtUp ? now.toISOString() : (box.last_synced_at ?? since.toISOString()), last_error: null })
+    .update(
+      rest.length
+        ? { sync_cursor: { until: cursor.until, ids: rest, failures }, last_error: null }
+        : { last_synced_at: cursor.until, sync_cursor: null, last_error: null }
+    )
     .eq('id', box.id)
     .eq('client_id', box.client_id)
   return ingested
@@ -333,14 +411,13 @@ export async function syncClientMailboxes(admin: SupabaseClient, clientId: strin
   if (!isComposioMailEnabled()) return 0
   const { data } = await admin
     .from('expense_mailboxes')
-    .select(MAILBOX_SELECT)
+    .select(`${MAILBOX_SELECT}, sync_cursor`)
     .eq('client_id', clientId)
     .eq('status', 'active')
     .limit(5)
   const boxes = (data ?? []) as Mailbox[]
   if (!boxes.length) return 0
   const rules = await loadRules(admin, clientId)
-  if (!rules.length) return 0
   let total = 0
   for (const box of boxes) {
     try {

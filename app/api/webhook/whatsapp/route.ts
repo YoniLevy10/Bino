@@ -1,3 +1,4 @@
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { NextRequest, NextResponse } from 'next/server'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -135,6 +136,15 @@ export async function POST(req: NextRequest) {
     const parsedMessages = parseAllIncomingWhatsAppMessages(body)
     if (parsedMessages.length === 0) {
       // Status callbacks / empty — ACK.
+      if (isAutomationEnabled()) {
+        try {
+          const { extractWaStatuses, handleWaStatuses } = await import('@/lib/automation/messaging')
+          const statuses = extractWaStatuses(body)
+          if (statuses.length) await handleWaStatuses(supabaseAdmin, statuses)
+        } catch (e) {
+          logger.warn('WEBHOOK', 'automation status update failed', { err: e instanceof Error ? e.message : String(e) })
+        }
+      }
       return NextResponse.json({ received: true }, { status: 200 })
     }
 

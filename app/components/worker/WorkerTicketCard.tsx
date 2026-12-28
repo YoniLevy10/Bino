@@ -54,6 +54,7 @@ type WorkerTicketCardProps = {
   canMarkEscort?: boolean
   onEscort?: (note: string, file: File | null) => void
   escortBusy?: boolean
+  automationSlot?: ReactNode
 }
 
 const QUICK_STATUSES: { value: TicketStatus; label: string; tone: 'primary' | 'muted' | 'success' }[] = [
@@ -105,6 +106,7 @@ export function WorkerTicketCard({
   canMarkEscort = false,
   onEscort,
   escortBusy = false,
+  automationSlot,
 }: WorkerTicketCardProps) {
   const [descOpen, setDescOpen] = useState(false)
   const [moreStatusOpen, setMoreStatusOpen] = useState(false)
@@ -412,6 +414,8 @@ export function WorkerTicketCard({
             ) : null}
           </div>
         ) : null}
+
+        {automationSlot}
 
         <div style={styles.officeRow}>
           <button

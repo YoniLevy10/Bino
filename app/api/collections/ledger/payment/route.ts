@@ -1,3 +1,4 @@
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -85,6 +86,9 @@ export async function POST(req: Request) {
   }
 
   let updatedCharge = row
+  if (!posted.fullyPaid && isAutomationEnabled()) {
+    await admin.from('collection_charges').update({ paid_amount: posted.paidToward }).eq('id', row.id).eq('client_id', auth.ctx.clientId)
+  }
   if (posted.fullyPaid && row.status !== 'paid') {
     const paidAt = new Date().toISOString()
     const { data: updated, error: updErr } = await admin

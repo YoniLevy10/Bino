@@ -311,3 +311,23 @@ export async function notifyWorkerOpenShiftReminderPush(
     }
   })
 }
+
+/** Manager-only digest of new automation exceptions. */
+export async function notifyAutomationExceptionsPush(admin: SupabaseClient, clientId: string, count: number, first: string) {
+  const vapidOk = initWebPush()
+  const apnsOk = isApnsConfigured()
+  if (!vapidOk && !apnsOk) return
+  const title = count === 1 ? 'פריט אחד מחכה לאישורך' : `${count} פריטים מחכים לאישורך`
+  const body = first.trim().slice(0, 80) || 'פתחו את מרכז האוטומציה'
+  const url = '/automation'
+  const tag = `automation-${clientId}`
+  if (vapidOk) {
+    const { data: rows, error } = await admin.from('push_subscriptions').select('id, subscription').eq('client_id', clientId)
+    if (!error && rows?.length) {
+      await sendPushPayload(rows, JSON.stringify({ title, body, url, tag, badge: count }), async (row) => {
+        if (row.id) await admin.from('push_subscriptions').delete().eq('id', row.id)
+      })
+    }
+  }
+  if (apnsOk) await sendApnsPayloadToClient(admin, clientId, { title, body, url, badge: count, tag })
+}

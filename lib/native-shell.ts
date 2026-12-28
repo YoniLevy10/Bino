@@ -28,6 +28,7 @@ type WebkitWindow = Window & {
     version?: string
     push?: boolean
     camera?: boolean
+    mailConnect?: boolean
   }
 }
 
@@ -92,6 +93,19 @@ export function postOAuthURLToNativeShell(url: string): boolean {
   const native = nativeBridge()
   if (!native || !isAllowedOAuthURL(url)) return false
   native.postMessage({ type: OAUTH_MESSAGE, url })
+  return true
+}
+
+/** Whether this shell build can run the mailbox connection in a system auth session. */
+export function supportsNativeMailConnect(): boolean {
+  if (typeof window === 'undefined') return false
+  return Boolean(nativeBridge() && (window as WebkitWindow).BinoNative?.mailConnect)
+}
+
+export function postMailConnectToNativeShell(url: string): boolean {
+  const native = nativeBridge()
+  if (!native || !supportsNativeMailConnect()) return false
+  native.postMessage({ type: 'mailConnect', url })
   return true
 }
 

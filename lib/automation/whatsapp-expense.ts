@@ -6,7 +6,8 @@ import type { ParsedWhatsAppMessage } from '@/lib/whatsapp/whatsapp-parser'
 import { collectWorkerPhones } from '@/lib/worker/worker-phones'
 import { ingestExpenseDocument } from '@/lib/automation/expense-inbox'
 import { isAutomationEnabled } from '@/lib/automation/flags'
-import { loadPolicies } from '@/lib/automation/store'
+import { loadActivePolicies } from '@/lib/automation/store'
+import { askInSession } from '@/lib/automation/messaging'
 
 /** Only an explicit "הוצאה <building>" caption turns a WhatsApp file into an expense. */
 export function parseExpenseCaption(caption: string | null | undefined): string | null {
@@ -41,19 +42,23 @@ export function findExpenseBuilding(
   return { id: scored[0].p.id, name: scored[0].p.name ?? '' }
 }
 
-async function isStaff(admin: SupabaseClient, clientId: string, from: string, managerPhone: string | null) {
+async function findStaff(admin: SupabaseClient, clientId: string, from: string, managerPhone: string | null) {
   const phone = normalizePhone019(from)
-  if (!phone) return false
-  if (managerPhone && normalizePhone019(managerPhone) === phone) return true
+  if (!phone) return null
+  if (managerPhone && normalizePhone019(managerPhone) === phone) return { workerId: null }
   const { data } = await admin
     .from('workers')
-    .select('phone, extra_phones')
+    .select('id, phone, extra_phones')
     .eq('client_id', clientId)
     .eq('is_active', true)
     .is('deleted_at', null)
     .limit(300)
-  return (data ?? []).some((w) => collectWorkerPhones(w).some((p) => normalizePhone019(p) === phone))
+  const w = (data ?? []).find((x) => collectWorkerPhones(x).some((p) => normalizePhone019(p) === phone))
+  return w ? { workerId: (w.id as string | undefined) ?? null } : null
 }
+
+/** Empty string means the reply was already sent as an interactive prompt. */
+export const HANDLED_SILENTLY = ''
 
 /**
  * Returns a reply when the message was handled as an expense, or null to let
@@ -70,34 +75,53 @@ export async function handleWhatsAppExpense(
   const hint = parseExpenseCaption(kind === 'document' ? message.documentCaption : message.textBody)
   if (hint === null) return null
 
-  const policies = await loadPolicies(admin, clientId)
+  const { policies } = await loadActivePolicies(admin, clientId)
   if (policies.expense_intake.mode === 'off') return null
-  if (!(await isStaff(admin, clientId, message.from, input.managerPhone))) return null
+  const staff = await findStaff(admin, clientId, message.from, input.managerPhone)
+  if (!staff) return null
 
   const { data: projects } = await admin
     .from('projects')
     .select('id, name, project_code, is_active')
     .eq('client_id', clientId)
     .limit(500)
-  const building = findExpenseBuilding(
-    hint,
-    (projects ?? []).filter((p) => p.is_active !== false)
-  )
-  if (!building) return 'לא זיהיתי את הבניין. שלחו שוב את הקובץ עם הכיתוב: הוצאה <שם הבניין>'
+  const active = (projects ?? []).filter((p) => p.is_active !== false)
+  const building = findExpenseBuilding(hint, active)
 
   const media = await downloadWhatsAppMedia(message.mediaId, kind, input.accessToken)
   if (!media) return 'לא הצלחתי להוריד את הקובץ. נסו לשלוח שוב.'
   const res = await ingestExpenseDocument(admin, {
     clientId,
-    projectId: building.id,
+    projectId: building?.id ?? null,
     channel: 'whatsapp',
     bytes: media.buffer,
     fileName: message.documentName ?? null,
-    subject: `הוצאה מ־WhatsApp · ${building.name}`,
+    subject: `הוצאה מ־WhatsApp${building ? ` · ${building.name}` : hint ? ` · ${hint.slice(0, 80)}` : ''}`,
+    workerId: staff.workerId,
   }).catch(() => null)
   if (!res) return 'קליטת ההוצאה נכשלה. נסו לשלוח שוב.'
-  if (res.status === 'recorded') return `ההוצאה נרשמה בבניין ${building.name}.`
-  if (res.status === 'pending_review') return `ההוצאה התקבלה עבור ${building.name} וממתינה לאישור.`
   if (res.status === 'duplicate') return 'ההוצאה הזו כבר התקבלה.'
-  return 'אפשר לשלוח רק PDF או תמונה עד 10MB.'
+  if (res.status === 'rejected') return 'אפשר לשלוח רק PDF או תמונה עד 10MB.'
+  const assigned = building ?? active.find((p) => p.id === res.projectId)
+  if (!assigned) {
+    let choices = active
+    if (staff.workerId) {
+      const { data: profile } = await admin.from('worker_dispatch_profiles').select('project_ids').eq('worker_id', staff.workerId).maybeSingle()
+      const mine = new Set((profile?.project_ids as string[] | undefined) ?? [])
+      choices = [...active].sort((a, b) => Number(mine.has(b.id as string)) - Number(mine.has(a.id as string)))
+    }
+    choices = choices.slice(0, 10)
+    const asked = await askInSession(admin, {
+      clientId,
+      phone: message.from,
+      audience: 'worker',
+      body: 'שמרתי את החשבונית. לאיזה בניין היא שייכת?',
+      kind: 'expense_building',
+      data: { item_id: res.itemId, projects: choices.map((c) => c.id) },
+      options: choices.map((c, i) => ({ key: `p${i}`, label: (c.name as string) || 'בניין' })),
+    }).catch(() => false)
+    return asked ? HANDLED_SILENTLY : 'שמרתי את החשבונית. המנהל ישייך אותה לבניין.'
+  }
+  if (res.status === 'recorded') return `ההוצאה נרשמה בבניין ${assigned.name}.`
+  return `ההוצאה התקבלה עבור ${assigned.name} וממתינה לאישור.`
 }

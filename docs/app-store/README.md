@@ -7,6 +7,7 @@ Docs only. Dedicated **synthetic** App Review tenant. No Bamakor customer PII. N
 | [05-app-review-notes-template.md](./05-app-review-notes-template.md) | Paste-ready ASC Review Notes + credentials hygiene |
 | [06-demo-tenant-seed-plan.md](./06-demo-tenant-seed-plan.md) | Plan to create/seed **BINO App Review** (do not run from this pack) |
 | [07-screenshot-capture-checklist.md](./07-screenshot-capture-checklist.md) | Device screenshot frames 1–5 (+ optional 6–7) |
+| [08-privacy-declarations.md](./08-privacy-declarations.md) | App Privacy declarations for the automation center |
 
 ## Related (this branch)
 

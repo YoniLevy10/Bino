@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { requireSessionClientPaidAddon } from '@/lib/require-paid-addon'
 import { PAID_ADDON_KEYS } from '@/lib/addons/paid-addons'
@@ -128,8 +129,15 @@ export async function GET(req: Request) {
     }
   }
 
+  const direct = isAutomationEnabled()
+  if (direct && !ready) {
+    ready = true
+    message = 'הגבייה פעילה בהעברה בנקאית או בכרטיס אשראי דרך SUMIT.'
+  }
+
   return NextResponse.json({
     ...clientStatus,
+    direct_collections: direct,
     ready,
     message,
     hasOwnAccount:

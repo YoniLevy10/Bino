@@ -293,6 +293,8 @@ export function addSumitMaintenanceExpense(
     category: string
     description: string
     draft?: boolean
+    file?: { base64: string; filename: string } | null
+    paidOn?: string | null
   }
 ) {
   return postSumit<{ DocumentID: number }>(creds, '/accounting/documents/addexpense/', {
@@ -306,5 +308,130 @@ export function addSumitMaintenanceExpense(
     Lines: [{ Item: { Name: input.category, SearchMode: 3 }, Amount: input.amount }],
     Description: input.description,
     IsDraft: input.draft ?? true,
+    ...(input.file ? { ExpenseFile: input.file.base64, ExpenseFilename: input.file.filename } : {}),
+    ...(input.paidOn
+      ? { Payments: [{ Amount: input.amount, Type: 3, Details_BankTransfer: { DueDate: input.paidOn } }] }
+      : {}),
   })
+}
+
+export type SumitDocument = {
+  DocumentID: number
+  DocumentNumber?: number | null
+  CustomerID?: number | null
+  CustomerName?: string | null
+  Date?: string | null
+  Type?: number
+  IsDraft?: boolean | null
+  Description?: string | null
+  ExternalReference?: string | null
+  DocumentDownloadURL?: string | null
+  CompanyValue?: number | null
+}
+
+export const SUMIT_EXPENSE_TYPES = [15, 16, 17, 18]
+
+export function createSumitReceipt(
+  creds: SumitCredentials,
+  input: {
+    customer: { externalId: string; name: string; phone?: string; email?: string }
+    reference: string
+    amount: number
+    date: string
+    description: string
+    method: 'transfer' | 'card' | 'manual'
+    bankReference?: string | null
+    draft: boolean
+  }
+) {
+  const payment =
+    input.method === 'transfer'
+      ? { Amount: input.amount, Type: 3, Details_BankTransfer: { Reference: input.bankReference ?? undefined, DueDate: input.date } }
+      : { Amount: input.amount, Type: 8, Details_Other: { Type: input.method === 'card' ? 'כרטיס אשראי' : 'אחר', DueDate: input.date } }
+  return postSumit<{ DocumentID: number; DocumentNumber?: number | null; DocumentDownloadURL?: string | null }>(
+    creds,
+    '/accounting/documents/create/',
+    {
+      Details: {
+        IsDraft: input.draft,
+        Date: input.date,
+        Type: DOCUMENT_RECEIPT,
+        Customer: {
+          ExternalIdentifier: input.customer.externalId,
+          SearchMode: SEARCH_BY_EXTERNAL_ID,
+          Name: input.customer.name,
+          Phone: input.customer.phone,
+          EmailAddress: input.customer.email,
+        },
+        Description: input.description,
+        ExternalReference: input.reference,
+        Currency: CURRENCY_ILS,
+      },
+      Payments: [payment],
+    }
+  )
+}
+
+export async function listSumitDocuments(
+  creds: SumitCredentials,
+  input: { types: number[]; from: string; to: string },
+  maxPages = 5
+): Promise<SumitResult<SumitDocument[]>> {
+  const all: SumitDocument[] = []
+  for (let page = 0; page < maxPages; page++) {
+    const res = await postSumit<{ Documents?: SumitDocument[] | null; HasNextPage?: boolean }>(creds, '/accounting/documents/list/', {
+      DocumentTypes: input.types,
+      DateFrom: input.from,
+      DateTo: input.to,
+      IncludeDrafts: true,
+      Paging: { StartIndex: page * 500, PageSize: 500 },
+    })
+    if (!res.ok) return res
+    all.push(...(res.data.Documents ?? []))
+    if (!res.data.HasNextPage) return { ok: true, data: all }
+  }
+  return { ok: false, error: 'SUMIT document list exceeded the page limit', uncertain: false }
+}
+
+export function cancelSumitDocument(creds: SumitCredentials, documentId: number, reason: string) {
+  return postSumit<{ DocumentID: number }>(creds, '/accounting/documents/cancel/', { DocumentID: documentId, Description: reason })
+}
+
+export function getSumitDocumentDetails(creds: SumitCredentials, documentId: number) {
+  return postSumit<{ Document?: SumitDocument | null; DocumentDownloadURL?: string | null }>(creds, '/accounting/documents/getdetails/', {
+    DocumentID: documentId,
+  })
+}
+
+export function getSumitPaymentMethod(creds: SumitCredentials, customerId: number) {
+  return postSumit<{ PaymentMethod?: { ID?: number | null; CreditCard_LastDigits?: string | null } | null }>(
+    creds,
+    '/billing/paymentmethods/getforcustomer/',
+    { Customer: { ID: customerId }, IncludeInactive: false }
+  )
+}
+
+export function removeSumitPaymentMethod(creds: SumitCredentials, customerId: number) {
+  return postSumit<Record<string, never>>(creds, '/billing/paymentmethods/remove/', { Customer: { ID: customerId } })
+}
+
+/** Charge the card the resident saved on SUMIT's hosted page. */
+export function chargeSumitSavedCard(
+  creds: SumitCredentials,
+  input: { customerId: number; amount: number; itemName: string; description: string; draft: boolean }
+) {
+  return postSumit<{ Payment?: SumitPayment | null; DocumentID?: number | null; DocumentDownloadURL?: string | null }>(
+    creds,
+    '/billing/payments/charge/',
+    {
+      Customer: { ID: input.customerId },
+      Items: [{ Item: { Name: input.itemName, SearchMode: 3 }, Quantity: 1, UnitPrice: input.amount, Currency: CURRENCY_ILS }],
+      VATIncluded: true,
+      DocumentType: DOCUMENT_RECEIPT,
+      DocumentDescription: input.description,
+      DraftDocument: input.draft,
+      UpdateCustomerByEmail: false,
+      SendDocumentByEmail: false,
+    }
+  )
 }

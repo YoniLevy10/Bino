@@ -3,6 +3,8 @@
  * Shown in Settings → WhatsApp for the platform owner (not building managers).
  */
 
+import { AUTOMATION_TEMPLATES, type AutomationTemplate } from '@/lib/automation/message-templates'
+
 export type MetaTemplateButton =
   | { type: 'QUICK_REPLY'; text: string }
   | { type: 'URL'; text: string; url: string }
@@ -159,6 +161,24 @@ export const META_WHATSAPP_TEMPLATE_SPECS: MetaTemplateSpec[] = [
       'נדרש לאישור Meta לפני שליחה מחוץ ל-24 שעות.',
     ],
   },
+  ...Object.entries(AUTOMATION_TEMPLATES as Record<string, AutomationTemplate>).map(
+    ([key, t]): MetaTemplateSpec => ({
+      id: `automation_${key}`,
+      metaName: t.name,
+      status: 'todo',
+      category: 'Utility',
+      language: 'he',
+      languageLabel: 'עברית',
+      purpose: `אוטומציה: ${t.purpose}`,
+      body: t.body,
+      variables: t.samples.map((sample, i) => ({ index: i + 1, label: `שדה ${i + 1}`, sample })),
+      header: null,
+      footer: null,
+      buttonComponents: t.buttons ? t.buttons.map((text) => ({ type: 'QUICK_REPLY' as const, text })) : null,
+      buttons: t.buttons ? `QUICK_REPLY · ${t.buttons.join(' / ')}` : null,
+      notes: [`אחרי אישור Meta יש להוסיף את ${t.name} ל־WHATSAPP_AUTOMATION_TEMPLATES. עד אז נשלח SMS.`],
+    })
+  ),
 ]
 
 export function getMetaTemplateSpecById(id: string): MetaTemplateSpec | undefined {

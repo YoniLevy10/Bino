@@ -33,6 +33,8 @@ import {
   parseSidebarNavLabelsFromDb,
   resolveSidebarNavItems,
   splitMobileBottomNav,
+  AUTOMATION_OPEN_EVENT,
+  withAutomationNav,
   type SidebarNavItem,
   type SidebarNavItemId,
   type SidebarNavLabels,
@@ -79,6 +81,7 @@ type NavCachePayload = {
   enabledFeatures: SidebarNavItemId[] | null
   navLabels: SidebarNavLabels
   palgatePilot?: boolean
+  automationOpen?: number | null
 }
 
 function readNavCache(
@@ -93,6 +96,7 @@ function readNavCache(
       enabledFeatures?: unknown
       navLabels?: unknown
       palgatePilot?: unknown
+      automationOpen?: unknown
       ts: number
     }
     if (typeof parsed.ts !== 'number') return null
@@ -107,6 +111,7 @@ function readNavCache(
       enabledFeatures: parseEnabledNavFeaturesFromDb(parsed.enabledFeatures ?? null),
       navLabels: parseSidebarNavLabelsFromDb(parsed.navLabels ?? null),
       palgatePilot: parsed.palgatePilot === true,
+      automationOpen: parsed.automationOpen === undefined ? undefined : typeof parsed.automationOpen === 'number' ? parsed.automationOpen : null,
       ts: parsed.ts,
       stale,
     }
@@ -125,6 +130,7 @@ function readInitialNavState(): {
   enabledFeatures: SidebarNavItemId[] | null
   navLabels: SidebarNavLabels
   palgatePilot: boolean
+  automationOpen: number | null
   isBootstrapped: boolean
   ts: number
 } {
@@ -133,6 +139,7 @@ function readInitialNavState(): {
     enabledFeatures: null as SidebarNavItemId[] | null,
     navLabels: {} as SidebarNavLabels,
     palgatePilot: false,
+    automationOpen: null,
     isBootstrapped: false,
     ts: 0,
   }
@@ -146,6 +153,7 @@ function readInitialNavState(): {
     enabledFeatures: cached.enabledFeatures,
     navLabels: cached.navLabels,
     palgatePilot: cached.palgatePilot === true,
+    automationOpen: cached.automationOpen ?? null,
     isBootstrapped: true,
     ts: cached.ts,
   }
@@ -208,6 +216,7 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
   const [enabledFeatures, setEnabledFeatures] = useState<SidebarNavItemId[] | null>(null)
   const [navLabels, setNavLabels] = useState<SidebarNavLabels>({})
   const [palgatePilot, setPalgatePilot] = useState(false)
+  const [automationOpen, setAutomationOpen] = useState<number | null>(null)
   const [isBootstrapped, setIsBootstrapped] = useState(false)
 
   const loadGenerationRef = useRef(0)
@@ -256,6 +265,7 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
           const cached = readNavCache(clientId, { allowStale: true })
           if (cached) {
             hadCachedState = true
+            setAutomationOpen(cached.automationOpen ?? null)
             applyNavState(
               cached.orderIds,
               cached.enabledFeatures,
@@ -265,7 +275,7 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
             setIsBootstrapped(true)
             lastSuccessfulFetchRef.current = cached.ts
             // Fresh cache: skip network. Stale: paint immediately, refresh below.
-            if (!cached.stale && !options?.forceNetwork) return
+            if (!cached.stale && !options?.forceNetwork && cached.automationOpen !== undefined) return
           }
         }
 
@@ -277,6 +287,7 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
           sidebar_nav_labels?: unknown
           enabled_nav_features?: unknown
           palgate_pilot?: boolean
+          automation_open?: number | null
           error?: string
         }
         if (!res.ok) {
@@ -303,11 +314,14 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
             ? parsedOrder
             : [...DEFAULT_SIDEBAR_NAV_ORDER]
         applyNavState(nextIds, parsedEnabled, parsedLabels, nextPilot)
+        const nextAutomation = typeof json.automation_open === 'number' ? json.automation_open : null
+        setAutomationOpen(nextAutomation)
         writeNavCache(clientId, {
           orderIds: nextIds,
           enabledFeatures: parsedEnabled,
           navLabels: parsedLabels,
           palgatePilot: nextPilot,
+          automationOpen: nextAutomation,
         })
         lastSuccessfulFetchRef.current = Date.now()
       } catch (e) {
@@ -344,6 +358,7 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
     if (skipManagerNav) return
     const hydrated = readInitialNavState()
     if (!hydrated.isBootstrapped) return
+    setAutomationOpen(hydrated.automationOpen)
     applyNavState(
       hydrated.orderIds,
       hydrated.enabledFeatures,
@@ -422,16 +437,32 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
     [addons]
   )
 
+  useEffect(() => {
+    const sync = (e: Event) => {
+      const count = (e as CustomEvent<number>).detail
+      if (typeof count === 'number') setAutomationOpen((prev) => (prev === null ? prev : count))
+    }
+    window.addEventListener(AUTOMATION_OPEN_EVENT, sync)
+    return () => window.removeEventListener(AUTOMATION_OPEN_EVENT, sync)
+  }, [])
+
+  const wasOnAutomationRef = useRef(false)
+  useEffect(() => {
+    const onAutomation = pathname === '/automation'
+    if (wasOnAutomationRef.current && !onAutomation && hasSessionRef.current) void loadNav({ skipCache: true, forceNetwork: true })
+    wasOnAutomationRef.current = onAutomation
+  }, [pathname, loadNav])
+
   const navItems = useMemo(
     () =>
-      buildNavItems(
+      withAutomationNav(buildNavItems(
         orderIds,
         enabledFeatures,
         enabledAddonKeys,
         navLabels,
         palgatePilot || orderIds.includes('parking')
-      ),
-    [orderIds, enabledFeatures, enabledAddonKeys, navLabels, palgatePilot]
+      ), automationOpen),
+    [orderIds, enabledFeatures, enabledAddonKeys, navLabels, palgatePilot, automationOpen]
   )
 
   const { primary: mobileBottomPrimary, more: mobileBottomMore } = useMemo(

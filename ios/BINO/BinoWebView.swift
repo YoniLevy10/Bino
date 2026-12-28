@@ -17,7 +17,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
 
         let script = WKUserScript(
             source: """
-            window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:false};
+            window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:false,mailConnect:true};
             document.documentElement.setAttribute('data-bino-ios','1');
             (function(){
               var css='html[data-bino-ios] .lg-chrome{padding-top:12px !important;}';

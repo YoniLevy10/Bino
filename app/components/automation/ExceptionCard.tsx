@@ -15,6 +15,7 @@ export type OpenCharge = {
   id: string
   project_id: string
   amount: number
+  paid_amount?: number | null
   period_label: string | null
   residents?: { full_name?: string | null; apartment_number?: string | null } | Array<{ full_name?: string | null; apartment_number?: string | null }> | null
 }
@@ -29,13 +30,25 @@ const KIND_LABEL: Record<ExceptionKind, string> = {
   expense_review: 'הוצאה',
   expense_reconcile: 'התאמת הוצאה',
   accounting_sync: 'הנהלת חשבונות',
+  ticket_vendor: 'ספק חיצוני',
+  ticket_quote: 'הצעת מחיר',
+  ticket_schedule: 'תיאום ביקור',
+  ticket_reopened: 'אימות תיקון',
+  ticket_prevent: 'תחזוקה מונעת',
+  bank_stale: 'נתוני בנק',
+  collection_setup: 'הגדרת גבייה',
+  expense_missing: 'חשבונית חסרה',
+  expense_link: 'חשבונית בקישור',
+  standing_order: 'הוראת קבע',
 }
+
+export type OpenExpense = { id: string; project_id: string; amount: number; vendor_name: string | null; expense_date: string }
 
 const CHANNEL_LABEL: Record<string, string> = { email: 'מייל', whatsapp: 'WhatsApp', upload: 'העלאה' }
 
 function chargeLabel(c: OpenCharge): string {
   const r = Array.isArray(c.residents) ? c.residents[0] : c.residents
-  return [r?.full_name, r?.apartment_number ? `דירה ${r.apartment_number}` : null, c.period_label, `₪${Number(c.amount)}`]
+  return [r?.full_name, r?.apartment_number ? `דירה ${r.apartment_number}` : null, c.period_label, `₪${Number(c.amount) - Number(c.paid_amount ?? 0)}`]
     .filter(Boolean)
     .join(' · ')
 }
@@ -52,7 +65,15 @@ export function ExceptionCard({
   document,
   canWrite,
   onDone,
+  projects = [],
+  professionals = [],
+  openExpenses = [],
+  onOpenBuilding,
 }: {
+  projects?: Array<{ id: string; name: string }>
+  professionals?: Array<{ id: string; full_name: string; trade: string | null }>
+  openExpenses?: OpenExpense[]
+  onOpenBuilding?: (projectId: string) => void
   item: AutomationException
   projectName?: string
   workers: Array<{ id: string; full_name: string }>
@@ -71,11 +92,21 @@ export function ExceptionCard({
   const [vendor, setVendor] = useState(str(p.vendor_name))
   const [date, setDate] = useState(str(p.expense_date))
   const [category, setCategory] = useState(str(p.category_key))
+  const [projectId, setProjectId] = useState(item.project_id ?? '')
+  const [proId, setProId] = useState(str(p.professional_id))
+  const [picked, setPicked] = useState<string[]>(Array.isArray(p.expense_ids) ? (p.expense_ids as string[]) : p.expense_id ? [str(p.expense_id)] : [])
 
   const acknowledge =
     item.kind === 'collection_debt' ||
     (item.kind === 'ticket_stalled' && !p.followup) ||
-    (item.kind === 'accounting_sync' && !p.expense)
+    (item.kind === 'accounting_sync' && !p.expense && !p.retry && !p.receipt_charge_id) ||
+    (item.kind === 'standing_order' && !p.retry) ||
+    (item.kind === 'ticket_schedule' && !p.visit_id) ||
+    (item.kind === 'ticket_reopened' && !p.verify) ||
+    item.kind === 'bank_stale' ||
+    item.kind === 'collection_setup' ||
+    item.kind === 'expense_link' ||
+    (item.kind === 'expense_missing' && !picked.length)
 
   const approveLabel: Partial<Record<ExceptionKind, string>> = {
     ticket_assign: 'שייך',
@@ -85,11 +116,20 @@ export function ExceptionCard({
     bank_unmatched: 'שייך לחיוב',
     expense_review: 'רשום הוצאה',
     expense_reconcile: 'סמן כשולם',
-    accounting_sync: 'העבר',
+    accounting_sync: p.retry ? 'נסה שוב' : p.receipt_charge_id ? 'שלח קבלה' : 'העבר',
+    standing_order: 'נסה שוב',
+    ticket_vendor: 'העבר לספק',
+    ticket_quote: 'אשר הצעה',
+    ticket_schedule: 'שלח לדייר',
+    ticket_reopened: 'שלח לדייר',
+    ticket_prevent: 'צור משימה',
+    expense_missing: 'שייך להוצאות',
   }
 
   function overrides(): Record<string, unknown> | string {
     if (item.kind === 'ticket_assign') return workerId ? { worker_id: workerId } : 'צריך לבחור עובד'
+    if (item.kind === 'ticket_vendor') return proId ? { professional_id: proId } : 'צריך לבחור ספק'
+    if ((item.kind === 'expense_reconcile' || item.kind === 'expense_missing') && picked.length) return { expense_ids: picked }
     if (item.kind === 'bank_unmatched') {
       if (!chargeId) return 'צריך לבחור חיוב'
       if (remember && !payerKey(payer)) return 'שם המשלם קצר מדי'
@@ -97,8 +137,10 @@ export function ExceptionCard({
     }
     if (item.kind === 'expense_review') {
       const n = Number(amount)
+      if (!projectId) return 'צריך לבחור בניין'
       if (!(n > 0)) return 'צריך להזין סכום'
       return {
+        project_id: projectId,
         amount: n,
         ...(vendor.trim() ? { vendor_name: vendor.trim() } : {}),
         ...(date ? { expense_date: date } : {}),
@@ -108,8 +150,8 @@ export function ExceptionCard({
     return {}
   }
 
-  async function decide(decision: 'approve' | 'dismiss') {
-    const o = decision === 'approve' ? overrides() : {}
+  async function decide(decision: 'approve' | 'dismiss', extra?: Record<string, unknown>) {
+    const o = extra ?? (decision === 'approve' ? overrides() : {})
     if (typeof o === 'string') {
       toast.error(o)
       return
@@ -127,6 +169,11 @@ export function ExceptionCard({
   }
 
   const projectCharges = charges.filter((c) => c.project_id === item.project_id)
+  const expenses = openExpenses
+    .filter((e) => e.project_id === item.project_id)
+    .sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id)))
+    .slice(0, 12)
+  const ticketId = item.entity_type === 'ticket' ? item.entity_id : str(p.ticket_id)
 
   return (
     <article style={{ ...managerV2.entityCard, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -139,7 +186,7 @@ export function ExceptionCard({
       </div>
       <div>
         <h3 style={ui.title}>{item.title}</h3>
-        {item.detail ? <p style={{ ...ui.muted, marginTop: 4 }}>{item.detail}</p> : null}
+        {item.detail ? <p style={{ ...ui.muted, marginTop: 4, whiteSpace: 'pre-line' }}>{item.detail}</p> : null}
       </div>
 
       {item.kind === 'ticket_assign' ? (
@@ -152,6 +199,39 @@ export function ExceptionCard({
             ))}
           </select>
         </label>
+      ) : null}
+
+      {item.kind === 'ticket_vendor' ? (
+        <label style={ui.label}>
+          ספק
+          <select style={ui.input} value={proId} onChange={(e) => setProId(e.target.value)} disabled={!canWrite}>
+            <option value="">בחרו ספק</option>
+            {professionals.map((v) => (
+              <option key={v.id} value={v.id}>{v.full_name}{v.trade ? ` · ${v.trade}` : ''}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {(item.kind === 'expense_reconcile' || item.kind === 'expense_missing') && expenses.length ? (
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <legend style={{ ...ui.label, marginBottom: 6 }}>הוצאות ששולמו בתנועה הזו</legend>
+          {expenses.map((e) => (
+            <label key={e.id} style={ui.check}>
+              <input
+                type="checkbox"
+                checked={picked.includes(e.id)}
+                disabled={!canWrite}
+                onChange={(ev) => setPicked((cur) => (ev.target.checked ? [...cur, e.id] : cur.filter((x) => x !== e.id)))}
+              />
+              {[e.vendor_name || 'הוצאה', `₪${Number(e.amount)}`, e.expense_date].join(' · ')}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
+      {item.kind === 'expense_link' && str(p.url).startsWith('https://') ? (
+        <a href={str(p.url)} target="_blank" rel="noopener noreferrer" style={ui.link}>פתיחת הקישור לחשבונית</a>
       ) : null}
 
       {item.kind === 'bank_unmatched' ? (
@@ -186,6 +266,15 @@ export function ExceptionCard({
             </div>
           ) : null}
           <div style={ui.grid}>
+            <label style={ui.label}>
+              בניין
+              <select style={ui.input} value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={!canWrite}>
+                <option value="">בחרו בניין</option>
+                {projects.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </label>
             <label style={ui.label}>
               ספק
               <input style={ui.input} value={vendor} onChange={(e) => setVendor(e.target.value)} disabled={!canWrite} />
@@ -226,9 +315,19 @@ export function ExceptionCard({
             ) : null}
           </>
         ) : null}
-        {item.entity_type === 'ticket' && item.entity_id ? (
-          <Link href={`/tickets?ticket=${item.entity_id}`} style={ui.link}>פתיחת התקלה</Link>
+        {canWrite && item.kind === 'expense_missing' ? (
+          <>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void decide('approve', { ignore_reason: 'fee' })}>זו עמלה קבועה</Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void decide('approve', { ignore_reason: 'internal' })}>זו העברה פנימית</Button>
+          </>
         ) : null}
+        {ticketId ? (
+          <Link href={`/tickets?ticket=${ticketId}`} style={ui.link}>פתיחת התקלה</Link>
+        ) : null}
+        {onOpenBuilding && item.project_id && ['bank_stale', 'collection_setup', 'expense_missing', 'expense_link', 'standing_order'].includes(item.kind) ? (
+          <Button variant="ghost" size="sm" onClick={() => onOpenBuilding(item.project_id!)}>להגדרות הבניין</Button>
+        ) : null}
+        {item.kind === 'collection_setup' ? <Link href="/residents" style={ui.link}>לדיירים</Link> : null}
         {item.kind === 'collection_debt' ? <Link href="/collections" style={ui.link}>לגבייה</Link> : null}
       </div>
     </article>

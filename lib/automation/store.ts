@@ -17,6 +17,16 @@ export type ExceptionKind =
   | 'expense_review'
   | 'expense_reconcile'
   | 'accounting_sync'
+  | 'ticket_vendor'
+  | 'ticket_quote'
+  | 'ticket_schedule'
+  | 'ticket_reopened'
+  | 'ticket_prevent'
+  | 'bank_stale'
+  | 'collection_setup'
+  | 'expense_missing'
+  | 'expense_link'
+  | 'standing_order'
 
 export type AutomationException = {
   id: string
@@ -160,4 +170,36 @@ export async function projectBelongsToClient(
     .eq('client_id', clientId)
     .maybeSingle()
   return Boolean(data)
+}
+
+export type AutomationSettings = {
+  paused: boolean
+  demo: boolean
+  expense_ai_enabled: boolean
+  expense_ai_quota: number
+  last_exception_push_at: string | null
+}
+
+export const DEFAULT_AUTOMATION_SETTINGS: AutomationSettings = {
+  paused: false,
+  demo: false,
+  expense_ai_enabled: true,
+  expense_ai_quota: 200,
+  last_exception_push_at: null,
+}
+
+export async function loadSettings(admin: SupabaseClient, clientId: string): Promise<AutomationSettings> {
+  const { data, error } = await admin
+    .from('automation_settings')
+    .select('paused, demo, expense_ai_enabled, expense_ai_quota, last_exception_push_at')
+    .eq('client_id', clientId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return { ...DEFAULT_AUTOMATION_SETTINGS, ...((data as Partial<AutomationSettings> | null) ?? {}) }
+}
+
+/** Policies that may act right now. A paused tenant behaves as if everything is off. */
+export async function loadActivePolicies(admin: SupabaseClient, clientId: string) {
+  const [policies, settings] = await Promise.all([loadPolicies(admin, clientId), loadSettings(admin, clientId)])
+  return { policies: settings.paused ? resolvePolicies([]) : policies, settings }
 }

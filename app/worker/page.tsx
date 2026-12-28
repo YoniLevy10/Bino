@@ -25,6 +25,7 @@ import { PageListSkeleton } from '../components/page-skeleton'
 import { WorkerPortalBootstrapShell } from '../components/worker/WorkerPortalBootstrapShell'
 import { WorkerInstallPrompt } from '../components/WorkerInstallPrompt'
 import type { WorkerAttachment } from '../components/worker/WorkerTicketCard'
+import { WorkerAutomationPanel } from '../components/worker/WorkerAutomationPanel'
 import { WorkerTicketsScreen } from '../components/worker/WorkerTicketsScreen'
 import { WorkerPortalToolbar, type WorkerPortalTab } from '../components/worker/WorkerPortalToolbar'
 import { ActionConfirmSheet } from '../components/ui/ActionConfirmSheet'
@@ -1010,6 +1011,16 @@ function WorkerPageInner() {
                   canMarkEscort={tokenSession.canMarkProfessionalEscort}
                   onEscort={(note, file) => void markProfessionalEscort(t.id, note, file)}
                   escortBusy={busyKey === `${t.id}:ESCORT`}
+                  automationSlot={
+                    activeTicketId === t.id && t.status !== 'CLOSED' ? (
+                      <WorkerAutomationPanel
+                        key={t.status}
+                        token={tokenSession.token}
+                        ticketId={t.id}
+                        onChanged={() => void loadTicketsToken(tokenSession.token, tokenSession.workerId, { silent: true })}
+                      />
+                    ) : null
+                  }
                   chatSlot={
                     expandedChatId === t.id ? (
                       <div style={styles.officeChatWrap}>

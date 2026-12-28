@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Card, theme } from '@/app/components/ui'
 import { toast } from '@/lib/errors/error-handler'
+import { postMailConnectToNativeShell, supportsNativeMailConnect } from '@/lib/native-shell'
 import { automationGet, automationPost, errorText, formatWhen } from './automation-api'
 import { ui } from './automation-styles'
 
 type Mailbox = { id: string; provider: 'gmail' | 'outlook'; email_address: string | null; status: string; last_synced_at: string | null; last_error: string | null }
 type Finance = {
   sync_enabled: boolean
-  connections: Array<{ id: string; project_id: string | null; provider: string; external_company_id: string; is_test: boolean; is_active: boolean; card_payments_enabled: boolean }>
-  outbox: Array<{ id: string; operation: string; status: string; last_error: string | null; created_at: string; result: { url?: string } | null }>
+  connections: Array<{ id: string; project_id: string | null; provider: string; external_company_id: string; is_test: boolean; is_active: boolean; card_payments_enabled: boolean; documents_final: boolean; standing_orders_enabled: boolean }>
+  outbox: Array<{ id: string; operation: string; status: string; last_error: string | null; created_at: string; result: { url?: string } | null; entity_id: string; label?: string; voided?: boolean }>
 }
 
 const MAIL_STATUS: Record<string, string> = { pending: 'ממתין להתחברות', active: 'מחובר', error: 'צריך להתחבר מחדש' }
+const OPERATION: Record<string, string> = { expense: 'הוצאה', card_link: 'קישור תשלום', receipt: 'קבלה', cancel: 'ביטול מסמך', card_charge: 'חיוב הוראת קבע' }
 const OUTBOX_STATUS: Record<string, string> = { pending: 'ממתין', in_flight: 'בשליחה', done: 'הושלם', failed: 'נכשל', uncertain: 'לא ודאי' }
 
 export function AutomationConnections({
@@ -31,6 +33,7 @@ export function AutomationConnections({
   const [companyId, setCompanyId] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [scope, setScope] = useState('')
+  const [consent, setConsent] = useState<'gmail' | 'outlook' | null>(null)
 
   const load = useCallback(async () => {
     const [m, f] = await Promise.allSettled([
@@ -44,6 +47,28 @@ export function AutomationConnections({
   useEffect(() => {
     void load()
   }, [load])
+
+  const pending = Boolean(isAdmin && mail?.mailboxes.some((b) => b.status === 'pending'))
+  useEffect(() => {
+    if (!pending) return
+    let active = true
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return
+      const r = await automationPost<{ connected: number }>('/api/automation/mailboxes', { action: 'refresh_pending' }).catch(() => null)
+      if (active && r?.connected) {
+        toast.success('תיבת המייל חוברה')
+        void load()
+      }
+    }
+    void check()
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => {
+      active = false
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+    }
+  }, [pending, load])
 
   async function run(fn: () => Promise<void>) {
     setBusy(true)
@@ -59,8 +84,20 @@ export function AutomationConnections({
 
   const connectMail = (provider: 'gmail' | 'outlook') =>
     run(async () => {
-      const { url } = await automationPost<{ url: string }>('/api/automation/mailboxes', { action: 'connect', provider })
-      window.location.assign(url)
+      const native = supportsNativeMailConnect()
+      const { url } = await automationPost<{ url: string }>('/api/automation/mailboxes', { action: 'connect', provider, native })
+      setConsent(null)
+      if (!(native && postMailConnectToNativeShell(url))) window.location.assign(url)
+    })
+
+  const active = finance?.connections.filter((c) => c.is_active) ?? []
+  const own = new Set(active.map((c) => c.project_id).filter(Boolean))
+  const shared = active.some((c) => !c.project_id) ? projects.filter((p) => !own.has(p.id)).length : 0
+  const companies = active.map((c) => c.external_company_id)
+  const duplicateCompany = new Set(companies).size < companies.length
+  const update = (id: string, patch: Record<string, boolean>) =>
+    void run(async () => {
+      await automationPost('/api/automation/finance', { action: 'update', connection_id: id, ...patch })
     })
 
   const projectName = (id: string | null) => (id ? projects.find((p) => p.id === id)?.name ?? 'בניין' : 'כל החברה')
@@ -99,8 +136,8 @@ export function AutomationConnections({
               <div style={ui.row}>
                 {isAdmin ? (
                   <>
-                    <Button variant="primary" size="sm" disabled={busy} onClick={() => void connectMail('gmail')}>חיבור Gmail</Button>
-                    <Button size="sm" disabled={busy} onClick={() => void connectMail('outlook')}>חיבור Outlook</Button>
+                    <Button variant="primary" size="sm" disabled={busy} onClick={() => setConsent('gmail')}>חיבור Gmail</Button>
+                    <Button size="sm" disabled={busy} onClick={() => setConsent('outlook')}>חיבור Outlook</Button>
                   </>
                 ) : null}
                 {canWrite && mail.mailboxes.some((b) => b.status === 'active') ? (
@@ -112,7 +149,22 @@ export function AutomationConnections({
                   </Button>
                 ) : null}
               </div>
-              <p style={ui.muted}>רק מסמכים שזוהו כשייכים לבניין שבו הופעלה קליטת הוצאות נשמרים.</p>
+              {consent ? (
+                <div role="dialog" aria-label="לפני חיבור תיבת המייל" style={{ ...ui.stack, padding: 14, borderRadius: 10, border: `1px solid ${theme.colors.border}` }}>
+                  <p style={ui.title}>מה BINO קוראת בתיבת המייל</p>
+                  <ul style={{ ...ui.muted, paddingInlineStart: 18 }}>
+                    <li>הגישה היא לקריאה בלבד. BINO לא שולחת, לא מוחקת ולא משנה הודעות.</li>
+                    <li>נסרקות הודעות עם קבצים מצורפים או עם נושא של חשבונית או קבלה.</li>
+                    <li>נשמרים רק מסמכים שזוהו כהוצאה, יחד עם השולח והנושא.</li>
+                    <li>החיבור עובר דרך ספק החיבורים Composio, ואפשר לנתק אותו בכל רגע.</li>
+                  </ul>
+                  <div style={ui.row}>
+                    <Button variant="primary" size="sm" disabled={busy} onClick={() => void connectMail(consent)}>הבנתי, להמשך</Button>
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConsent(null)}>ביטול</Button>
+                  </div>
+                </div>
+              ) : null}
+              <p style={ui.muted}>חשבונית שלא זוהה לה בניין תגיע לתור לבחירת בניין.</p>
             </>
           )}
         </div>
@@ -120,7 +172,7 @@ export function AutomationConnections({
 
       <Card title="הוצאות מ־WhatsApp" subtitle="מנהל או עובד שולח תמונה או PDF למספר ה־WhatsApp של החברה">
         <p style={ui.muted}>
-          מוסיפים לקובץ את הכיתוב <b>הוצאה</b> ואחריו שם הבניין, למשל: הוצאה {projects[0]?.name ?? 'הרצל 10'}.
+          מוסיפים לקובץ את הכיתוב <b>הוצאה</b> ואחריו שם הבניין, למשל: הוצאה {projects[0]?.name ?? 'הרצל 10'}. אם הבניין לא זוהה, הקובץ נשמר והשולח מקבל רשימת בניינים לבחירה.
         </p>
       </Card>
 
@@ -128,6 +180,11 @@ export function AutomationConnections({
         <div style={ui.stack}>
           {finance && !finance.sync_enabled ? (
             <p style={ui.muted}>הסנכרון מול ספקי תשלום כבוי כרגע בפלטפורמה. אפשר לחבר חשבון, אבל שום דבר לא יישלח עד להפעלה.</p>
+          ) : null}
+          {shared > 1 || duplicateCompany ? (
+            <p role="note" style={{ ...ui.muted, color: theme.colors.warning }}>
+              {shared > 1 ? `${shared} בניינים חולקים חשבון SUMIT אחד.` : 'כמה בניינים מחוברים לאותו חשבון SUMIT.'} אם לכל בניין יש ישות משלו, מומלץ לחבר חשבון נפרד לכל בניין.
+            </p>
           ) : null}
           {finance?.connections.map((c) => (
             <div key={c.id} style={{ ...ui.item, ...ui.stack }}>
@@ -145,6 +202,16 @@ export function AutomationConnections({
                 <input type="checkbox" checked={c.card_payments_enabled} disabled={!isAdmin || busy}
                   onChange={(e) => { const v = e.target.checked; void run(async () => { await automationPost('/api/automation/finance', { action: 'update', connection_id: c.id, card_payments_enabled: v }) }) }} />
                 לאפשר לדיירים לשלם באשראי
+              </label>
+              <label style={ui.check}>
+                <input type="checkbox" checked={c.standing_orders_enabled} disabled={!isAdmin || busy || !c.card_payments_enabled}
+                  onChange={(e) => update(c.id, { standing_orders_enabled: e.target.checked })} />
+                לאפשר הוראת קבע באשראי
+              </label>
+              <label style={ui.check}>
+                <input type="checkbox" checked={c.documents_final} disabled={!isAdmin || busy}
+                  onChange={(e) => update(c.id, { documents_final: e.target.checked })} />
+                לשמור מסמכים כמסמך סופי (כבוי = טיוטה)
               </label>
             </div>
           ))}
@@ -184,8 +251,20 @@ export function AutomationConnections({
             <ul style={ui.list}>
               {finance.outbox.slice(0, 10).map((o) => (
                 <li key={o.id} style={{ ...ui.item, ...ui.between }}>
-                  <span style={{ fontSize: 14 }}>{o.operation === 'expense' ? 'הוצאה' : 'קישור תשלום'}</span>
-                  <span style={ui.muted}>{OUTBOX_STATUS[o.status] ?? o.status} · {formatWhen(o.created_at)}</span>
+                  <span style={{ fontSize: 14 }}>{o.label ?? OPERATION[o.operation] ?? o.operation}{o.voided ? ' (בוטלה)' : ''}</span>
+                  <div style={ui.row}>
+                    <span style={ui.muted}>{OUTBOX_STATUS[o.status] ?? o.status} · {formatWhen(o.created_at)}</span>
+                    {canWrite && o.operation !== 'card_link' && (o.status === 'failed' || o.status === 'uncertain') ? (
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(async () => { await automationPost('/api/automation/finance', { action: 'retry', outbox_id: o.id }, 60_000) })}>
+                        ניסיון נוסף
+                      </Button>
+                    ) : null}
+                    {canWrite && o.label && !o.voided ? (
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => window.confirm('לבטל את ההוצאה ב־BINO וב־SUMIT?') && void run(async () => { await automationPost('/api/automation/finance', { action: 'void_expense', expense_id: o.entity_id }, 60_000) })}>
+                        ביטול הוצאה
+                      </Button>
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>

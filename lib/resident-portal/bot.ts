@@ -4,7 +4,7 @@ import { createTicketShared } from '@/lib/tickets/create-ticket-service'
 import { listPublishedAnnouncementsForMembership } from '@/lib/resident-portal/announcements'
 import { listAmenitiesForMembership } from '@/lib/resident-portal/amenities'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
-import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
+import { residentPaymentsEnabledFor } from '@/lib/resident-portal/payments-access'
 import { parseSectorId, residentMidragSearchHref } from '@/lib/resident-portal/midrag'
 import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
 import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
@@ -110,7 +110,7 @@ export async function handleResidentBotTurn(
   }
 
   if (wantsPayments(message)) {
-    if (!isResidentPaymentsEnabled()) {
+    if (!(await residentPaymentsEnabledFor(admin, membership.client_id))) {
       const out: BotReply = {
         reply:
           'תשלומים דרך הפורטל עדיין לא פעילים. אפשר לפתוח תקלה או לעקוב אחרי תקלות קיימות ממסך התקלות.',

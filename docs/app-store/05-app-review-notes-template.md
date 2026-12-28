@@ -65,6 +65,9 @@ SUGGESTED REVIEW PATH (< 3 minutes)
 7. (Optional) Worker token link → update status / attach photo close-out.
 8. (Optional) Collections — sample building-fee charge status only
    (addon must be on).
+9. Open «אוטומציה» (Automation) from the menu. The demo account shows sample
+   exceptions and activity. Automation messages in this account are simulated
+   and never sent to real people.
 
 ────────────────────────────────────────
 NATIVE vs IN-APP WEB (Guideline 4.2)
@@ -72,7 +75,8 @@ NATIVE vs IN-APP WEB (Guideline 4.2)
 Native (iOS shell — casa.bino.app) — confirm on the **submit binary**:
 • SwiftUI shell, RTL root, linear progress, pull-to-refresh
 • Offline retry overlay («אין חיבור ל-BINO» / «נסו שוב»)
-• ASWebAuthenticationSession for Google and Apple OAuth
+• ASWebAuthenticationSession for Google and Apple OAuth and for connecting a
+  read-only invoice mailbox
 • Universal Links applinks:bino.casa + bino:// callback
 • Home URL https://bino.casa/dashboard (BinoIOS user-agent on / is redirected
   to /login; the shell does not browse the marketing site)
@@ -101,7 +105,7 @@ sales outreach automation in the binary.
 ────────────────────────────────────────
 PAYMENTS — Guideline 3.1.3(e) / companion app
 ────────────────────────────────────────
-VaadPay / Grow charges shown in demo are real-world building management fees
+Building-fee charges (bank transfer, SUMIT or Grow) are real-world building management fees
 and maintenance / physical services consumed outside the app
 (Guideline 3.1.3(e)). Card numbers are processed by the payment provider;
 BINO does not store full PAN.
@@ -116,8 +120,8 @@ The iOS app is a FREE companion for existing B2B customers
 ACCOUNT DELETION — Guideline 5.1.1(v)
 ────────────────────────────────────────
 Path: Settings → «מחק חשבון» → type מחק חשבון → confirm.
-API: POST /api/account/delete (deletes the signed-in auth user only; tenant
-data stays). The Settings panel is wired on this ship branch. Confirm the
+API: POST /api/account/delete (deletes the signed-in auth user and disconnects
+mailboxes they connected; other tenant data stays). The Settings panel is wired on this ship branch. Confirm the
 control is visible after login on the submit binary before filing.
 Please initiate deletion only on the demo account if testing this path.
 

@@ -69,6 +69,31 @@ enum AppConfig {
         return host == "supabase.co" || host.hasSuffix(".supabase.co")
     }
 
+    static let automationPath = "/automation"
+
+    /// Mailbox connection starts only on Composio's hosted connect page.
+    static func isAllowedMailConnectStart(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
+        return host == "composio.dev" || host.hasSuffix(".composio.dev")
+    }
+
+    /// `bino://automation?mailbox=<id>` → `https://bino.casa/automation?mailbox=<id>`
+    static func mailConnectReturnURL(from callback: URL?) -> URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = authCallbackHost
+        components.path = automationPath
+        if let callback,
+           callback.scheme?.lowercased() == nativeScheme,
+           callback.host?.lowercased() == "automation",
+           let mailbox = URLComponents(url: callback, resolvingAgainstBaseURL: false)?
+               .queryItems?.first(where: { $0.name == "mailbox" })?.value,
+           UUID(uuidString: mailbox) != nil {
+            components.queryItems = [URLQueryItem(name: "mailbox", value: mailbox)]
+        }
+        return components.url ?? homeURL
+    }
+
     static func isFirstPartyHost(_ host: String) -> Bool {
         let value = host.lowercased()
         if value == "bino.casa" || value == "www.bino.casa" { return true }

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Card, LoadingSpinner } from '@/app/components/ui'
 import { toast } from '@/lib/errors/error-handler'
-import { automationGet, automationPost, errorText, formatWhen } from './automation-api'
+import { automationGet, automationPost, errorText, formatWhen, toBase64 } from './automation-api'
+import { BankAccountForm, StandingOrdersCard, UnitRatesCard, type BankAccount, type StandingOrder, type UnitRow } from './BuildingFinance'
 import { ui } from './automation-styles'
 
 type Inbox = { address: string | null; allowed_senders: string[]; match_keywords: string[]; is_active: boolean }
@@ -12,6 +13,11 @@ type Building = {
   expense_inbox: Inbox | null
   expense_items: Array<{ id: string; vendor_name: string | null; amount: number | null; status: string; channel: string; created_at: string; subject: string | null }>
   collection_plan: { default_amount: number; billing_day: number; due_days: number; is_active: boolean } | null
+  bank_account: BankAccount | null
+  units: UnitRow[]
+  missing_units: string[]
+  standing_orders: StandingOrder[]
+  ignore_rules: Array<{ id: string; label: string; reason: string }>
 }
 
 const STATUS: Record<string, string> = { pending_review: 'ממתין לאישור', recorded: 'נרשם', rejected: 'נדחה' }
@@ -20,23 +26,18 @@ function splitList(v: string): string[] {
   return v.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 }
 
-async function toBase64(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  let out = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(out)
-}
-
 export function BuildingAutomation({
   projects,
   canWrite,
   collections,
+  initialProject,
 }: {
+  initialProject?: string
   projects: Array<{ id: string; name: string }>
   canWrite: boolean
   collections: boolean
 }) {
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [projectId, setProjectId] = useState(initialProject ?? projects[0]?.id ?? '')
   if (!projects.length) return <p style={ui.muted}>אין בניינים פעילים.</p>
   return (
     <div style={ui.stack}>
@@ -203,7 +204,7 @@ function BuildingSettings({ projectId, canWrite, collections }: { projectId: str
         </div>
       </Card>
 
-      <Card title="חשבון בנק" subtitle="תנועות מחשבון בנקאות פתוחה ישויכו לבניין">
+      <Card title="חשבון בנק" subtitle="פרטי החשבון מוצגים לדיירים, והתנועות משויכות לבניין">
         <div style={ui.stack}>
           {linked.map((a) => (
             <div key={a.id} style={ui.between}>
@@ -226,8 +227,9 @@ function BuildingSettings({ projectId, canWrite, collections }: { projectId: str
               </Button>
             </div>
           ) : !linked.length ? (
-            <p style={ui.muted}>אין חשבונות בנקאות פתוחה זמינים. אפשר לייבא קובץ תנועות במסך הבנק.</p>
+            <p style={ui.muted}>אין חיבור בנקאות פתוחה. אפשר לייבא קובץ תנועות מהבנק.</p>
           ) : null}
+          <BankAccountForm key={JSON.stringify(data.bank_account)} projectId={projectId} account={data.bank_account} rules={data.ignore_rules} canWrite={canWrite} save={save} reload={load} />
         </div>
       </Card>
 
@@ -236,7 +238,7 @@ function BuildingSettings({ projectId, canWrite, collections }: { projectId: str
           <div style={ui.stack}>
             <div style={ui.grid}>
               <label style={ui.label}>
-                סכום לדירה (₪)
+                סכום ברירת מחדל לדירה (₪)
                 <input style={ui.input} type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={!canWrite} />
               </label>
               <label style={ui.label}>
@@ -272,6 +274,19 @@ function BuildingSettings({ projectId, canWrite, collections }: { projectId: str
             </div>
           </div>
         </Card>
+      ) : null}
+      {collections ? (
+        <>
+          <UnitRatesCard
+            key={JSON.stringify(data.units)}
+            units={data.units}
+            missing={data.missing_units}
+            defaultAmount={data.collection_plan ? Number(data.collection_plan.default_amount) : null}
+            canWrite={!disabled}
+            save={save}
+          />
+          <StandingOrdersCard orders={data.standing_orders} canWrite={!disabled} save={save} />
+        </>
       ) : null}
     </div>
   )

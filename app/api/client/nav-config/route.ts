@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSessionClientIdLite } from '@/lib/auth-api/api-auth'
 import { parseEnabledNavFeaturesFromDb } from '@/lib/client/client-nav-features'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { isPalGateAccessAllowed } from '@/lib/palgate/access'
 import {
   DEFAULT_SIDEBAR_NAV_ORDER,
@@ -53,7 +54,17 @@ export async function GET() {
     return NextResponse.json({ error: 'Client not found' }, { status: 404 })
   }
 
-  const palgatePilot = await isPalGateAccessAllowed(auth.ctx.admin, auth.ctx.clientId)
+  const [palgatePilot, automationOpen] = await Promise.all([
+    isPalGateAccessAllowed(auth.ctx.admin, auth.ctx.clientId),
+    isAutomationEnabled()
+      ? auth.ctx.admin
+          .from('automation_exceptions')
+          .select('id', { count: 'exact', head: true })
+          .eq('client_id', auth.ctx.clientId)
+          .eq('status', 'open')
+          .then((r) => r.count ?? 0)
+      : null,
+  ])
   const parsedOrder = parseSidebarNavOrderFromDb(row.sidebar_nav_order)
 
   return NextResponse.json({
@@ -61,5 +72,6 @@ export async function GET() {
     sidebar_nav_labels: parseSidebarNavLabelsFromDb(row.sidebar_nav_labels),
     enabled_nav_features: parseEnabledNavFeaturesFromDb(row.enabled_nav_features),
     palgate_pilot: palgatePilot,
+    automation_open: automationOpen,
   })
 }

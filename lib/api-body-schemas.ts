@@ -1107,6 +1107,12 @@ export const automationPolicyBodySchema = z.object({
     'expense_intake',
     'expense_reconcile',
     'accounting_sync',
+    'payment_receipts',
+    'ticket_vendor',
+    'ticket_schedule',
+    'ticket_quote',
+    'ticket_verify',
+    'ticket_prevent',
   ]),
   mode: z.enum(['off', 'approve', 'auto']),
   config: z
@@ -1115,6 +1121,9 @@ export const automationPolicyBodySchema = z.object({
       followup_hours: z.number().int().min(1).max(168).optional(),
       max_reminders: z.number().int().min(1).max(6).optional(),
       reminder_gap_days: z.number().int().min(2).max(30).optional(),
+      accept_minutes: z.number().int().min(10).max(1440).optional(),
+      max_attempts: z.number().int().min(1).max(6).optional(),
+      missing_days: z.number().int().min(1).max(30).optional(),
     })
     .optional(),
 })
@@ -1132,6 +1141,10 @@ export const automationExceptionBodySchema = z.object({
       vendor_name: z.string().trim().min(1).max(200).optional(),
       expense_date: z.iso.date().optional(),
       category_key: automationCategoryKey.optional(),
+      project_id: z.string().uuid().optional(),
+      professional_id: z.string().uuid().optional(),
+      expense_ids: z.array(z.string().uuid()).min(1).max(20).optional(),
+      ignore_reason: z.enum(['fee', 'internal', 'other']).optional(),
     })
     .optional(),
 })
@@ -1182,6 +1195,29 @@ export const automationBuildingBodySchema = z.discriminatedUnion('action', [
     due_days: z.number().int().min(1).max(28).default(10),
     is_active: z.boolean().default(true),
   }),
+  z.object({
+    action: z.literal('unit_rates'),
+    project_id: z.string().uuid(),
+    rates: z
+      .array(
+        z.object({
+          unit_label: z.string().trim().min(1).max(40),
+          amount: z.number().positive().max(100_000).nullable(),
+          payer_resident_id: z.string().uuid().nullable().optional(),
+          exempt: z.boolean().default(false),
+        })
+      )
+      .min(1)
+      .max(500),
+  }),
+  z.object({ action: z.literal('unit_rates_csv'), project_id: z.string().uuid(), csv: z.string().min(1).max(100_000) }),
+  z.object({
+    action: z.literal('standing_order'),
+    project_id: z.string().uuid(),
+    order_id: z.string().uuid(),
+    status: z.enum(['active', 'paused', 'cancelled']),
+  }),
+  z.object({ action: z.literal('remove_ignore_rule'), project_id: z.string().uuid(), rule_id: z.string().uuid() }),
 ])
 
 export const expenseInboxWebhookSchema = z.object({
@@ -1214,7 +1250,11 @@ export const financeConnectionBodySchema = z.discriminatedUnion('action', [
     connection_id: z.string().uuid(),
     is_active: z.boolean().optional(),
     card_payments_enabled: z.boolean().optional(),
+    documents_final: z.boolean().optional(),
+    standing_orders_enabled: z.boolean().optional(),
   }),
+  z.object({ action: z.literal('retry'), outbox_id: z.string().uuid() }),
+  z.object({ action: z.literal('void_expense'), expense_id: z.string().uuid() }),
   z.object({
     action: z.literal('card_link'),
     charge_id: z.string().uuid(),
@@ -1232,13 +1272,68 @@ export const expenseUploadBodySchema = z.object({
 })
 
 export const expenseMailboxBodySchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('connect'), provider: z.enum(['gmail', 'outlook']) }),
+  z.object({ action: z.literal('connect'), provider: z.enum(['gmail', 'outlook']), native: z.boolean().optional() }),
   z.object({ action: z.literal('refresh'), mailbox_id: z.string().uuid() }),
   z.object({ action: z.literal('disconnect'), mailbox_id: z.string().uuid() }),
   z.object({ action: z.literal('sync') }),
+  z.object({ action: z.literal('refresh_pending') }),
 ])
 
 export const publicCardPayBodySchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('start'), email: z.string().trim().max(320).nullable().optional() }),
+  z.object({ action: z.literal('start'), email: z.string().trim().max(320).nullable().optional(), save_card: z.boolean().optional() }),
+  z.object({ action: z.literal('cancel_standing_order') }),
   z.object({ action: z.literal('confirm'), payment_id: z.number().int().positive() }),
+])
+
+export const automationSettingsBodySchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('update'),
+    paused: z.boolean().optional(),
+    expense_ai_enabled: z.boolean().optional(),
+    expense_ai_quota: z.number().int().min(0).max(500).optional(),
+  }),
+  z.object({ action: z.literal('revoke_allocation'), transaction_id: z.string().uuid(), project_id: z.string().uuid() }),
+])
+
+export const workerProfileBodySchema = z.object({
+  worker_id: z.string().uuid(),
+  trades: z.array(z.string().regex(/^[a-z_]{2,30}$/)).max(10),
+  project_ids: z.array(z.string().uuid()).max(200),
+  work_days: z.array(z.number().int().min(0).max(6)).max(7),
+  start_hour: z.number().int().min(0).max(23),
+  end_hour: z.number().int().min(1).max(24),
+  max_open: z.number().int().min(1).max(100),
+  available: z.boolean(),
+  on_call: z.boolean(),
+})
+
+export const publicReplyBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('reply'), choice: z.string().regex(/^[a-z0-9_]{1,24}$/) }),
+  z.object({ action: z.literal('opt_out') }),
+])
+
+const visitSlots = z.array(z.iso.datetime({ offset: true })).min(1).max(3)
+const quoteFields = { amount: z.number().positive().max(1_000_000), description: z.string().trim().max(1000).optional() }
+
+export const vendorJobBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('accept') }),
+  z.object({ action: z.literal('decline') }),
+  z.object({ action: z.literal('quote'), ...quoteFields }),
+  z.object({ action: z.literal('visit'), slots: visitSlots }),
+  z.object({ action: z.literal('complete'), note: z.string().trim().max(1000).optional() }),
+])
+
+const workerTicket = { token: z.string().min(8).max(200), ticket_id: z.string().uuid() }
+export const workerAutomationBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('accept'), ...workerTicket }),
+  z.object({ action: z.literal('decline'), ...workerTicket }),
+  z.object({ action: z.literal('quote'), ...workerTicket, ...quoteFields }),
+  z.object({ action: z.literal('visit'), ...workerTicket, slots: visitSlots }),
+  z.object({
+    action: z.literal('expense'),
+    ...workerTicket,
+    filename: z.string().max(255).optional(),
+    vendor_name: z.string().trim().min(2).max(200).optional(),
+    content_base64: z.string().min(1).max(4_200_000),
+  }),
 ])

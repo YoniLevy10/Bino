@@ -121,6 +121,11 @@ function NavIcon({
       : theme.colors.textMuted
 
   const icons: Record<string, ReactNode> = {
+    bolt: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+      </svg>
+    ),
     home: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
         <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -298,6 +303,32 @@ function NavSignOutButton({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
 // SIDEBAR
 // ============================================================================
 
+const navCountStyle: CSSProperties = {
+  minWidth: 20,
+  height: 20,
+  padding: '0 6px',
+  borderRadius: 10,
+  background: '#f59e0b',
+  color: '#1f1300',
+  fontSize: 11,
+  fontWeight: 700,
+  lineHeight: '20px',
+  textAlign: 'center',
+  flexShrink: 0,
+}
+
+function NavCount({ count, floating = false }: { count?: number; floating?: boolean }) {
+  if (!count) return null
+  return (
+    <span
+      aria-label={`${count} חריגים`}
+      style={floating ? { ...navCountStyle, position: 'absolute', top: -6, insetInlineEnd: -12, minWidth: 16, height: 16, lineHeight: '16px', fontSize: 10, padding: '0 4px' } : navCountStyle}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
 export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; calmSurface?: boolean } = {}) {
   const pathname = usePathname()
   const router = useRouter()
@@ -380,6 +411,7 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
             <span style={sidebarStyles.navLockBadge}>בתשלום</span>
           )}
         </span>
+        <NavCount count={item.badge} />
       </Link>
     )
   }
@@ -476,7 +508,7 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
               setDragId(null)
               return
             }
-            setDraftOrder(navItems.filter((i) => !i.locked).map((i) => i.id))
+            setDraftOrder(navItems.filter((i) => !i.locked && i.id !== 'automation').map((i) => i.id))
             setReorderMode(true)
           }}
           style={{
@@ -979,8 +1011,9 @@ export function MobileBottomNav() {
               ...(moreActive ? bottomNavStyles.linkActive : {}),
             }}
           >
-            <span style={bottomNavStyles.iconWrap}>
+            <span style={{ ...bottomNavStyles.iconWrap, position: 'relative' }}>
               <NavIcon type="grid" active={moreActive} />
+              <NavCount floating count={mobileBottomMore.reduce((sum, item) => sum + (item.badge ?? 0), 0)} />
             </span>
             <span style={bottomNavStyles.label}>עוד</span>
           </button>
@@ -1443,6 +1476,7 @@ export function MobileMenu({
       >
         <NavIcon type={item.icon} active={isActive} onDark />
         <span style={mobileMenuStyles.navLabel}>{item.label}</span>
+        <NavCount count={item.badge} />
       </Link>
     )
   }

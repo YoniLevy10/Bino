@@ -1,6 +1,6 @@
 /**
  * P0 bank-match / building bank ingest flags.
- * BANK_MATCH_POC_ENABLED defaults off in production-minded deploys (explicit true to enable).
+ * Bank matching is on for every company. BANK_MATCH_POC_ENABLED=false turns it off.
  */
 
 function envFlag(name: string, defaultOn: boolean): boolean {
@@ -11,7 +11,7 @@ function envFlag(name: string, defaultOn: boolean): boolean {
 
 /** Matcher UI + CSV import + apply/unmatch APIs. */
 export function isBankMatchPocEnabled(): boolean {
-  return envFlag('BANK_MATCH_POC_ENABLED', false)
+  return envFlag('BANK_MATCH_POC_ENABLED', true)
 }
 
 /**

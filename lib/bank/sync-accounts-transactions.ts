@@ -11,6 +11,7 @@ import {
   listTransactions,
 } from '@/lib/bank/financy-gateway'
 import { buildingFieldsForTx, loadBankLinks } from '@/lib/automation/open-banking'
+import { dedupeBuildingTransactions } from '@/lib/bank-match/dedupe'
 
 export type SyncBankResult = {
   accountsUpserted: number
@@ -214,6 +215,8 @@ export async function syncFinancyAccountsAndTransactions(params: {
     txNext = listed.data.nextPage
     if (!txNext) break
   }
+
+  for (const linked of new Set(bankLinks.values())) await dedupeBuildingTransactions(admin, clientId, linked, dateFrom)
 
   return { accountsUpserted, transactionsUpserted, errors }
 }

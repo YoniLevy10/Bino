@@ -37,6 +37,15 @@ export async function POST(req: Request) {
     }
     if (role !== 'admin') return automationError('רק מנהל מערכת יכול לנהל תיבות מייל', 403)
 
+    if (body.action === 'refresh_pending') {
+      const { data } = await admin.from('expense_mailboxes').select(MAILBOX_SELECT).eq('client_id', clientId).eq('status', 'pending').limit(5)
+      let connected = 0
+      for (const box of (data ?? []) as Mailbox[]) {
+        if ((await refreshMailbox(admin, box)).status === 'active') connected++
+      }
+      return NextResponse.json({ ok: true, connected })
+    }
+
     if (body.action === 'connect') {
       const { data: existing } = await admin
         .from('expense_mailboxes')
@@ -51,7 +60,7 @@ export async function POST(req: Request) {
       if (rows.filter((r) => r.status !== 'pending').length >= 5) return automationError('אפשר לחבר עד 5 תיבות מייל')
 
       const mailboxId = crypto.randomUUID()
-      const callback = new URL('/automation', new URL(req.url).origin)
+      const callback = new URL(body.native ? '/api/public/mail-connect-return' : '/automation', new URL(req.url).origin)
       callback.searchParams.set('mailbox', mailboxId)
       const link = await createMailConnectLink(clientId, body.provider, callback.toString())
       const { error } = await admin.from('expense_mailboxes').insert({

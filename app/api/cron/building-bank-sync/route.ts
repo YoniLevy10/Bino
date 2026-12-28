@@ -3,6 +3,7 @@ import { verifyCronRequest } from '@/lib/cron-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { isBankMatchPocEnabled } from '@/lib/bank-match/flags'
 import { runMatchPassForProject } from '@/lib/bank-match/run-match-pass'
+import { bankAutoApplyAllowed } from '@/lib/automation/bank-sync'
 
 export const dynamic = 'force-dynamic'
 
@@ -96,7 +97,7 @@ export async function GET(req: NextRequest) {
       admin,
       clientId,
       projectId,
-      applyAuto: true,
+      applyAuto: await bankAutoApplyAllowed(admin, clientId),
     })
     await admin
       .from('building_bank_accounts')

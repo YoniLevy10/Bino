@@ -3,7 +3,7 @@ import { requireResidentContext } from '@/lib/resident-portal/context'
 import { listPublishedAnnouncementsForMembership } from '@/lib/resident-portal/announcements'
 import { listAmenitiesForMembership } from '@/lib/resident-portal/amenities'
 import { listChargesForMembership } from '@/lib/resident-portal/charges'
-import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
+import { residentPaymentsEnabledFor } from '@/lib/resident-portal/payments-access'
 import { loadPendingResidentApprovalsCount } from '@/lib/building-governance/pending-approvals'
 import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
 
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
 
   try {
     const membership = auth.ctx.membership
-    const paymentsOn = isResidentPaymentsEnabled()
+    const paymentsOn = await residentPaymentsEnabledFor(auth.ctx.admin, membership.client_id)
 
     const openTicketsOr = await residentTicketVisibilityOr(auth.ctx.admin, membership)
 

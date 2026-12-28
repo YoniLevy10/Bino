@@ -7,7 +7,12 @@ import { isBuildingFinancePlatformEnabled } from '@/lib/building-finance/platfor
 import { isFinanceSyncEnabled } from '@/lib/automation/flags'
 import { reconcileCardPayments } from '@/lib/automation/card-payments'
 import { syncClientMailboxes } from '@/lib/automation/mailbox'
-import { applyExpenseReconcile, runBankMatching, runExpenseReconcile } from '@/lib/automation/bank'
+import { applyExpenseReconcile, ignoreBankDebit, runBankMatching, runExpenseReconcile } from '@/lib/automation/bank'
+import { sweepAccounting } from '@/lib/automation/accounting'
+import { pushNewExceptions } from '@/lib/automation/alerts'
+import { issueReceiptsForCharge } from '@/lib/automation/receipts'
+import { isMessagingWindow } from '@/lib/automation/schedule'
+export { isMessagingWindow }
 import {
   createCollectionCycle,
   runCollectionCycles,
@@ -16,16 +21,29 @@ import {
   type CollectionPlan,
 } from '@/lib/automation/collections'
 import { INBOX_ITEM_SELECT, recordInboxExpense } from '@/lib/automation/expense-inbox'
-import { enqueueFinanceSync, processFinanceOutbox, type ExpensePayload } from '@/lib/automation/finance-provider'
+import { enqueueFinanceSync, processFinanceOutbox, retryFinanceSync, type ExpensePayload, type FinanceOperation } from '@/lib/automation/finance-provider'
 import type { AutomationAction, AutomationPolicy } from '@/lib/automation/policy'
 import {
   EXCEPTION_SELECT,
+  loadActivePolicies,
   loadPolicies,
   recordActivity,
   type AutomationException,
   type ExceptionKind,
 } from '@/lib/automation/store'
-import { applyTicketAssignment, runTicketAssignment, runTicketFollowup, sendTicketFollowup } from '@/lib/automation/tickets'
+import {
+  applyTicketAssignment,
+  applyVendorDispatch,
+  createPrevention,
+  decideQuote,
+  expireOverdueDispatches,
+  runPrevention,
+  runTicketAssignment,
+  runTicketFollowup,
+  sendTicketFollowup,
+  sendVerification,
+  sendVisitOffer,
+} from '@/lib/automation/tickets'
 
 type Step = [AutomationAction, (a: SupabaseClient, c: string, p: AutomationPolicy) => Promise<number>, boolean]
 
@@ -36,6 +54,8 @@ const STEPS: Step[] = [
   ['bank_match', runBankMatching, true],
   ['collection_reminders', runCollectionReminders, true],
   ['expense_reconcile', runExpenseReconcile, false],
+  ['accounting_sync', sweepAccounting, false],
+  ['ticket_prevent', runPrevention, false],
 ]
 
 const COLLECTIONS_KINDS = new Set<ExceptionKind>([
@@ -43,6 +63,8 @@ const COLLECTIONS_KINDS = new Set<ExceptionKind>([
   'collection_reminder',
   'collection_debt',
   'bank_unmatched',
+  'standing_order',
+  'collection_setup',
 ])
 
 /** Close queue items whose ticket, charge or bank transaction was handled elsewhere. */
@@ -57,9 +79,9 @@ export async function closeStaleExceptions(admin: SupabaseClient, clientId: stri
   const rows = (data ?? []) as Array<{ id: string; kind: ExceptionKind; entity_id: string }>
   if (!rows.length) return 0
   const ids = (kinds: ExceptionKind[]) => rows.filter((r) => kinds.includes(r.kind)).map((r) => r.entity_id)
-  const ticketIds = ids(['ticket_assign', 'ticket_stalled'])
-  const chargeIds = ids(['collection_reminder', 'collection_debt'])
-  const txIds = ids(['bank_unmatched', 'expense_reconcile'])
+  const ticketIds = ids(['ticket_assign', 'ticket_stalled', 'ticket_vendor', 'ticket_schedule', 'ticket_reopened'])
+  const chargeIds = ids(['collection_reminder', 'collection_debt', 'standing_order'])
+  const txIds = ids(['bank_unmatched', 'expense_reconcile', 'expense_missing'])
   const none = Promise.resolve({ data: [] as Record<string, unknown>[], error: null })
   const [tickets, charges, txs] = await Promise.all([
     ticketIds.length
@@ -79,12 +101,17 @@ export async function closeStaleExceptions(admin: SupabaseClient, clientId: stri
   const b = byId(txs.data)
   const stale = rows
     .filter((r) => {
-      if (r.kind === 'ticket_assign' || r.kind === 'ticket_stalled') {
+      if (r.kind === 'ticket_reopened') {
+        const row = t.get(r.entity_id)
+        return !row || Boolean(row.deleted_at)
+      }
+      if (r.kind === 'ticket_assign' || r.kind === 'ticket_stalled' || r.kind === 'ticket_vendor' || r.kind === 'ticket_schedule') {
         const row = t.get(r.entity_id)
         if (!row || row.deleted_at || row.status === 'CLOSED') return true
-        return r.kind === 'ticket_assign' && (row.status !== 'NEW' || Boolean(row.assigned_worker_id))
+        return (r.kind === 'ticket_assign' || r.kind === 'ticket_vendor') && (row.status !== 'NEW' || Boolean(row.assigned_worker_id))
       }
-      if (r.kind === 'collection_reminder' || r.kind === 'collection_debt') return c.get(r.entity_id)?.status !== 'sent'
+      if (r.kind === 'collection_reminder' || r.kind === 'collection_debt' || r.kind === 'standing_order') return c.get(r.entity_id)?.status !== 'sent'
+      if (!txIds.includes(r.entity_id)) return false
       const status = b.get(r.entity_id)?.match_status
       return !['unmatched', 'suggested', 'unmatched_after_revoke'].includes(String(status))
     })
@@ -99,23 +126,11 @@ export async function closeStaleExceptions(admin: SupabaseClient, clientId: stri
   return stale.length
 }
 
-/** Automatic SMS only between 08:00 and 20:00 Israel time, and never on Saturday. */
-export function isMessagingWindow(now = new Date()): boolean {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jerusalem',
-    hour: 'numeric',
-    hourCycle: 'h23',
-    weekday: 'short',
-  }).formatToParts(now)
-  const hour = Number(parts.find((p) => p.type === 'hour')?.value)
-  const day = parts.find((p) => p.type === 'weekday')?.value
-  return day !== 'Sat' && hour >= 8 && hour < 20
-}
-
 const MESSAGING_ACTIONS = new Set<AutomationAction>(['ticket_followup', 'collection_reminders'])
 
 export async function runAutomationForClient(admin: SupabaseClient, clientId: string) {
-  const policies = await loadPolicies(admin, clientId)
+  const { policies, settings } = await loadActivePolicies(admin, clientId)
+  if (settings.paused) return { paused: 1 } as Record<string, number | string>
   const needsCollections = STEPS.some(([a, , c]) => c && policies[a].mode !== 'off')
   const hasCollections = needsCollections && (await clientHasPaidAddon(admin, clientId, PAID_ADDON_KEYS.collections))
   const result: Record<string, number | string> = {}
@@ -129,10 +144,16 @@ export async function runAutomationForClient(admin: SupabaseClient, clientId: st
     }
   }
   if (isFinanceSyncEnabled()) await attempt('card_payments', () => reconcileCardPayments(admin, clientId))
+  if (policies.ticket_assign.mode !== 'off' || policies.ticket_vendor.mode !== 'off') {
+    await attempt('dispatch_expiry', () => expireOverdueDispatches(admin, clientId))
+  }
+  if (policies.ticket_assign.mode === 'off' && policies.ticket_vendor.mode !== 'off') {
+    await attempt('ticket_vendor', () => runTicketAssignment(admin, clientId, policies.ticket_vendor))
+  }
   if (policies.expense_intake.mode !== 'off' && isBuildingFinancePlatformEnabled()) {
     await attempt('expense_mail', () => syncClientMailboxes(admin, clientId))
   }
-  const canMessage = isMessagingWindow()
+  const canMessage = settings.demo || isMessagingWindow()
   for (const [action, run, collections] of STEPS) {
     const policy = policies[action]
     if (policy.mode === 'off' || (collections && !hasCollections)) continue
@@ -148,11 +169,12 @@ export async function runAutomationForClient(admin: SupabaseClient, clientId: st
       })
     }
   }
-  if (isFinanceSyncEnabled() && isBuildingFinancePlatformEnabled()) {
-    const operations: Array<'expense' | 'card_link'> = ['card_link']
-    if (policies.accounting_sync.mode !== 'off') operations.push('expense')
-    result.accounting_sync = (await processFinanceOutbox(admin, clientId, 20, operations)).sent
+  if (isFinanceSyncEnabled() && !settings.demo) {
+    const operations: FinanceOperation[] = ['card_link', 'cancel', 'receipt', 'card_charge']
+    if (policies.accounting_sync.mode !== 'off' && isBuildingFinancePlatformEnabled()) operations.push('expense')
+    result.finance_outbox = (await processFinanceOutbox(admin, clientId, 20, operations)).sent
   }
+  await attempt('alerts', () => pushNewExceptions(admin, clientId))
   return result
 }
 
@@ -205,13 +227,25 @@ export async function rememberPayerFromMatch(
     .eq('client_id', input.clientId)
     .eq('project_id', input.projectId)
     .maybeSingle()
-  if (tx?.match_status !== 'matched_charge' || !tx.matched_charge_id) {
+  let chargeId = tx?.matched_charge_id as string | null | undefined
+  if (tx?.match_status === 'matched_charge' && !chargeId) {
+    const { data: alloc } = await admin
+      .from('bank_payment_allocations')
+      .select('charge_id')
+      .eq('client_id', input.clientId)
+      .eq('transaction_id', input.transactionId)
+      .eq('kind', 'charge')
+      .is('revoked_at', null)
+      .limit(1)
+    chargeId = alloc?.[0]?.charge_id as string | undefined
+  }
+  if (tx?.match_status !== 'matched_charge' || !chargeId) {
     return { ok: false as const, error: 'צריך קודם לשייך את התנועה לחיוב' }
   }
   const { data: charge } = await admin
     .from('collection_charges')
     .select('resident_id')
-    .eq('id', tx.matched_charge_id)
+    .eq('id', chargeId)
     .eq('client_id', input.clientId)
     .maybeSingle()
   if (!charge?.resident_id) return { ok: false as const, error: 'לחיוב אין דייר משויך' }
@@ -227,6 +261,10 @@ export type ApprovalOverrides = {
   vendor_name?: string
   expense_date?: string
   category_key?: string
+  project_id?: string
+  professional_id?: string
+  expense_ids?: string[]
+  ignore_reason?: 'fee' | 'internal' | 'other'
 }
 
 async function execute(
@@ -314,6 +352,7 @@ async function execute(
       if (!item) return { ok: false, error: 'ההוצאה כבר טופלה' }
       const merged = {
         ...(item as unknown as Parameters<typeof recordInboxExpense>[1]),
+        project_id: o.project_id ?? (item.project_id as string | null),
         amount: o.amount ?? (item.amount as number | null),
         vendor_name: o.vendor_name ?? (item.vendor_name as string | null),
         expense_date: o.expense_date ?? (item.expense_date as string | null),
@@ -323,9 +362,23 @@ async function execute(
     }
     case 'expense_reconcile':
       if (!ex.project_id) return { ok: false, error: 'חסר בניין' }
-      return applyExpenseReconcile(admin, clientId, ex.project_id, id, String(p.expense_id), userId)
+      return applyExpenseReconcile(admin, clientId, ex.project_id, id, o.expense_ids ?? (p.expense_ids as string[] | undefined) ?? [String(p.expense_id)], userId)
+    case 'expense_missing':
+      if (!ex.project_id) return { ok: false, error: 'חסר בניין' }
+      if (o.ignore_reason) return ignoreBankDebit(admin, { clientId, projectId: ex.project_id, transactionId: id, reason: o.ignore_reason, actorUserId: userId })
+      if (o.expense_ids?.length) return applyExpenseReconcile(admin, clientId, ex.project_id, id, o.expense_ids, userId)
+      return { ok: true }
     case 'accounting_sync': {
+      if (p.retry) return retryFinanceSync(admin, clientId, id)
+      if (p.receipt_charge_id) {
+        const policies = await loadPolicies(admin, clientId)
+        const policy = { ...policies.payment_receipts, mode: 'auto' as const }
+        await issueReceiptsForCharge(admin, clientId, String(p.receipt_charge_id), policy, userId)
+        return { ok: true }
+      }
       if (!p.expense) return { ok: true }
+      const { data: exp } = await admin.from('building_expenses').select('voided_at').eq('id', id).eq('client_id', clientId).maybeSingle()
+      if (!exp || exp.voided_at) return { ok: false, error: 'ההוצאה בוטלה' }
       const queued = await enqueueFinanceSync(admin, {
         clientId,
         projectId: ex.project_id,
@@ -335,7 +388,26 @@ async function execute(
       })
       return queued ? { ok: true } : { ok: false, error: 'אין חיבור פעיל להנהלת חשבונות' }
     }
+    case 'standing_order':
+      return p.retry ? retryFinanceSync(admin, clientId, id) : { ok: true }
+    case 'ticket_vendor': {
+      const proId = o.professional_id ?? (p.professional_id as string | undefined)
+      if (!proId) return { ok: false, error: 'צריך לבחור ספק' }
+      return applyVendorDispatch(admin, clientId, id, proId, (p.reason as string) ?? 'אישור מנהל', userId)
+    }
+    case 'ticket_quote':
+      return decideQuote(admin, clientId, id, true, userId)
+    case 'ticket_schedule':
+      return p.visit_id ? sendVisitOffer(admin, clientId, String(p.visit_id), userId) : { ok: true }
+    case 'ticket_reopened':
+      return p.verify ? sendVerification(admin, clientId, id, userId) : { ok: true }
+    case 'ticket_prevent':
+      if (!ex.project_id) return { ok: false, error: 'חסר בניין' }
+      return createPrevention(admin, clientId, ex.project_id, String(p.topic), String(p.label), Number(p.count), userId)
     case 'collection_debt':
+    case 'bank_stale':
+    case 'collection_setup':
+    case 'expense_link':
       return { ok: true }
   }
 }
@@ -364,6 +436,8 @@ export async function decideException(
         .eq('id', ex.entity_id)
         .eq('client_id', input.clientId)
         .eq('status', 'pending_review')
+    } else if (ex.kind === 'ticket_quote' && ex.entity_id) {
+      res = await decideQuote(admin, input.clientId, ex.entity_id, false, input.userId)
     }
   } catch (e) {
     res = { ok: false, error: e instanceof Error ? e.message : 'הפעולה נכשלה' }

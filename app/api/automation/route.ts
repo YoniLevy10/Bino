@@ -8,13 +8,13 @@ import {
   decodeReceiptStoragePath,
 } from '@/lib/building-finance/receipt-storage'
 import { requireClientPaidAddon } from '@/lib/require-paid-addon'
-import { AUTOMATION_ACTION_LABELS, policyConfig, type AutomationAction } from '@/lib/automation/policy'
+import { AUTOMATION_ACTION_LABELS, COLLECTIONS_ACTIONS, policyConfig } from '@/lib/automation/policy'
+import { expenseAiUsage } from '@/lib/automation/expense-reader'
+import { loadSetupStatus } from '@/lib/automation/setup'
 import { automationError, automationRead, automationWrite } from '@/lib/automation/route'
-import { EXCEPTION_SELECT, loadPolicies, type AutomationException } from '@/lib/automation/store'
+import { EXCEPTION_SELECT, loadPolicies, loadSettings, type AutomationException } from '@/lib/automation/store'
 
 export const dynamic = 'force-dynamic'
-
-const COLLECTIONS_ACTIONS = new Set<AutomationAction>(['collection_cycle', 'collection_reminders', 'bank_match'])
 
 export async function GET(req: Request) {
   const auth = await automationRead()
@@ -77,7 +77,7 @@ export async function GET(req: Request) {
       bankProjects.length
         ? admin
             .from('collection_charges')
-            .select('id, project_id, amount, period_label, residents ( full_name, apartment_number )')
+            .select('id, project_id, amount, paid_amount, period_label, residents ( full_name, apartment_number )')
             .eq('client_id', clientId)
             .in('project_id', bankProjects)
             .in('status', ['sent', 'draft'])
@@ -98,6 +98,19 @@ export async function GET(req: Request) {
     const urlByPath = new Map((signed.data ?? []).map((d) => [d.path, d.signedUrl]))
     for (const p of paths) documents[p.id] = { url: (p.path && urlByPath.get(p.path)) || null, channel: p.channel }
 
+    const expenseProjects = [...new Set(queue.filter((e) => (e.kind === 'expense_missing' || e.kind === 'expense_reconcile') && e.project_id).map((e) => e.project_id!))]
+    const [pros, openExpenses, settings, ai, setup] = await Promise.all([
+      queue.some((e) => e.kind === 'ticket_vendor')
+        ? admin.from('professionals').select('id, full_name, trade').eq('client_id', clientId).eq('is_active', true).is('deleted_at', null).limit(200)
+        : Promise.resolve({ data: [] }),
+      expenseProjects.length
+        ? admin.from('building_expenses').select('id, project_id, amount, vendor_name, expense_date').eq('client_id', clientId).in('project_id', expenseProjects).eq('payment_status', 'unpaid').is('voided_at', null).order('expense_date', { ascending: false }).limit(200)
+        : Promise.resolve({ data: [] }),
+      loadSettings(admin, clientId),
+      expenseAiUsage(admin, clientId),
+      loadSetupStatus(admin, clientId),
+    ])
+
     const rows = activity.data ?? []
     const automatic = rows.filter((r) => r.actor === 'system')
     return NextResponse.json({
@@ -112,8 +125,13 @@ export async function GET(req: Request) {
       workers: workers.data ?? [],
       charges: charges.data ?? [],
       documents,
+      professionals: pros.data ?? [],
+      open_expenses: openExpenses.data ?? [],
+      settings: { paused: settings.paused, demo: settings.demo },
+      expense_ai: ai,
+      setup,
       access: { write: canOrgRoleWrite(auth.ctx.role), admin: auth.ctx.role === 'admin', collections },
-      activity: rows.slice(0, 50),
+      activity: rows.slice(0, 200),
       last_30_days: {
         automatic_actions: automatic.length,
         minutes_saved: automatic.reduce((sum, r) => sum + Number(r.minutes_saved || 0), 0),

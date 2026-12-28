@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
+  sendRawWhatsAppPayloadWithCredentials,
   sendWhatsAppTemplateMessageWithCredentials,
   sendWhatsAppTextMessage,
   type WhatsAppFailureLog,
@@ -23,6 +24,7 @@ export type ResidentOutboundResult = {
   metaHttpStatus?: number
   /** Template failed but free-text inside 24h window succeeded. */
   fallbackFromTemplate?: boolean
+  waMessageId?: string | null
 }
 
 type Creds = {
@@ -61,6 +63,12 @@ export async function sendResidentTextOrTemplate(
     outboundSource?: 'manager_inbox' | 'manager_ticket' | 'ai_chat' | 'automation' | null
     /** When true, silence bot on this thread after a successful send. */
     managerTakeover?: boolean
+    /** Reply buttons: interactive inside the session window, template quick replies outside it. */
+    replyButtons?: Array<{ id: string; title: string }>
+    /** Strict mode for automated sends that fall back to SMS. */
+    strict?: boolean
+    /** Whether the approved template carries matching quick-reply buttons. */
+    templateButtons?: boolean
   }
 ): Promise<ResidentOutboundResult> {
   const to = normalizePhone(opts.phone.trim())
@@ -80,13 +88,33 @@ export async function sendResidentTextOrTemplate(
 
   const tryText = async (logOnFailure = true): Promise<ResidentOutboundResult> => {
     const metaErr: { current?: WhatsAppMetaError } = {}
-    const wa = await sendWhatsAppTextMessage(
-      to,
-      opts.textBody,
-      creds,
-      { ...failureLog, logOnFailure },
-      metaErr
-    )
+    const buttons = opts.replyButtons ?? []
+    const wa = buttons.length
+      ? await sendRawWhatsAppPayloadWithCredentials(
+          creds.phoneNumberId,
+          creds.accessToken,
+          {
+            to,
+            type: 'interactive',
+            interactive:
+              buttons.length <= 3
+                ? {
+                    type: 'button',
+                    body: { text: opts.textBody.slice(0, 1024) },
+                    action: { buttons: buttons.map((b) => ({ type: 'reply', reply: { id: b.id, title: b.title.slice(0, 20) } })) },
+                  }
+                : {
+                    type: 'list',
+                    body: { text: opts.textBody.slice(0, 1024) },
+                    action: {
+                      button: 'בחירה',
+                      sections: [{ title: 'אפשרויות', rows: buttons.slice(0, 10).map((b) => ({ id: b.id, title: b.title.slice(0, 24) })) }],
+                    },
+                  },
+          },
+          metaErr
+        )
+      : await sendWhatsAppTextMessage(to, opts.textBody, creds, { ...failureLog, logOnFailure }, metaErr)
     if (wa) {
       if (opts.persistOutbound) {
         const persisted = await persistWhatsAppMessage(admin, {
@@ -111,7 +139,7 @@ export async function sendResidentTextOrTemplate(
       if (opts.managerTakeover) {
         void enterManagerTakeover(admin, opts.clientId, to)
       }
-      return { sent: true, mode: 'text' }
+      return { sent: true, mode: 'text', waMessageId: extractMetaWaMessageId(wa) }
     }
     return { sent: false, ...metaFailureFields(metaErr.current) }
   }
@@ -130,7 +158,8 @@ export async function sendResidentTextOrTemplate(
       creds,
       lang,
       { ...failureLog, logOnFailure },
-      metaErr
+      metaErr,
+      opts.templateButtons ? opts.replyButtons?.map((b) => b.id) : undefined
     )
     if (wa) {
       const preview = `[template:${opts.templateName}] ${opts.templateParams.join(' · ')}`
@@ -158,9 +187,18 @@ export async function sendResidentTextOrTemplate(
       if (opts.managerTakeover) {
         void enterManagerTakeover(admin, opts.clientId, to)
       }
-      return { sent: true, mode: 'template' }
+      return { sent: true, mode: 'template', waMessageId: extractMetaWaMessageId(wa) }
     }
     return { sent: false, ...metaFailureFields(metaErr.current) }
+  }
+
+  if (opts.strict) {
+    if (inSession) {
+      const text = await tryText(false)
+      if (text.sent || !opts.templateName) return text
+    }
+    if (!opts.templateName) return { sent: false, errorMessage: 'no_approved_template' }
+    return tryTemplate(false)
   }
 
   if (opts.preferTemplate) {

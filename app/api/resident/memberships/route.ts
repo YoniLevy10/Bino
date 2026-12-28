@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createSupabaseRouteHandlerClient } from '@/lib/supabase-route-handler'
 import { getRequestUser } from '@/lib/auth-api/request-user'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { residentPaymentsEnabledFor } from '@/lib/resident-portal/payments-access'
 import { listActiveMembershipsForUser } from '@/lib/resident-portal/memberships'
 
 export async function GET() {
@@ -20,8 +21,11 @@ export async function GET() {
 
   try {
     const memberships = await listActiveMembershipsForUser(admin, user.id)
+    const clients = [...new Set(memberships.map((m) => m.client_id))].slice(0, 10)
+    const enabled = new Map(await Promise.all(clients.map(async (c) => [c, await residentPaymentsEnabledFor(admin, c)] as const)))
     return NextResponse.json({
       memberships: memberships.map((m) => ({
+        payments_enabled: enabled.get(m.client_id) ?? false,
         id: m.id,
         role: m.role,
         resident_id: m.resident_id,

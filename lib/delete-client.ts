@@ -14,6 +14,11 @@ export async function deleteClientCompletely(
 
   if (orgListErr) return { ok: false, error: orgListErr.message }
 
+  const { shutdownClientAutomation } = await import('@/lib/automation/cleanup')
+  await shutdownClientAutomation(admin, clientId).catch((e) => {
+    console.warn('[delete-client] automation cleanup failed', e instanceof Error ? e.message : 'unknown')
+  })
+
   for (const org of orgs ?? []) {
     const { error: ouErr } = await admin.from('organization_users').delete().eq('organization_id', org.id)
     if (ouErr) return { ok: false, error: ouErr.message }

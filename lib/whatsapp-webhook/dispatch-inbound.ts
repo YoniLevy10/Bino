@@ -608,6 +608,42 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
+    if (isAutomationEnabled() && !isTestWhatsAppSender && (interactiveReplyId || textBody)) {
+      try {
+        const { handleAutomationInbound } = await import('@/lib/automation/replies')
+        const reply = await handleAutomationInbound(supabaseAdmin, {
+          clientId: webhookClientId,
+          phone: from,
+          replyId: interactiveReplyId ?? null,
+          text: textBody ?? '',
+          inSession: Boolean(session),
+        })
+        if (reply) {
+          try {
+            const result = await sendWhatsAppTextMessage(waRecipient, reply, residentWhatsAppCreds, {
+              clientId: webhookClientId,
+            })
+            await persistWhatsAppMessage(supabaseAdmin, {
+              clientId: webhookClientId,
+              phone: from,
+              direction: 'out',
+              body: reply,
+              messageType: 'text',
+              waMessageId: extractMetaWaMessageId(result),
+              outboundSource: 'automation',
+            })
+          } catch { /* WA send failure is non-fatal */ }
+          return
+        }
+      } catch (autoErr) {
+        logger.warn('WEBHOOK', 'automation reply failed', {
+          err: autoErr instanceof Error ? autoErr.message : String(autoErr),
+          requestId,
+        })
+        if (interactiveReplyId?.startsWith('bauto:')) return
+      }
+    }
+
     // Resident asks for a human — hand off to manager inbox (official channel).
     if (textBody && isHumanHandoffRequest(textBody)) {
       try {
@@ -693,6 +729,7 @@ export async function runWhatsAppInboundBackground(
           managerPhone: clientManagerPhone,
           accessToken: residentWhatsAppCreds.accessToken,
         })
+        if (reply === '') return
         if (reply) {
           try {
             const result = await sendWhatsAppTextMessage(waRecipient, reply, residentWhatsAppCreds, {

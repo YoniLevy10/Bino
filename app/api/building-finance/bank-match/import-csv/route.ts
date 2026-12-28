@@ -9,6 +9,10 @@ import { parseBankDocument } from '@/lib/bank-match/document-parse'
 import { ingestNormalizedTransactions } from '@/lib/bank-match/ingest'
 import { runMatchPassForProject } from '@/lib/bank-match/run-match-pass'
 import { logAudit } from '@/lib/audit'
+import { bankAutoApplyAllowed } from '@/lib/automation/bank-sync'
+import { isAutomationEnabled } from '@/lib/automation/flags'
+import { enqueueJob } from '@/lib/automation/jobs'
+import { resolveExceptionsFor } from '@/lib/automation/store'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -93,9 +97,17 @@ export async function POST(req: Request) {
       admin,
       clientId: auth.ctx.clientId,
       projectId: project_id,
-      applyAuto: true,
+      applyAuto: await bankAutoApplyAllowed(admin, auth.ctx.clientId),
       actorUserId: auth.ctx.userId,
     })
+  }
+  if (isAutomationEnabled()) {
+    await resolveExceptionsFor(admin, auth.ctx.clientId, 'bank_data', project_id)
+    await enqueueJob(admin, {
+      clientId: auth.ctx.clientId,
+      kind: 'client_sweep',
+      dedupeKey: `bank_import:${project_id}:${Date.now()}`,
+    }).catch(() => false)
   }
 
   await logAudit({

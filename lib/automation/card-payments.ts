@@ -3,17 +3,19 @@ import { PAID_ADDON_KEYS, clientHasPaidAddon } from '@/lib/addons/paid-addons'
 import { getPublicPayUrl } from '@/lib/shared/public-app-url'
 import { postLedgerPaymentForCharge } from '@/lib/unit-ledger'
 import {
+  CONNECTION_SELECT,
   findFinanceConnection,
   providerFor,
   type CardLinkPayload,
   type FinanceConnection,
 } from '@/lib/automation/finance-provider'
 import { isAutomationEnabled, isFinanceSyncEnabled } from '@/lib/automation/flags'
-import { loadPolicies, openException, recordActivity, resolveExceptionsFor } from '@/lib/automation/store'
+import { openException, recordActivity, resolveExceptionsFor } from '@/lib/automation/store'
+import { activateStandingOrder, cancelStandingOrder, liveStandingOrder } from '@/lib/automation/standing-orders'
 
 const LINK_TTL_MS = 20 * 3_600_000
 const CHARGE_SELECT =
-  'id, client_id, project_id, resident_id, unit_id, title, amount, period_label, status, public_token, payment_reference, receipt_email, residents ( full_name, phone, email )'
+  'id, client_id, project_id, resident_id, unit_id, title, amount, paid_amount, period_label, status, public_token, grow_payment_url, payment_reference, receipt_email, residents ( full_name, phone, email )'
 
 type Charge = {
   id: string
@@ -23,6 +25,8 @@ type Charge = {
   unit_id: string | null
   title: string | null
   amount: number
+  paid_amount?: number | null
+  grow_payment_url?: string | null
   period_label: string | null
   status: string
   public_token: string
@@ -64,7 +68,11 @@ async function cardConnection(admin: SupabaseClient, charge: Charge): Promise<Fi
 export type PublicPayOptions = {
   card: boolean
   bank: { account: string; reference: string | null } | null
+  remaining?: number
+  standing_order?: { available: boolean; active: boolean; last4: string | null } | null
 }
+
+const remaining = (c: Charge) => Math.max(0, Math.round((Number(c.amount) - Number(c.paid_amount ?? 0)) * 100) / 100)
 
 /** Extra payment options shown on the public pay page when automation is on. */
 export async function publicPayOptions(admin: SupabaseClient, token: string): Promise<PublicPayOptions | null> {
@@ -84,34 +92,55 @@ export async function publicPayOptions(admin: SupabaseClient, token: string): Pr
       : Promise.resolve({ data: [] }),
   ])
   const b = bankRes.data?.[0]
-  let account = b ? [b.bank_code, b.branch_number, b.account_number].filter(Boolean).join('-') || b.iban : null
-  if (account && !conn) {
-    // Only tenants that opted into automated collections show bank details publicly.
-    const policies = await loadPolicies(admin, charge.client_id)
-    const optedIn = (['collection_cycle', 'collection_reminders', 'bank_match'] as const).some((a) => policies[a].mode !== 'off')
-    if (!optedIn) account = null
-  }
+  const account = b ? [b.bank_code, b.branch_number, b.account_number].filter(Boolean).join('-') || b.iban : null
   if (!conn && !account) return null
-  return { card: Boolean(conn), bank: account ? { account, reference: charge.payment_reference } : null }
+  let standing: PublicPayOptions['standing_order'] = null
+  if (conn?.standing_orders_enabled && charge.project_id && charge.resident_id) {
+    const order = await liveStandingOrder(admin, charge.client_id, charge.project_id, charge.resident_id)
+    standing = { available: true, active: Boolean(order), last4: order?.card_last4 ?? null }
+  }
+  return {
+    card: Boolean(conn),
+    bank: account ? { account, reference: charge.payment_reference } : null,
+    remaining: remaining(charge),
+    standing_order: standing,
+  }
 }
 
-function payloadFor(charge: Charge): CardLinkPayload {
+/** Standing order state for a pay page, also after the charge was paid. */
+export async function standingOrderForToken(admin: SupabaseClient, token: string) {
+  const charge = await loadCharge(admin, token)
+  if (!charge?.project_id || !charge.resident_id) return null
+  const order = await liveStandingOrder(admin, charge.client_id, charge.project_id, charge.resident_id)
+  return order ? { active: order.status === 'active', last4: order.card_last4, max_amount: Number(order.max_amount) } : null
+}
+
+export async function cancelStandingOrderForToken(admin: SupabaseClient, token: string): Promise<boolean> {
+  const charge = await loadCharge(admin, token)
+  if (!charge?.project_id || !charge.resident_id) return false
+  const order = await liveStandingOrder(admin, charge.client_id, charge.project_id, charge.resident_id)
+  return order ? cancelStandingOrder(admin, charge.client_id, order.id) : false
+}
+
+function payloadFor(charge: Charge, saveCard = false): CardLinkPayload {
   const r = Array.isArray(charge.residents) ? charge.residents[0] : charge.residents
   return {
     resident_id: charge.resident_id!,
     resident_name: r?.full_name || 'דייר',
     phone: r?.phone || undefined,
     email: charge.receipt_email || r?.email || undefined,
-    amount: Number(charge.amount),
+    amount: remaining(charge),
     title: charge.title || 'דמי ועד',
     return_url: getPublicPayUrl(charge.public_token),
+    ...(saveCard ? { save_card: true } : {}),
   }
 }
 
 /** Create or reuse a hosted card payment link for a charge. */
 export async function startCardPayment(
   admin: SupabaseClient,
-  token: string
+  token: string,
+  opts: { saveCard?: boolean } = {}
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!isCardPaymentsEnabled()) return { ok: false, error: 'תשלום באשראי אינו זמין' }
   const charge = await loadCharge(admin, token)
@@ -120,7 +149,8 @@ export async function startCardPayment(
   const provider = conn ? providerFor(conn) : null
   if (!conn || !provider) return { ok: false, error: 'תשלום באשראי אינו זמין' }
 
-  const payload = payloadFor(charge)
+  const payload = payloadFor(charge, Boolean(opts.saveCard && conn.standing_orders_enabled))
+  if (payload.amount <= 0) return { ok: false, error: 'החיוב אינו פתוח לתשלום' }
   const now = new Date().toISOString()
   const { data: existing } = await admin
     .from('finance_sync_outbox')
@@ -134,7 +164,7 @@ export async function startCardPayment(
   if (prev) {
     const age = Date.now() - Date.parse(prev.updated_at)
     if (prev.result?.payment_id) return { ok: false, error: 'התשלום כבר התקבל' }
-    if (prev.status === 'done' && prev.result?.url && age < LINK_TTL_MS && prev.payload.amount === payload.amount) {
+    if (prev.status === 'done' && prev.result?.url && age < LINK_TTL_MS && prev.payload.amount === payload.amount && Boolean(prev.payload.save_card) === Boolean(payload.save_card)) {
       return { ok: true, url: prev.result.url }
     }
     if (prev.status === 'in_flight' && age < 120_000) return { ok: false, error: 'קישור התשלום בהכנה, נסו שוב בעוד רגע' }
@@ -241,7 +271,7 @@ async function settleCharge(admin: SupabaseClient, link: LinkRow, paymentId: str
       status: 'paid',
       paid_at: now,
     },
-    amount: Number(charge.amount),
+    amount: Number(link.payload.amount),
     idempotencyKey: `sumit:${link.connection_id}:${paymentId}`,
     paymentMethod: 'other',
     description: 'תשלום באשראי',
@@ -257,6 +287,16 @@ async function settleCharge(admin: SupabaseClient, link: LinkRow, paymentId: str
     entityId: link.entity_id,
   })
   await resolveExceptionsFor(admin, link.client_id, 'collection_charge', link.entity_id)
+  if (link.payload.save_card && charge.project_id && charge.resident_id && link.result?.customer_id) {
+    await activateStandingOrder(admin, {
+      clientId: link.client_id,
+      projectId: charge.project_id as string,
+      residentId: charge.resident_id as string,
+      connectionId: link.connection_id,
+      customerId: Number(link.result.customer_id),
+      amount: Number(charge.amount),
+    }).catch(() => false)
+  }
   return true
 }
 
@@ -284,7 +324,7 @@ async function settleLinks(admin: SupabaseClient, conn: FinanceConnection, links
 async function loadConnection(admin: SupabaseClient, clientId: string, id: string) {
   const { data } = await admin
     .from('finance_provider_connections')
-    .select('id, client_id, project_id, provider, external_company_id, credentials_enc, is_test, is_active, card_payments_enabled')
+    .select(CONNECTION_SELECT)
     .eq('id', id)
     .eq('client_id', clientId)
     .maybeSingle()

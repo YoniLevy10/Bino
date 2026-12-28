@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAudit } from '@/lib/audit'
 import { postLedgerEntry, postLedgerPaymentForCharge } from '@/lib/unit-ledger'
+import { isAutomationEnabled } from '@/lib/automation/flags'
+import { applyAllocation, chargesOfPayer, loadAllocCharges, spreadPayment } from '@/lib/bank-match/allocation'
 
 export type ApplyMatchResult =
   | { ok: true; chargeId: string; transactionId: string }
@@ -80,6 +82,35 @@ export async function applyBankMatch(params: {
       ok: false,
       error: 'החיוב כבר מסומן שולם במסלול אחר (למשל Grow). בטלו או התאימו ידנית בזהירות.',
     }
+  }
+  if (isAutomationEnabled() && charge.project_id && (charge.unit_id || charge.resident_id)) {
+    const open = await loadAllocCharges(admin, clientId, projectId)
+    const anchor = open.find((c) => c.id === chargeId)
+    if (!anchor || anchor.remaining <= 0) return { ok: false, error: 'החיוב כבר סגור' }
+    const amount = Number(tx.amount)
+    // Pay the chosen charge first, then the payer's other open charges oldest first.
+    const head = Math.min(amount, anchor.remaining)
+    const rest = Math.round((amount - head) * 100) / 100
+    const tail = spreadPayment(rest, chargesOfPayer(anchor, open).filter((c) => c.id !== anchor.id))
+    const res = await applyAllocation(admin, {
+      clientId,
+      projectId,
+      transactionId,
+      allocations: [{ charge_id: chargeId, amount: head }, ...tail.allocations],
+      credit: tail.credit,
+      confidence,
+      actorUserId,
+    })
+    if (!res.ok) return res
+    await logAudit({
+      clientId,
+      userId: actorUserId || null,
+      action: auto ? 'bank_match.auto' : 'bank_match.apply',
+      entityType: 'collection_charge',
+      entityId: chargeId,
+      newValues: { transaction_id: transactionId, confidence, amount, credit: tail.credit },
+    })
+    return { ok: true, chargeId, transactionId }
   }
   if (Math.abs(Number(charge.amount) - Number(tx.amount)) >= 0.009) {
     return { ok: false, error: 'סכום התנועה אינו תואם לחיוב' }
@@ -185,6 +216,38 @@ export async function unmatchBankMatch(params: {
     .eq('id', transactionId)
     .eq('client_id', clientId)
     .maybeSingle()
+
+  if (tx && isAutomationEnabled() && (tx.match_status === 'matched_charge' || tx.match_status === 'matched_expense')) {
+    const { data: alloc } = await admin
+      .from('bank_payment_allocations')
+      .select('id, project_id')
+      .eq('client_id', clientId)
+      .eq('transaction_id', transactionId)
+      .is('revoked_at', null)
+      .limit(1)
+    if (alloc?.length) {
+      if (alloc[0].project_id !== projectId) return { ok: false, error: 'התנועה לא שייכת לבניין' }
+      const { data, error } = await admin.rpc('revoke_bank_allocation', {
+        p_client_id: clientId,
+        p_transaction_id: transactionId,
+        p_actor: actorUserId || null,
+      })
+      if (error) return { ok: false, error: error.message }
+      const revoked = data as { ok: boolean; charge_id: string | null }
+      if (!revoked.ok) return { ok: false, error: 'אין התאמה פעילה לביטול' }
+      const { cancelReceiptsForTransaction } = await import('@/lib/automation/receipts')
+      await cancelReceiptsForTransaction(admin, clientId, transactionId)
+      await logAudit({
+        clientId,
+        userId: actorUserId || null,
+        action: 'bank_match.unmatch',
+        entityType: 'collection_charge',
+        entityId: revoked.charge_id ?? transactionId,
+        oldValues: { transaction_id: transactionId },
+      })
+      return { ok: true, chargeId: revoked.charge_id ?? '', transactionId }
+    }
+  }
 
   if (!tx?.matched_charge_id || tx.match_status !== 'matched_charge') {
     return { ok: false, error: 'אין התאמה פעילה לביטול' }

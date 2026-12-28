@@ -27,9 +27,12 @@ const WHATSAPP_TRANSIENT_MAX_ATTEMPTS = 2
 
 type WhatsAppTemplateComponent = {
   type: string
+  sub_type?: string
+  index?: string
   parameters?: Array<{
     type: string
     text?: string
+    payload?: string
     image?: { link: string }
   }>
 }
@@ -37,6 +40,7 @@ type WhatsAppTemplateComponent = {
 type WhatsAppTemplateBuildOpts = {
   bodyParams?: string[]
   headerImageLink?: string
+  quickReplyPayloads?: string[]
 }
 
 function sleepMs(ms: number): Promise<void> {
@@ -299,7 +303,7 @@ function buildWhatsAppTemplatePayload(
   templateName: string,
   bodyParams: string[],
   languageCode: string,
-  opts?: Pick<WhatsAppTemplateBuildOpts, 'headerImageLink'>
+  opts?: Pick<WhatsAppTemplateBuildOpts, 'headerImageLink' | 'quickReplyPayloads'>
 ): Record<string, unknown> {
   const components: WhatsAppTemplateComponent[] = []
 
@@ -320,6 +324,10 @@ function buildWhatsAppTemplatePayload(
       })),
     })
   }
+
+  opts?.quickReplyPayloads?.forEach((payload, i) => {
+    components.push({ type: 'button', sub_type: 'quick_reply', index: String(i), parameters: [{ type: 'payload', payload }] })
+  })
 
   return {
     to,
@@ -362,7 +370,8 @@ export async function sendWhatsAppTemplateMessageWithCredentials(
   creds: WhatsAppCredentials,
   languageCode = 'he',
   failureLog?: WhatsAppFailureLog,
-  metaErrorOut?: { current?: WhatsAppMetaError }
+  metaErrorOut?: { current?: WhatsAppMetaError },
+  quickReplyPayloads?: string[]
 ): Promise<Record<string, unknown> | null> {
   const phoneNumberId = creds.phoneNumberId
   const accessToken = creds.accessToken
@@ -375,7 +384,7 @@ export async function sendWhatsAppTemplateMessageWithCredentials(
   const result = await sendRawWhatsAppPayloadWithCredentials(
     phoneNumberId,
     accessToken,
-    buildWhatsAppTemplatePayload(to, templateName, bodyParams, languageCode),
+    buildWhatsAppTemplatePayload(to, templateName, bodyParams, languageCode, { quickReplyPayloads }),
     metaBag
   )
 

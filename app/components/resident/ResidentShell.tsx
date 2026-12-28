@@ -179,7 +179,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
   }
 
   const active = memberships.find((m) => m.id === activeId) || memberships[0]
-  const paymentsOn = isResidentPaymentsEnabled()
+  const paymentsOn = isResidentPaymentsEnabled() || Boolean((active as { payments_enabled?: boolean } | undefined)?.payments_enabled)
   const nav = NAV_ALL.filter((item) => !('paymentsOnly' in item && item.paymentsOnly) || paymentsOn)
   const mainStyle = {
     ...residentShellStyles.main,

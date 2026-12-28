@@ -9,6 +9,8 @@ import { isGrowPlatformConfigured } from '@/lib/payments/grow-config'
 import { growCallbackSumMatchesCharge } from '@/lib/payments/grow-webhook'
 import { loadProjectGrowRow, resolveGrowMerchant } from '@/lib/projects/project-grow'
 import { sendResidentSMS } from '@/lib/sms/sms-send'
+import { isAutomationEnabled } from '@/lib/automation/flags'
+import { generatePaymentReference } from '@/lib/bank-match/payment-reference'
 import { getPublicAppUrl } from '@/lib/shared/public-app-url'
 import {
   buildPaymentSmsBody,
@@ -216,6 +218,11 @@ export async function sendCollectionCharge(
     return { ok: false, error: 'החיוב בוטל', code: 'CANCELLED' }
   }
 
+  if (isAutomationEnabled() && !charge.grow_payment_url && !charge.greeninvoice_payment_url) {
+    const grow = await requireGrowMerchantForCharge(admin, { clientId, projectId: charge.project_id, clientRow })
+    if (!grow.ok) return sendDirectCharge(admin, { clientId, charge, resident, sendSms })
+  }
+
   const notifyUrl = buildGrowWebhookNotifyUrl()
   if (!notifyUrl) {
     return {
@@ -349,6 +356,52 @@ export async function sendCollectionCharge(
   }
 }
 
+/** Send a charge payable by bank transfer or SUMIT card through the BINO pay page. */
+async function sendDirectCharge(
+  admin: SupabaseClient,
+  opts: { clientId: string; charge: CollectionChargeRow; resident: ChargeResidentInfo | null; sendSms: boolean }
+): Promise<SendChargeResult> {
+  const { clientId, charge, resident } = opts
+  const extra = charge as CollectionChargeRow & { payment_reference?: string | null; due_date?: string | null }
+  const reference = extra.payment_reference || generatePaymentReference()
+  const due = extra.due_date || new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)
+  const { data: updated, error } = await admin
+    .from('collection_charges')
+    .update({
+      status: 'sent' satisfies CollectionChargeStatus,
+      sent_at: charge.sent_at || nowIso(),
+      payment_reference: reference,
+      due_date: due,
+      published_to_portal: true,
+      updated_at: nowIso(),
+    })
+    .eq('id', charge.id)
+    .eq('client_id', clientId)
+    .in('status', ['draft', 'sent', 'failed'])
+    .select('*')
+    .maybeSingle()
+  if (error) return { ok: false, error: error.message || 'עדכון החיוב נכשל', code: 'UPDATE_FAILED' }
+  if (!updated) return { ok: false, error: 'סטטוס החיוב השתנה בזמן השליחה — רעננו את הרשימה', code: 'STATUS_RACE' }
+  const sentCharge = updated as CollectionChargeRow
+  const ledgerCharge = await ensureLedgerChargeEntry(admin, chargeAnchorFromRow(sentCharge))
+  if (!ledgerCharge.ok) console.error('[collections] ledger charge entry failed', sentCharge.id, ledgerCharge.error)
+
+  let smsSent = false
+  const phone = residentPhone(resident)
+  if (opts.sendSms && phone) {
+    const { notifyNewCharge } = await import('@/lib/automation/charge-notify')
+    const res = await notifyNewCharge(admin, {
+      clientId,
+      charge: { ...sentCharge, payment_reference: reference },
+      name: resident?.full_name ?? null,
+      phone,
+      manual: true,
+    })
+    smsSent = res.ok
+  }
+  return { ok: true, charge: sentCharge, smsSent, payUrl: buildPublicPayUrl(charge.public_token) }
+}
+
 /** Resend SMS for an already-sent charge that has a payment URL. */
 export async function resendCollectionChargeSms(
   admin: SupabaseClient,
@@ -373,6 +426,18 @@ export async function resendCollectionChargeSms(
   const payUrl = buildPublicPayUrl(charge.public_token)
   const phone = residentPhone(resident)
   if (!phone) return { ok: false, error: 'לדייר אין מספר טלפון' }
+
+  if (isAutomationEnabled() && !charge.grow_payment_url && !charge.greeninvoice_payment_url) {
+    const { notifyNewCharge } = await import('@/lib/automation/charge-notify')
+    const res = await notifyNewCharge(admin, {
+      clientId,
+      charge: charge as CollectionChargeRow & { payment_reference?: string | null },
+      name: resident?.full_name ?? null,
+      phone,
+      manual: true,
+    })
+    return res.ok ? { ok: true, smsSent: true, payUrl } : { ok: false, error: res.error || 'שליחת ההודעה נכשלה' }
+  }
 
   const body = buildPaymentSmsBody({
     residentName: resident?.full_name || '',

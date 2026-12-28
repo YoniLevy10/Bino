@@ -5,6 +5,7 @@ import { getWorkerPortalUrl } from '@/lib/shared/public-app-url'
 import { notifyWorkerAssignedPush } from '@/lib/push/push-notifications'
 import { getLogger } from '@/lib/shared/logging'
 import { notifyWorkerAssignmentWhatsApp, type WorkerAssignmentWaResult } from '@/lib/worker/worker-assignment-wa-notify'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { runAfterResponse, shouldSyncTicketNotifications } from '@/lib/run-after-response'
 
 export type AssignTicketToWorkerResult = {
@@ -167,6 +168,8 @@ export async function assignTicketToWorker(
     smsSenderName?: string | null
     logNotes?: string
     autoFromProject?: boolean
+    /** Automation sends its own offer message. */
+    skipNotifications?: boolean
   }
 ): Promise<AssignTicketToWorkerResult> {
   const logger = getLogger()
@@ -235,6 +238,10 @@ export async function assignTicketToWorker(
 
   if (logError) {
     logger.warn('ASSIGN', 'ticket_logs insert failed (non-blocking)', { err: logError.message })
+  }
+
+  if (params.skipNotifications) {
+    return { ok: true, updatedTicket: updatedTicket as Record<string, unknown>, workerSms: null }
   }
 
   const notifyOpts = {
@@ -311,6 +318,15 @@ export async function autoAssignTicketFromProject(
 
   if (projectError || !project) {
     return { assigned: false }
+  }
+
+  if (isAutomationEnabled()) {
+    const { dispatchOnOpen } = await import('@/lib/automation/tickets')
+    const handled = await dispatchOnOpen(supabase, params.clientId, params.ticketId).catch((e) => {
+      getLogger().warn('ASSIGN', 'automation dispatch failed', { err: e instanceof Error ? e.message : String(e) })
+      return null
+    })
+    if (handled) return handled
   }
 
   const workerId = (project as { assigned_worker_id?: string | null }).assigned_worker_id

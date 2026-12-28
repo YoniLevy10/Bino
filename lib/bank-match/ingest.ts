@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NormalizedBankTransaction } from '@/lib/bank-match/types'
+import { dedupeBuildingTransactions } from '@/lib/bank-match/dedupe'
 
 export type IngestResult = {
   upserted: number
@@ -125,6 +126,9 @@ export async function ingestNormalizedTransactions(params: {
     .eq('client_id', clientId)
     .eq('project_id', projectId)
     .eq('is_active', true)
+
+  const dates = rows.map((r) => r.booked_at).filter(Boolean).sort()
+  if (dates[0]) await dedupeBuildingTransactions(admin, clientId, projectId, String(dates[0]).slice(0, 10))
 
   return { upserted, skipped, errors }
 }

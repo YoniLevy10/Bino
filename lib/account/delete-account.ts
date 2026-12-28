@@ -78,5 +78,12 @@ export async function deleteManagerAccount(
     }
   }
 
+  try {
+    const { cleanupAutomationForUser } = await import('@/lib/automation/cleanup')
+    await cleanupAutomationForUser(admin, input.clientId, input.userId)
+  } catch (e) {
+    console.warn('[delete-account] automation cleanup failed', e instanceof Error ? e.message : 'unknown')
+  }
+
   return { ok: true, appleRevoke }
 }

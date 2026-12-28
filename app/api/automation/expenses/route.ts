@@ -24,6 +24,7 @@ export async function POST(req: Request) {
       fileName: body.filename,
       subject: body.subject,
       sender: body.vendor_name,
+      vendorName: body.vendor_name,
     })
     if (result.status === 'rejected') return automationError('הקובץ אינו נתמך או גדול מדי')
     return NextResponse.json({ ok: true, result })

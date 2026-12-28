@@ -181,6 +181,7 @@ export function CollectionsBoard() {
   const [cPeriod, setCPeriod] = useState('')
   const [cSaving, setCSaving] = useState(false)
   const [accountReady, setAccountReady] = useState<boolean | null>(null)
+  const [directCollections, setDirectCollections] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
   const [growLegalReady, setGrowLegalReady] = useState<boolean | null>(null)
   const [growProjects, setGrowProjects] = useState<GrowProjectSummary[]>([])
@@ -205,6 +206,7 @@ export function CollectionsBoard() {
       )
       const body = (await res.json().catch(() => ({}))) as {
         ready?: boolean
+        direct_collections?: boolean
         message?: string
         error?: string
         grow_legal_ready?: boolean
@@ -222,6 +224,7 @@ export function CollectionsBoard() {
         return
       }
       setAccountReady(body.ready === true)
+      setDirectCollections(body.direct_collections === true)
       setGrowLegalReady(body.grow_legal_ready === true)
       const nextProjects = Array.isArray(body.projects) ? body.projects : []
       setGrowProjects(nextProjects)
@@ -395,6 +398,7 @@ export function CollectionsBoard() {
 
   function projectGrowReady(projectId: string): boolean {
     if (!projectId) return false
+    if (directCollections) return true
     const row = growProjects.find((p) => p.id === projectId)
     if (row) return growProjectStatusView(row).ready
     // No per-building row yet — fall back to tenant-level readiness.
@@ -831,7 +835,18 @@ export function CollectionsBoard() {
 
   return (
     <div style={styles.page}>
-      {missingGrowProjects.length > 0 ? (
+      {directCollections && growConnectedCount === 0 ? (
+        <div style={styles.alertSoft}>
+          <span style={{ flex: 1, fontSize: 13, lineHeight: 1.45 }}>
+            החיובים נשלחים עם קישור לתשלום בהעברה בנקאית או באשראי.
+          </span>
+          <Link href="/automation" style={styles.settingsLink}>
+            הגדרות גבייה
+          </Link>
+        </div>
+      ) : null}
+
+      {missingGrowProjects.length > 0 && !directCollections ? (
         <div style={styles.alertBox}>
           <div style={styles.alertTitle}>
             חסר Grow ב-{missingGrowProjects.length} בניינים
@@ -864,7 +879,7 @@ export function CollectionsBoard() {
         </div>
       ) : null}
 
-      {growProjects.length > 0 && growPanelProject && growPanelStatus ? (
+      {growProjects.length > 0 && growPanelProject && growPanelStatus && (!directCollections || growConnectedCount > 0) ? (
         <section style={styles.growPanel} aria-label="חשבון Grow לבניין">
           <div style={styles.growPanelHead}>
             <div>
@@ -911,7 +926,7 @@ export function CollectionsBoard() {
         </div>
       ) : null}
 
-      {accountReady === true && growLegalReady === false ? (
+      {accountReady === true && growLegalReady === false && (!directCollections || growConnectedCount > 0) ? (
         <div style={styles.alertSoft}>
           <span style={{ flex: 1, fontSize: 13, lineHeight: 1.45 }}>
             פרטי עסק חלקיים — מלאו שם/טלפון/כתובת בהגדרות.
@@ -1265,7 +1280,7 @@ export function CollectionsBoard() {
             onChange={(v) => void onBulkProjectChange(v)}
             options={projects.map((p) => {
               const st = growProjects.find((g) => g.id === p.id)
-              const ready = st ? growProjectStatusView(st).ready : accountReady === true
+              const ready = directCollections || (st ? growProjectStatusView(st).ready : accountReady === true)
               return {
                 label: ready ? p.name : `${p.name} — חסר Grow`,
                 value: p.id,
@@ -1274,7 +1289,7 @@ export function CollectionsBoard() {
             placeholder="בחרו בניין"
             style={{ width: '100%' }}
           />
-          {bulkProjectId && bulkGrowStatus ? (
+          {bulkProjectId && bulkGrowStatus && (!directCollections || bulkGrowStatus.ready) ? (
             bulkGrowStatus.ready ? (
               <div
                 style={{

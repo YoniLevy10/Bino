@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { publicCardPayBodySchema } from '@/lib/api-body-schemas'
-import { confirmCardPayment, isCardPaymentsEnabled, startCardPayment } from '@/lib/automation/card-payments'
+import { cancelStandingOrderForToken, confirmCardPayment, isCardPaymentsEnabled, startCardPayment } from '@/lib/automation/card-payments'
 import { normalizeReceiptEmail } from '@/lib/collections/collection-receipt-email'
 import { checkIpPostRouteLimit } from '@/lib/shared/rate-limit'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -21,6 +21,9 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
   const parsed = publicCardPayBodySchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
 
+  if (parsed.data.action === 'cancel_standing_order') {
+    return NextResponse.json({ ok: true, cancelled: await cancelStandingOrderForToken(admin, token) })
+  }
   if (parsed.data.action === 'confirm') {
     return NextResponse.json({ ok: true, paid: await confirmCardPayment(admin, token, parsed.data.payment_id) })
   }
@@ -29,6 +32,6 @@ export async function POST(req: Request, context: { params: Promise<{ token: str
   if (email) {
     await admin.from('collection_charges').update({ receipt_email: email }).eq('public_token', token).in('status', ['sent', 'draft'])
   }
-  const res = await startCardPayment(admin, token)
+  const res = await startCardPayment(admin, token, { saveCard: parsed.data.save_card })
   return res.ok ? NextResponse.json({ ok: true, url: res.url }) : NextResponse.json({ error: res.error }, { status: 400 })
 }

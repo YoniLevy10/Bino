@@ -62,12 +62,24 @@ export function isAutoSidebarAddonNavId(id: SidebarNavItemId): boolean {
 }
 
 export type SidebarNavItem = {
-  id: SidebarNavItemId | 'addons'
+  id: SidebarNavItemId | 'addons' | 'automation'
   href: string
   label: string
   icon: string
   /** Paid addon entry — show lock styling in tenant UI */
   locked?: boolean
+  /** Count of items waiting for the manager */
+  badge?: number
+}
+
+export const AUTOMATION_OPEN_EVENT = 'bino:automation-open'
+
+/** Fixed entry for the automation center, kept outside the stored nav order. */
+export function withAutomationNav(items: SidebarNavItem[], openExceptions: number | null): SidebarNavItem[] {
+  if (openExceptions == null || items.some((i) => i.id === 'automation')) return items
+  const entry: SidebarNavItem = { id: 'automation', href: '/automation', label: 'אוטומציה', icon: 'bolt', badge: openExceptions }
+  const at = items.findIndex((i) => i.id === 'dashboard') + 1
+  return [...items.slice(0, at), entry, ...items.slice(at)]
 }
 
 /**
@@ -170,7 +182,7 @@ export function splitSidebarNavSections(items: SidebarNavItem[]): {
       finance.push(item)
       continue
     }
-    if (isPrimarySidebarNavId(item.id)) primary.push(item)
+    if (item.id === 'automation' || isPrimarySidebarNavId(item.id)) primary.push(item)
     else if (isSecondarySidebarNavId(item.id)) secondary.push(item)
     else extras.push(item)
   }
@@ -197,7 +209,7 @@ export function splitPrimaryAroundFinanceGroup(primary: SidebarNavItem[]): {
   const after: SidebarNavItem[] = []
   for (const item of primary) {
     const idx = TENANT_SIDEBAR_NAV_IDS.indexOf(item.id as SidebarNavItemId)
-    if (idx !== -1 && idx < firstFinanceOrder) before.push(item)
+    if (item.id === 'automation' || (idx !== -1 && idx < firstFinanceOrder)) before.push(item)
     else after.push(item)
   }
   return { before, after }
@@ -334,7 +346,7 @@ export function applySidebarNavLabels(
 ): SidebarNavItem[] {
   if (!labels || Object.keys(labels).length === 0) return items
   return items.map((item) => {
-    if (item.id === 'addons') return item
+    if (item.id === 'addons' || item.id === 'automation') return item
     const custom = labels[item.id as SidebarNavItemId]
     return custom ? { ...item, label: custom } : item
   })
@@ -447,7 +459,7 @@ export function nextSidebarOrderAfterPinToggle(
 ): SidebarNavItemId[] {
   const visible = resolveSidebarNavItems(currentOrder, enabledFeatures, paidNavIds)
     .map((item) => item.id)
-    .filter((id): id is SidebarNavItemId => id !== 'addons')
+    .filter((id): id is SidebarNavItemId => id !== 'addons' && id !== 'automation')
 
   const next = pinned
     ? visible.includes(navId)
@@ -464,7 +476,7 @@ export function nextSidebarOrderAfterPinToggle(
 export function resolveSidebarNavOrderIds(customOrder: SidebarNavItemId[] | null | undefined): SidebarNavItemId[] {
   return resolveSidebarNavItems(customOrder)
     .map((item) => item.id)
-    .filter((id): id is SidebarNavItemId => id !== 'addons')
+    .filter((id): id is SidebarNavItemId => id !== 'addons' && id !== 'automation')
 }
 
 export function isNavItemActive(pathname: string, item: Pick<SidebarNavItem, 'href'>): boolean {
@@ -515,6 +527,6 @@ export const MOBILE_BOTTOM_NAV_HIDDEN_HREFS = new Set<string>()
 export function shouldShowMobileBottomNav(pathname: string): boolean {
   if (MOBILE_BOTTOM_NAV_HIDDEN_HREFS.has(pathname)) return false
   if (TENANT_NAV_HREFS.has(pathname)) return true
-  if (pathname === '/settings' || pathname === '/addons' || pathname === '/worker') return true
+  if (pathname === '/settings' || pathname === '/addons' || pathname === '/worker' || pathname === '/automation') return true
   return false
 }
