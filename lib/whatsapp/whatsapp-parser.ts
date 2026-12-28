@@ -7,6 +7,9 @@ export type ParsedWhatsAppMessage = {
   messageId?: string
   mediaId?: string
   mediaType?: 'image' | 'audio' | 'video' | 'document'
+  /** Document caption and file name, kept apart from textBody. */
+  documentCaption?: string
+  documentName?: string
   location?: { lat: number; lng: number; name?: string; address?: string }
   /** Meta interactive list/button reply id */
   interactiveReplyId?: string
@@ -117,8 +120,11 @@ function parseWhatsAppMessageRecord(message: Record<string, unknown>): ParsedWha
     const caption = typeof video.caption === 'string' ? video.caption.trim() : ''
     if (caption) result.textBody = caption
   } else if (message?.type === 'document' && (message?.document as Record<string, unknown>)?.id) {
-    result.mediaId = String((message.document as Record<string, unknown>).id)
+    const doc = message.document as Record<string, unknown>
+    result.mediaId = String(doc.id)
     result.mediaType = 'document'
+    if (typeof doc.caption === 'string' && doc.caption.trim()) result.documentCaption = doc.caption.trim()
+    if (typeof doc.filename === 'string' && doc.filename.trim()) result.documentName = doc.filename.trim()
   }
 
   if (message?.type === 'location') {

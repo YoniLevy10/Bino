@@ -8,6 +8,8 @@ import { normalizeReceiptEmail } from '@/lib/collections/collection-receipt-emai
 import { normalizePhone019 } from '@/lib/sms/sms-019-core'
 import { sendCollectionReceiptEmailIfNeeded } from '@/lib/collections/collection-receipt-email'
 import { ensureGrowPaymentLinkWithPayerEmail } from '@/lib/collections/collection-charge-ops'
+import { publicPayOptions } from '@/lib/automation/card-payments'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import {
   residentSafeDescription,
   residentSafeTitle,
@@ -96,12 +98,13 @@ export async function GET(_req: Request, context: RouteContext) {
   const resident = Array.isArray(raw.residents) ? raw.residents[0] || null : raw.residents
   const project = Array.isArray(raw.projects) ? raw.projects[0] || null : raw.projects
 
-  const paymentUrl = chargePaymentUrl(raw)
+  const options = isAutomationEnabled() ? await publicPayOptions(admin, publicToken).catch(() => null) : null
+  const paymentUrl = options?.card ? null : chargePaymentUrl(raw)
   const payableStatus =
     raw.status === 'sent' || raw.status === 'draft' || raw.status === 'failed'
   const canPay = Boolean(paymentUrl) && payableStatus
   /** Wallet SDK available whenever charge is open — createPaymentProcess runs server-side. */
-  const canWalletPay = payableStatus
+  const canWalletPay = payableStatus && !options?.card
 
   const suggestedEmail = raw.receipt_email || resident?.email || null
   const suggestedPhone =
@@ -130,6 +133,7 @@ export async function GET(_req: Request, context: RouteContext) {
     resident_name: resident?.full_name || null,
     apartment_number: resident?.apartment_number || null,
     project_name: project?.name || null,
+    ...(options ? { pay_options: options } : {}),
   })
 }
 
@@ -201,7 +205,8 @@ export async function PATCH(req: Request, context: RouteContext) {
 
   // Unpaid + email: recreate Grow link so official invoiceNotifyUrl has payer email.
   let paymentUrl = chargePaymentUrl(charge)
-  if (charge.status !== 'paid' && email) {
+  const cardActive = isAutomationEnabled() && (await publicPayOptions(admin, publicToken).catch(() => null))?.card
+  if (charge.status !== 'paid' && email && !cardActive) {
     const linked = await ensureGrowPaymentLinkWithPayerEmail(admin, {
       chargeId: charge.id,
       email,

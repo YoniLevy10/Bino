@@ -1,4 +1,5 @@
 import { extractPaymentReference } from '@/lib/bank-match/payment-reference'
+import { findKnownPayerResidents, type KnownPayer } from '@/lib/bank-match/known-payers'
 import type {
   MatchCandidateCharge,
   MatchDecision,
@@ -67,8 +68,9 @@ export function decideMatch(params: {
     'amount' | 'direction' | 'description' | 'reference' | 'counterparty'
   >
   charges: MatchCandidateCharge[]
+  knownPayers?: KnownPayer[]
 }): MatchDecision {
-  const { tx, charges } = params
+  const { tx, charges, knownPayers = [] } = params
   if (tx.direction !== 'credit') {
     return { kind: 'none', reason: 'not_credit' }
   }
@@ -97,6 +99,22 @@ export function decideMatch(params: {
   }
 
   const byAmount = open.filter((c) => amountsEqual(c.amount, tx.amount))
+
+  const knownResidents = findKnownPayerResidents(tx, knownPayers)
+  if (knownResidents.length > 1) {
+    return { kind: 'none', reason: 'ambiguous_known_payer' }
+  }
+  if (knownResidents.length === 1) {
+    const own = byAmount.filter((c) => c.resident_id === knownResidents[0])
+    if (own.length === 1) {
+      return { kind: 'auto', chargeId: own[0].id, confidence: 'B', reason: 'known_payer' }
+    }
+    if (own.length > 1) {
+      return { kind: 'suggested', chargeId: own[0].id, confidence: 'C', reason: 'known_payer_multiple' }
+    }
+    return { kind: 'none', reason: 'known_payer_amount_mismatch' }
+  }
+
   const byIdentity = byAmount.filter(
     (c) =>
       textHasApartment(hay, c.apartment_number) ||

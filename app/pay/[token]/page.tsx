@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
@@ -28,6 +28,7 @@ type PayPayload = {
   resident_name: string | null
   apartment_number: string | null
   project_name: string | null
+  pay_options?: { card: boolean; bank: { account: string; reference: string | null } | null }
 }
 
 export default function PublicPayPage() {
@@ -42,6 +43,8 @@ export default function PublicPayPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [returnedFromCard, setReturnedFromCard] = useState(false)
+  const cardConfirm = useRef<Promise<unknown> | null>(null)
 
   useEffect(() => {
     if (!token) {
@@ -51,6 +54,20 @@ export default function PublicPayPage() {
     }
     void (async () => {
       try {
+        const paymentId = Number(new URLSearchParams(window.location.search).get('OG-PaymentID'))
+        if (Number.isInteger(paymentId) && paymentId > 0) {
+          setReturnedFromCard(true)
+          cardConfirm.current ??= fetchWithTimeout(
+            `/api/public/pay/${encodeURIComponent(token)}/card`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'confirm', payment_id: paymentId }),
+            },
+            MUTATION_FETCH_TIMEOUT_MS
+          ).catch(() => null)
+          await cardConfirm.current
+        }
         const res = await fetchWithTimeout(`/api/public/pay/${encodeURIComponent(token)}`, {
           method: 'GET',
         })
@@ -140,6 +157,37 @@ export default function PublicPayPage() {
     window.location.href = payUrl
   }
 
+  async function startCard(e: FormEvent) {
+    e.preventDefault()
+    setFormError(null)
+    if (!acceptedTerms) {
+      setFormError('יש לאשר את התקנון לפני המשך לתשלום')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetchWithTimeout(
+        `/api/public/pay/${encodeURIComponent(token)}/card`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'start', email: email.trim() || null }),
+        },
+        60_000
+      )
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
+      if (!res.ok || !json.url) {
+        setFormError(json.error || 'לא הצלחנו לפתוח את דף התשלום')
+        setSaving(false)
+        return
+      }
+      window.location.href = json.url
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'לא הצלחנו לפתוח את דף התשלום')
+      setSaving(false)
+    }
+  }
+
   if (loading) {
     return (
       <main dir="rtl" style={styles.shell}>
@@ -161,6 +209,7 @@ export default function PublicPayPage() {
   }
 
   const showPayForm = Boolean(data.can_pay && data.payment_url)
+  const options = data.status === 'paid' ? undefined : data.pay_options
   const description = residentSafeDescription(data.description)
   const title = residentSafeTitle(data.title)
   const clientName = data.client.name || 'ועד הבית'
@@ -204,7 +253,66 @@ export default function PublicPayPage() {
             </div>
           ) : null}
 
-          {showPayForm ? (
+          {options?.bank ? (
+            <div style={styles.bankBox}>
+              <p style={styles.bankTitle}>העברה בנקאית</p>
+              <p style={styles.metaDark}>
+                חשבון: <b dir="ltr">{options.bank.account}</b>
+              </p>
+              {options.bank.reference ? (
+                <p style={styles.metaDark}>
+                  נא לציין בהעברה: <b dir="ltr">{options.bank.reference}</b>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {options?.card && returnedFromCard ? (
+            <div style={styles.bankBox}>
+              <p style={styles.bankTitle}>התשלום עדיין לא אושר</p>
+              <p style={styles.metaDark}>אם חויבתם, אל תשלמו שוב. האישור יתעדכן אוטומטית.</p>
+              <button type="button" style={{ ...styles.inlineLink, background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setReturnedFromCard(false)}>
+                ניסיון תשלום נוסף
+              </button>
+            </div>
+          ) : options?.card ? (
+            <form onSubmit={(e) => void startCard(e)} style={styles.form}>
+              <label style={styles.fieldLabel}>
+                מייל לקבלה (לא חובה)
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(ev) => setEmail(ev.target.value)}
+                  style={styles.input}
+                  placeholder="name@example.com"
+                  dir="ltr"
+                  autoComplete="email"
+                />
+              </label>
+              <label style={styles.checkLabel}>
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(ev) => setAcceptedTerms(ev.target.checked)}
+                  required
+                />
+                <span>
+                  קראתי ואני מאשר/ת את{' '}
+                  <Link href="/terms" target="_blank" rel="noopener noreferrer" style={styles.inlineLink}>
+                    התקנון
+                  </Link>{' '}
+                  ואת{' '}
+                  <Link href="/privacy" target="_blank" rel="noopener noreferrer" style={styles.inlineLink}>
+                    מדיניות הפרטיות
+                  </Link>
+                </span>
+              </label>
+              {formError ? <p style={styles.formErr}>{formError}</p> : null}
+              <button type="submit" style={styles.ctaBtn} disabled={saving || !acceptedTerms}>
+                {saving ? 'פותח…' : 'תשלום בכרטיס אשראי'}
+              </button>
+            </form>
+          ) : showPayForm ? (
             <form onSubmit={(e) => void continueToPay(e)} style={styles.form}>
               <label style={styles.checkLabel}>
                 <input
@@ -285,7 +393,7 @@ export default function PublicPayPage() {
                 </Link>
               </p>
             </form>
-          ) : data.status !== 'paid' ? (
+          ) : data.status !== 'paid' && !options?.bank ? (
             <p style={styles.sub}>אין אפשרות תשלום פעילה לחיוב זה.</p>
           ) : null}
         </div>
@@ -402,6 +510,14 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 700,
     fontSize: 17,
   },
+  bankBox: {
+    padding: '14px 16px',
+    marginBottom: 16,
+    borderRadius: 12,
+    border: '1px solid #cbd5e1',
+    background: '#f8fafc',
+  },
+  bankTitle: { margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' },
   form: {
     textAlign: 'right',
     display: 'flex',

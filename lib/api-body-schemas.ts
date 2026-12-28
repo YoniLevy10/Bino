@@ -1094,3 +1094,151 @@ export const deleteAccountBodySchema = z.object({
   apple_refresh_token: z.string().min(1).max(4000).optional(),
   apple_authorization_code: z.string().min(1).max(4000).optional(),
 })
+
+const automationCategoryKey = z.string().regex(/^[a-z0-9_]{2,40}$/)
+
+export const automationPolicyBodySchema = z.object({
+  action: z.enum([
+    'ticket_assign',
+    'ticket_followup',
+    'collection_cycle',
+    'collection_reminders',
+    'bank_match',
+    'expense_intake',
+    'expense_reconcile',
+    'accounting_sync',
+  ]),
+  mode: z.enum(['off', 'approve', 'auto']),
+  config: z
+    .object({
+      max_amount: z.number().positive().max(1_000_000).optional(),
+      followup_hours: z.number().int().min(1).max(168).optional(),
+      max_reminders: z.number().int().min(1).max(6).optional(),
+      reminder_gap_days: z.number().int().min(2).max(30).optional(),
+    })
+    .optional(),
+})
+
+export const automationExceptionBodySchema = z.object({
+  exception_id: z.string().uuid(),
+  decision: z.enum(['approve', 'dismiss']),
+  overrides: z
+    .object({
+      charge_id: z.string().uuid().optional(),
+      worker_id: z.string().uuid().optional(),
+      payer_name: z.string().trim().min(3).max(200).optional(),
+      remember_payer: z.boolean().optional(),
+      amount: z.number().positive().max(10_000_000).optional(),
+      vendor_name: z.string().trim().min(1).max(200).optional(),
+      expense_date: z.iso.date().optional(),
+      category_key: automationCategoryKey.optional(),
+    })
+    .optional(),
+})
+
+export const knownPayerBodySchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('remember'),
+    project_id: z.string().uuid(),
+    transaction_id: z.string().uuid(),
+    payer_name: z.string().trim().min(3).max(200),
+  }),
+  z.object({
+    action: z.literal('add'),
+    project_id: z.string().uuid(),
+    resident_id: z.string().uuid(),
+    payer_name: z.string().trim().min(3).max(200),
+  }),
+  z.object({
+    action: z.literal('remove'),
+    project_id: z.string().uuid(),
+    payer_id: z.string().uuid(),
+  }),
+])
+
+export const automationBuildingBodySchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('link_bank'),
+    project_id: z.string().uuid(),
+    bank_account_id: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal('unlink_bank'),
+    project_id: z.string().uuid(),
+    bank_account_id: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal('expense_inbox'),
+    project_id: z.string().uuid(),
+    allowed_senders: z.array(z.string().trim().min(3).max(320)).max(50).optional(),
+    match_keywords: z.array(z.string().trim().min(3).max(100)).max(20).optional(),
+    is_active: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('collection_plan'),
+    project_id: z.string().uuid(),
+    default_amount: z.number().positive().max(100_000),
+    billing_day: z.number().int().min(1).max(28).default(1),
+    due_days: z.number().int().min(1).max(28).default(10),
+    is_active: z.boolean().default(true),
+  }),
+])
+
+export const expenseInboxWebhookSchema = z.object({
+  to: z.string().min(3).max(320),
+  from: z.string().max(320).optional(),
+  subject: z.string().max(500).optional(),
+  text: z.string().max(50_000).optional(),
+  attachments: z
+    .array(
+      z.object({
+        filename: z.string().max(255).optional(),
+        content_base64: z.string().min(1).max(4_200_000),
+      })
+    )
+    .max(5),
+})
+
+export const financeConnectionBodySchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('connect'),
+    provider: z.literal('sumit'),
+    project_id: z.string().uuid().nullable().optional(),
+    company_id: z.number().int().positive(),
+    api_key: z.string().trim().min(16).max(200),
+    is_active: z.boolean().default(false),
+    card_payments_enabled: z.boolean().default(false),
+  }),
+  z.object({
+    action: z.literal('update'),
+    connection_id: z.string().uuid(),
+    is_active: z.boolean().optional(),
+    card_payments_enabled: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('card_link'),
+    charge_id: z.string().uuid(),
+  }),
+])
+
+export const automationRunBodySchema = z.object({}).strict()
+
+export const expenseUploadBodySchema = z.object({
+  project_id: z.string().uuid(),
+  filename: z.string().max(255).optional(),
+  subject: z.string().max(300).optional(),
+  vendor_name: z.string().trim().min(2).max(200).optional(),
+  content_base64: z.string().min(1).max(4_200_000),
+})
+
+export const expenseMailboxBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('connect'), provider: z.enum(['gmail', 'outlook']) }),
+  z.object({ action: z.literal('refresh'), mailbox_id: z.string().uuid() }),
+  z.object({ action: z.literal('disconnect'), mailbox_id: z.string().uuid() }),
+  z.object({ action: z.literal('sync') }),
+])
+
+export const publicCardPayBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('start'), email: z.string().trim().max(320).nullable().optional() }),
+  z.object({ action: z.literal('confirm'), payment_id: z.number().int().positive() }),
+])

@@ -48,7 +48,7 @@ export async function applyBankMatch(params: {
     }
     return { ok: false, error: 'התנועה כבר משויכת לחיוב אחר' }
   }
-  if (tx.direction === 'debit') {
+  if (tx.direction === 'debit' || Number(tx.amount) <= 0) {
     return { ok: false, error: 'לא ניתן לשייך תנועת חובה לגבייה' }
   }
 
@@ -64,6 +64,9 @@ export async function applyBankMatch(params: {
   if (chErr || !charge) return { ok: false, error: 'חיוב לא נמצא' }
   if (charge.project_id && charge.project_id !== projectId) {
     return { ok: false, error: 'חיוב לא שייך לבניין' }
+  }
+  if (charge.status === 'cancelled') {
+    return { ok: false, error: 'לא ניתן לשייך תשלום לחיוב מבוטל' }
   }
   if (charge.bank_transaction_id && charge.bank_transaction_id !== transactionId) {
     return { ok: false, error: 'החיוב כבר מקושר לתנועת בנק אחרת' }

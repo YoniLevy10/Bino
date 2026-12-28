@@ -77,6 +77,7 @@ import { sendResidentTextOrTemplate } from '@/lib/whatsapp/whatsapp-resident-out
 import { buildTicketOpenedResidentMessage } from '@/lib/whatsapp/whatsapp-ticket-opened-message'
 import { getManagerPhoneFromEnv } from '@/lib/sms/sms-send'
 import { autoAssignTicketFromProject } from '@/lib/assign-ticket-worker'
+import { isAutomationEnabled } from '@/lib/automation/flags'
 import { notifyAlertWorkersOnNewTicket } from '@/lib/notify/notify-field-workers-new-ticket'
 import {
   notifyManagerNewTicket,
@@ -675,6 +676,46 @@ export async function runWhatsAppInboundBackground(
         await sendWa(waRecipient, 'redirect_to_text', residentWhatsAppCreds)
       } catch { /* WA send failure is non-fatal */ }
       return
+    }
+
+    const mediaCaption = mediaType === 'document' ? parsedMessage.documentCaption : textBody
+    if (
+      isAutomationEnabled() &&
+      mediaId &&
+      (mediaType === 'image' || mediaType === 'document') &&
+      /^(?:הוצאה|חשבונית|expense|invoice)/i.test(mediaCaption ?? '')
+    ) {
+      try {
+        const { handleWhatsAppExpense } = await import('@/lib/automation/whatsapp-expense')
+        const reply = await handleWhatsAppExpense(supabaseAdmin, {
+          clientId: webhookClientId,
+          message: parsedMessage,
+          managerPhone: clientManagerPhone,
+          accessToken: residentWhatsAppCreds.accessToken,
+        })
+        if (reply) {
+          try {
+            const result = await sendWhatsAppTextMessage(waRecipient, reply, residentWhatsAppCreds, {
+              clientId: webhookClientId,
+            })
+            await persistWhatsAppMessage(supabaseAdmin, {
+              clientId: webhookClientId,
+              phone: from,
+              direction: 'out',
+              body: reply,
+              messageType: 'text',
+              waMessageId: extractMetaWaMessageId(result),
+              outboundSource: 'automation',
+            })
+          } catch { /* WA send failure is non-fatal */ }
+          return
+        }
+      } catch (expenseErr) {
+        logger.warn('WEBHOOK', 'WhatsApp expense intake failed', {
+          err: expenseErr instanceof Error ? expenseErr.message : String(expenseErr),
+          requestId,
+        })
+      }
     }
 
     if (messageType === 'document') {

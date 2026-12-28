@@ -44,6 +44,7 @@ import {
 } from '@/lib/reporter/reporter-closed-notify-toast'
 import { AttentionRequired } from '@/app/components/recommendations/AttentionRequired'
 import { MorningOpsBoard } from '@/app/components/dashboard/MorningOpsBoard'
+import { AutomationDashboardCard } from '@/app/components/automation/AutomationDashboardCard'
 import {
   MobileHeader,
   useMobileMenu,
@@ -137,7 +138,7 @@ type DashboardCachePayload = {
   openTasksCount?: number | null
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({ automationEnabled = false }: { automationEnabled?: boolean }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const {
@@ -954,6 +955,7 @@ export default function DashboardPage() {
           />
         ) : (
           <>
+            {automationEnabled ? <AutomationDashboardCard /> : null}
             <MorningOpsBoard />
             {isMobile ? (
               <>
