@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { turnScopeOf } from '@/lib/whatsapp-webhook/turn-scope'
 import { normalizeResidentLang, type ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 
 async function readPendingLanguage(
@@ -18,7 +19,14 @@ async function readPendingLanguage(
   if (!data) return null
   if (data.expires_at && new Date(data.expires_at as string) < new Date()) return null
   const lang = (data as { preferred_language?: string | null }).preferred_language
+  const scope = turnScopeOf(admin)
+  if (scope) scope.storedLanguage = lang?.trim() || null
   return lang?.trim() || null
+}
+
+/** Read-only warm-up of both language sources. */
+export function prefetchResidentLanguage(admin: SupabaseClient, clientId: string, phone: string): Promise<unknown> {
+  return Promise.all([readPendingLanguage(admin, clientId, phone), readLastSessionLanguage(admin, clientId, phone)])
 }
 
 async function readLastSessionLanguage(
@@ -77,6 +85,7 @@ export async function saveResidentLanguage(
   lang: ResidentLang,
   activeSessionId?: string | null
 ): Promise<void> {
+  if (!activeSessionId && turnScopeOf(admin)?.storedLanguage === lang) return
   if (activeSessionId) {
     await admin
       .from('sessions')
@@ -94,19 +103,22 @@ export async function saveResidentLanguage(
     .limit(1)
     .maybeSingle()
 
+  const scope = turnScopeOf(admin)
   if (existing?.id) {
-    await admin.from('pending_selections').update({ preferred_language: lang }).eq('id', existing.id)
+    const { error } = await admin.from('pending_selections').update({ preferred_language: lang }).eq('id', existing.id)
+    if (scope && !error) scope.storedLanguage = lang
     return
   }
 
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  await admin.from('pending_selections').insert({
+  const { error } = await admin.from('pending_selections').insert({
     phone_number: phone,
     client_id: clientId,
     candidate_projects: [],
     preferred_language: lang,
     expires_at: expiresAt,
   })
+  if (scope && !error) scope.storedLanguage = lang
 }
 
 /** Copy stashed language from pending_selection into a new session row. */

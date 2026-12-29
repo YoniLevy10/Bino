@@ -89,6 +89,33 @@ export async function applyReply(admin: SupabaseClient, m: AutomationMessageRow,
   }
 }
 
+function recentAutomationMessages(admin: SupabaseClient, clientId: string, phone: string) {
+  return admin
+    .from('automation_messages')
+    .select(MESSAGE_SELECT)
+    .eq('client_id', clientId)
+    .eq('phone', phone)
+    .gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(5)
+}
+
+/** Read-only: could handleAutomationInbound act on this typed text? */
+export async function mayBeAutomationReply(
+  admin: SupabaseClient,
+  input: { clientId: string; phone: string; text: string; inSession?: boolean }
+): Promise<boolean> {
+  const text = input.text.trim()
+  if (!text || text.length > 40) return false
+  const { data, error } = await recentAutomationMessages(admin, input.clientId, normalizePhone(input.phone))
+  if (error) return true
+  const recent = (data ?? []) as AutomationMessageRow[]
+  if (!recent.length) return false
+  if (OPT_OUT.test(text) || OPT_IN.test(text)) return true
+  const live = recent.find(isLive)
+  return Boolean(live && !input.inSession && matchTypedReply(text, live.reply_payload?.options ?? []))
+}
+
 export async function handleAutomationInbound(
   admin: SupabaseClient,
   input: { clientId: string; phone: string; replyId: string | null; text: string; inSession?: boolean }
@@ -106,14 +133,7 @@ export async function handleAutomationInbound(
   const text = input.text.trim()
   if (!text || text.length > 40) return null
 
-  const { data } = await admin
-    .from('automation_messages')
-    .select(MESSAGE_SELECT)
-    .eq('client_id', input.clientId)
-    .eq('phone', phone)
-    .gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
-    .order('created_at', { ascending: false })
-    .limit(5)
+  const { data } = await recentAutomationMessages(admin, input.clientId, phone)
   const recent = (data ?? []) as AutomationMessageRow[]
   if (!recent.length) return null
 

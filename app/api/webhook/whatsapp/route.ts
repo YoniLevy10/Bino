@@ -18,6 +18,8 @@ import {
   type WaWebhookTenant,
 } from '@/lib/whatsapp-webhook/dispatch-inbound'
 
+import { isWhatsAppFastPathEnabled, newTurnTiming } from '@/lib/whatsapp-webhook/turn-scope'
+
 export const maxDuration = 60
 
 const logger = getLogger()
@@ -46,6 +48,7 @@ async function processOneInboundMessage(opts: {
   requestId: string
   supabaseAdmin: SupabaseClient
   tenantPayload: WaWebhookTenant
+  receivedAt: number
 }): Promise<'ok' | 'duplicate' | 'failed'> {
   const { body, parsedMessage, requestId, supabaseAdmin, tenantPayload } = opts
   const dedupeMessageId = webhookDedupeMessageId(parsedMessage)
@@ -77,7 +80,8 @@ async function processOneInboundMessage(opts: {
           requestId,
           parsedMessage,
           supabaseAdmin,
-          tenantPayload
+          tenantPayload,
+          newTurnTiming(opts.receivedAt)
         )
     )
     return 'ok'
@@ -93,7 +97,8 @@ async function processOneInboundMessage(opts: {
 }
 
 export async function POST(req: NextRequest) {
-  const requestId = `webhook-whatsapp-${Date.now()}`
+  const receivedAt = Date.now()
+  const requestId = `webhook-whatsapp-${receivedAt}`
   logger.info('WEBHOOK', 'WhatsApp webhook POST received', { requestId })
 
   try {
@@ -153,16 +158,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'missing phone_number_id' }, { status: 400 })
     }
 
+    // Started early; its result or error is still consumed only after the rate limit.
+    const earlyTenant = isWhatsAppFastPathEnabled()
+      ? Promise.resolve().then(() => resolveClientIdByWhatsAppPhoneNumberId(supabaseAdmin, phoneNumberId))
+      : null
+    earlyTenant?.catch(() => {})
+
     const waRl = await checkWhatsAppWebhookPhoneRateLimit(supabaseAdmin, phoneNumberId)
     if (waRl.isLimited) {
       logger.warn('WEBHOOK', 'rate limited', { requestId, phoneNumberId })
       return NextResponse.json({ error: 'rate limited' }, { status: 429 })
     }
 
-    const tenantResolved = await resolveClientIdByWhatsAppPhoneNumberId(
+    const tenantResolved = await (earlyTenant ?? resolveClientIdByWhatsAppPhoneNumberId(
       supabaseAdmin,
       phoneNumberId
-    )
+    ))
     if (!tenantResolved) {
       logger.error(
         'WEBHOOK',
@@ -197,6 +208,7 @@ export async function POST(req: NextRequest) {
           requestId: msgRequestId,
           supabaseAdmin,
           tenantPayload,
+          receivedAt: i === 0 ? receivedAt : Date.now(),
         })
         if (result === 'failed') anyFailed = true
       } catch (error) {

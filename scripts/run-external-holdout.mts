@@ -102,6 +102,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   if (url.hostname === 'graph.facebook.com') {
     const d = body ? JSON.parse(body) : {}
+    // Read receipt with typing indicator: not a message to anyone.
+    if (d.typing_indicator) return json({ success: true })
     const h: Hit = { host: url.hostname, to: d.to || '', text: d.text?.body ?? d.interactive?.body?.text ?? body, ok: true }
     if (onWa) h.ok = await onWa(h)
     hits.push(h)

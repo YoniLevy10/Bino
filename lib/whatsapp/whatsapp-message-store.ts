@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findResidentByPhoneClient, normalizePhone } from '@/lib/residents/residents-whatsapp'
 import { getLogger } from '@/lib/shared/logging'
+import { markTiming, turnScopeOf } from '@/lib/whatsapp-webhook/turn-scope'
 
 /** Canonical phone key for whatsapp_conversations — preserves wa_test_* keys. */
 export function whatsAppConversationPhoneKey(phone: string): string {
@@ -15,6 +16,8 @@ async function findConversationIdByPhone(
   phone: string
 ): Promise<string | null> {
   const canonical = whatsAppConversationPhoneKey(phone)
+  const known = turnScopeOf(admin)?.conversations.get(canonical)
+  if (known) return known
   const keysToTry = canonical === phone.trim() ? [canonical] : [canonical, phone.trim()]
   for (const key of keysToTry) {
     if (!key) continue
@@ -101,7 +104,10 @@ export async function persistWhatsAppMessage(
     // Ensure conversation row exists first — but do NOT bump last_message_* until
     // the message insert succeeds (otherwise inbox preview can show a bubble that
     // never appears in whatsapp_messages, as seen on ticket #359 ops recovery).
-    const { data: conv, error: convErr } = await admin
+    const scope = turnScopeOf(admin)
+    if (input.direction === 'out') markTiming(scope?.timing, 'sent')
+    const knownId = scope?.conversations.get(storagePhone)
+    const { data: conv, error: convErr } = knownId ? { data: { id: knownId }, error: null } : await admin
       .from('whatsapp_conversations')
       .upsert(
         {
@@ -124,6 +130,8 @@ export async function persistWhatsAppMessage(
       })
       return null
     }
+
+    scope?.conversations.set(storagePhone, conv.id as string)
 
     const interactivePayload = mergeWhatsAppInteractivePayload(
       input.interactivePayload,
@@ -162,24 +170,31 @@ export async function persistWhatsAppMessage(
       return null
     }
 
-    const { error: previewErr } = await admin
-      .from('whatsapp_conversations')
-      .update({
-        resident_id: residentId,
-        last_message_at: now,
-        last_message_preview: previewText(input.body),
-        updated_at: now,
-      })
-      .eq('id', conv.id)
+    const updatePreview = async () => {
+      const { error: previewErr } = await admin
+        .from('whatsapp_conversations')
+        .update({
+          resident_id: residentId,
+          last_message_at: now,
+          last_message_preview: previewText(input.body),
+          updated_at: now,
+        })
+        .eq('id', conv.id)
 
-    if (previewErr) {
-      logger.warn('WA_INBOX', 'persistWhatsAppMessage conversation preview update failed', {
-        clientId: input.clientId,
-        conversationId: conv.id,
-        messageId: msg.id,
-        err: previewErr.message,
-      })
+      if (previewErr) {
+        logger.warn('WA_INBOX', 'persistWhatsAppMessage conversation preview update failed', {
+          clientId: input.clientId,
+          conversationId: conv.id,
+          messageId: msg.id,
+          err: previewErr.message,
+        })
+      }
     }
+    // Fast path: the preview lands before the phone lock is released.
+    if (scope) {
+      if (input.direction === 'in') scope.inboundStoredFor = storagePhone
+      scope.chain(updatePreview)
+    } else await updatePreview()
 
     return { conversationId: conv.id as string, messageId: msg.id as string }
   } catch (err) {
@@ -416,6 +431,7 @@ export async function isWithinWhatsAppSessionWindow(
   phone: string
 ): Promise<boolean> {
   const phoneKey = whatsAppConversationPhoneKey(phone)
+  if (phoneKey && turnScopeOf(admin)?.inboundStoredFor === phoneKey) return true
   const conversationId = await findConversationIdByPhone(admin, clientId, phoneKey)
   if (conversationId && (await lastInboundIsWithinSession(admin, conversationId))) return true
   return hasRecentWhatsAppTicket(admin, clientId, phone)

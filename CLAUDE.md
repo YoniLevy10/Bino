@@ -234,6 +234,7 @@ Auth token is at `%APPDATA%\com.vercel.cli\Data\auth.json` — use with REST API
 | `BAMAKOR_CLIENT_ID` | Dev fallback client ID (legacy env name; keep for compatibility) |
 | `WHATSAPP_AI_ENABLED` | `true` to enable Vercel AI Gateway WhatsApp AI (rewrite + unknown-resident intake) |
 | `AI_GATEWAY_API_KEY` | Vercel AI Gateway key (server only). On Vercel, OIDC (`VERCEL_OIDC_TOKEN`) also works |
+| `WHATSAPP_FAST_PATH` | Optional; `false` restores the sequential WhatsApp webhook path (no prefetch, early confirmation, fixed greetings, or typing indicator) |
 | `WHATSAPP_AI_INTAKE_ENABLED` | Optional; `false` disables unknown-resident AI intake while keeping rewrite. Default = follow `WHATSAPP_AI_ENABLED` |
 | `WHATSAPP_AI_MODEL` | Optional Gateway model slug (default `anthropic/claude-haiku-4.5`) |
 | `FIXLY_SUPABASE_URL` | Optional. Defaults to Fixly project `https://lfzxvmievofvdhxrwggo.supabase.co` |

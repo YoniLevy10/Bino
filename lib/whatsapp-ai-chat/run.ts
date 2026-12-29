@@ -69,6 +69,9 @@ import {
   sanitizeResidentFacingAiText,
 } from '@/lib/whatsapp-ai-chat/outbound-truth'
 
+import { fixedSmallTalkDecision } from '@/lib/whatsapp-ai-chat/fixed-replies'
+import { turnScopeOf } from '@/lib/whatsapp-webhook/turn-scope'
+
 const logger = getLogger()
 
 export type ClientAiChatResult =
@@ -91,6 +94,13 @@ export type RunClientAiChatArgs = {
   /** Context and decision already produced by the inbound safety gate. */
   prepared?: PreparedAiChatTurn
   screened?: { decision: AiChatDecision | null; cover?: (text: string) => Promise<void> }
+  /** Fast path only: fixed small-talk replies and a wrapped model call. */
+  fast?: {
+    allowFixedReply: boolean
+    decide: (input: AiChatPromptInput) => Promise<AiChatDecision | null>
+    /** Read-only warm-up while the session for an upcoming ticket is written. */
+    onOpening?: (projectId: string, description: string, residentId: string) => void
+  }
 }
 
 async function defaultSendText(args: {
@@ -201,6 +211,31 @@ async function loadHistory(
   }
 }
 
+/**
+ * The history loadHistory would return after `body` is stored. Null when the
+ * thread cannot be read or already holds this message.
+ */
+export async function loadHistoryWithPendingInbound(
+  supabaseAdmin: SupabaseClient,
+  clientId: string,
+  from: string,
+  body: string,
+  waMessageId: string
+): Promise<AiChatHistoryItem[] | null> {
+  try {
+    const thread = await loadWhatsAppThreadForPhone(supabaseAdmin, clientId, from, 12)
+    const prior = (thread.messages || []) as Array<AiChatHistorySourceMessage & { wa_message_id?: string | null }>
+    if (prior.some((m) => m.wa_message_id === waMessageId)) return null
+    const now = Date.now()
+    return filterAiChatHistoryMessages(
+      [...prior, { direction: 'in', body, created_at: new Date(now).toISOString() }].slice(-12),
+      now
+    )
+  } catch {
+    return null
+  }
+}
+
 async function loadProject(
   supabaseAdmin: SupabaseClient,
   clientId: string,
@@ -247,6 +282,7 @@ async function createSession(
   projectId: string,
   lang: ResidentLang
 ): Promise<SessionRow | null> {
+  const fast = Boolean(turnScopeOf(supabaseAdmin))
   await supabaseAdmin
     .from('sessions')
     .update({
@@ -258,7 +294,7 @@ async function createSession(
     .eq('client_id', clientId)
     .eq('is_active', true)
 
-  const { error } = await supabaseAdmin.from('sessions').insert({
+  const row = {
     phone_number: from,
     client_id: clientId,
     project_id: projectId,
@@ -266,7 +302,20 @@ async function createSession(
     active_ticket_id: null,
     preferred_language: lang,
     last_activity_at: new Date().toISOString(),
-  })
+  }
+  if (fast) {
+    const { data, error: fastError } = await supabaseAdmin
+      .from('sessions')
+      .insert(row)
+      .select('id, phone_number, project_id, active_ticket_id, is_active, preferred_language, pending_apartment_detail, pending_ticket_description, state')
+      .single()
+    if (fastError) {
+      logger.warn('WEBHOOK', 'WhatsApp AI chat session create failed', { err: fastError.message })
+      return null
+    }
+    return (data as SessionRow | null) || null
+  }
+  const { error } = await supabaseAdmin.from('sessions').insert(row)
   if (error) {
     logger.warn('WEBHOOK', 'WhatsApp AI chat session create failed', { err: error.message })
     return null
@@ -326,8 +375,14 @@ export async function prepareAiChatTurn(args: {
   text: string
   findResident?: typeof findApprovedResidentByPhoneClient
   historyOverride?: AiChatHistoryItem[]
+  /** History as it will look once this turn's inbound row is stored. */
+  historyBeforeInbound?: AiChatHistoryItem[]
 }): Promise<PreparedAiChatTurn> {
   const { supabaseAdmin, clientId, from, text, historyOverride, findResident = findApprovedResidentByPhoneClient } = args
+  const earlyHistory =
+    historyOverride || args.historyBeforeInbound || !turnScopeOf(supabaseAdmin)
+      ? null
+      : loadHistory(supabaseAdmin, clientId, from)
   let resident: ResidentRow | null = await findResident(supabaseAdmin, clientId, from)
   let approved: ResidentRow[] = []
   if (!resident) {
@@ -360,7 +415,7 @@ export async function prepareAiChatTurn(args: {
   }
 
   let history =
-    historyOverride ?? (await loadHistory(supabaseAdmin, clientId, from))
+    historyOverride ?? args.historyBeforeInbound ?? (await (earlyHistory ?? loadHistory(supabaseAdmin, clientId, from)))
   // The webhook mirrors the inbound message before this runs.
   const tail = history[history.length - 1]
   if (tail?.role === 'user' && tail.text.trim() === text) history = history.slice(0, -1)
@@ -521,8 +576,14 @@ export async function runClientWhatsAppAiChat(
     if (carried && (await wasClearedEarlier(supabaseAdmin, clientId, from, turnText))) {
       // Cleared when it arrived; host policy continues without another model call.
       decision = { reply: '', language: carriedLang, action: 'open_ticket', ticket_description: null, search_query: null }
+    } else if (!carried && args.screened.decision) {
+      decision = args.screened.decision
     } else {
-      decision = carried || !args.screened.decision ? await decideTurn(promptInput) : args.screened.decision
+      const fixed =
+        !carried && args.fast?.allowFixedReply
+          ? fixedSmallTalkDecision({ text, history, project, portalUrl: project ? getResidentPortalJoinUrl(project.id) : null })
+          : null
+      decision = fixed ?? (await (args.fast?.decide ?? decideTurn)(promptInput))
     }
     if (!decision && carried) {
       await sendTextRaw(unscreenedReply('model_unavailable', detectResidentLangFromText(turnText) || 'he'))
@@ -640,6 +701,9 @@ export async function runClientWhatsAppAiChat(
     return { kind: 'handled' }
   }
 
+  if (args.fast?.onOpening && resident?.id && resident.project_id === turn.projectId) {
+    args.fast.onOpening(turn.projectId, turn.description, resident.id)
+  }
   const session = await createSession(
     supabaseAdmin,
     clientId,
@@ -692,7 +756,10 @@ export async function runClientWhatsAppAiChat(
     return { kind: 'handled' }
   }
 
-  await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
+  // createSession just stored this language on the new row.
+  if (!(turnScopeOf(supabaseAdmin) && session.preferred_language === turn.language)) {
+    await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
+  }
   finish('open_ticket', { action: 'open_ticket' })
   return {
     kind: 'open_ticket',

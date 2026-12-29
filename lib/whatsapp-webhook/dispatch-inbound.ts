@@ -12,6 +12,7 @@ import {
   acceptTicketDescriptionInSession,
   resolveTicketPriorityFromResidentMessage,
   isClarificationQuestion,
+  isGreetingSmallTalk,
   inferResidentLanguageFromText,
 } from '@/lib/whatsapp/whatsapp-intent'
 import {
@@ -33,6 +34,7 @@ import {
 import { resolveMessageForLanguage, normalizeResidentLang, splitTrilingualTemplate, type ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import {
   getResidentLanguage,
+  prefetchResidentLanguage,
   saveResidentLanguage,
   hasExplicitResidentLanguage,
   preferredLanguageForNewSession,
@@ -82,9 +84,11 @@ import {
   persistWhatsAppMessage,
   extractMetaWaMessageId,
   loadWhatsAppThreadForPhone,
+  whatsAppConversationPhoneKey,
 } from '@/lib/whatsapp/whatsapp-message-store'
 import {
   sendWhatsAppTextMessage,
+  sendWhatsAppTypingIndicator,
   sendWhatsAppInteractivePayloadWithCredentials,
 } from '@/lib/whatsapp/whatsapp-send'
 import type { WhatsAppTemplateKey } from '@/lib/whatsapp/whatsapp-template-keys'
@@ -115,15 +119,17 @@ import { recoverAllWhatsAppMediaForTicket } from '@/lib/whatsapp/whatsapp-recove
 import { checkAndFlagRecurringIssue } from '@/lib/ops/predictive-alerts'
 import {
   findApprovedResidentByPhoneClient,
+  findResidentByPhoneClient,
   listApprovedResidentsByPhoneClient,
   reporterDisplayNameForNotification,
 } from '@/lib/residents/residents-whatsapp'
 import { isWhatsAppAiIntakeEnabled } from '@/lib/whatsapp/whatsapp-ai'
 import { isWhatsAppAiChatEnabledForInbound } from '@/lib/whatsapp-ai-chat/gate'
 import { isMultiBuildingPrompt } from '@/lib/whatsapp-ai-chat/multi-building'
-import { prepareAiChatTurn, runClientWhatsAppAiChat, type PreparedAiChatTurn } from '@/lib/whatsapp-ai-chat/run'
+import { loadHistoryWithPendingInbound, prepareAiChatTurn, runClientWhatsAppAiChat, type PreparedAiChatTurn } from '@/lib/whatsapp-ai-chat/run'
 import { isExactOwnAddress, findForeignAddress, foreignAddressReply, mayStateAddress } from '@/lib/whatsapp-ai-chat/address-guard'
-import { looksLikePaymentRequest, type AiChatDecision } from '@/lib/whatsapp-ai-chat/decision'
+import { decideClientAiChatTurn, looksLikePaymentRequest, type AiChatDecision, type AiChatPromptInput } from '@/lib/whatsapp-ai-chat/decision'
+import { createTurnScope, logTurnTiming, markTiming, newTurnTiming, type TurnScope, type TurnTiming } from '@/lib/whatsapp-webhook/turn-scope'
 import {
   blockingNotice,
   coveredByScreening,
@@ -148,7 +154,7 @@ import {
 } from '@/lib/whatsapp-webhook/post-open-followup'
 import { sanitizeTicketDescriptionForTechnician } from '@/lib/whatsapp-webhook/ticket-intake-sanitize'
 import { markTicketRecurringByBuildingIssue } from '@/lib/whatsapp-webhook/mark-building-recurring'
-import { refreshManagerTakeoverIfActive } from '@/lib/whatsapp/whatsapp-manager-takeover'
+import { isManagerTakeoverActiveUntil, refreshManagerTakeoverIfActive } from '@/lib/whatsapp/whatsapp-manager-takeover'
 import {
   handoffResidentToManager,
   humanHandoffResidentReply,
@@ -182,7 +188,27 @@ export async function runWhatsAppInboundBackground(
   requestId: string,
   parsedMessage: ParsedWhatsAppMessage,
   supabaseAdmin: SupabaseClient,
-  tenantPreResolved?: WaWebhookTenant
+  tenantPreResolved?: WaWebhookTenant,
+  timing: TurnTiming = newTurnTiming()
+): Promise<void> {
+  markTiming(timing, 'entry')
+  const scope = timing.fast ? createTurnScope(supabaseAdmin, timing) : null
+  try {
+    await handleInbound(body, requestId, parsedMessage, scope?.db ?? supabaseAdmin, tenantPreResolved, timing, scope)
+  } finally {
+    await scope?.flush()
+    logTurnTiming(timing, requestId)
+  }
+}
+
+async function handleInbound(
+  body: unknown,
+  requestId: string,
+  parsedMessage: ParsedWhatsAppMessage,
+  supabaseAdmin: SupabaseClient,
+  tenantPreResolved: WaWebhookTenant | undefined,
+  timing: TurnTiming,
+  scope: TurnScope | null
 ): Promise<void> {
   try {
     let webhookClientId: string
@@ -565,7 +591,7 @@ export async function runWhatsAppInboundBackground(
 
     // Expire temporary WhatsApp session state if inactive (scoped to this tenant)
     // Fire-and-forget: don't block the critical message-handling path if Supabase is slow/ETIMEDOUT
-    void expireInactiveSessions(supabaseAdmin, webhookClientId)
+    if (!scope) void expireInactiveSessions(supabaseAdmin, webhookClientId)
 
     const { from: waFrom, messageType, textBody, mediaId, mediaType, location: waLocation, interactiveReplyId } = parsedMessage
     const waRecipient = waFrom
@@ -578,7 +604,47 @@ export async function runWhatsAppInboundBackground(
     )
     const isManagerAck = Boolean(managerAckBody)
 
+    const automationProbe = async (inSession: boolean): Promise<boolean> => {
+      if (!isAutomationEnabled() || isTestWhatsAppSender || interactiveReplyId || !textBody) return false
+      const { mayBeAutomationReply } = await import('@/lib/automation/replies')
+      return mayBeAutomationReply(supabaseAdmin, { clientId: webhookClientId, phone: from, text: textBody, inSession })
+    }
+    const readTakeover = () =>
+      supabaseAdmin
+        .from('whatsapp_conversations')
+        .select('id, manager_takeover_until')
+        .eq('client_id', webhookClientId)
+        .eq('phone', whatsAppConversationPhoneKey(from))
+        .maybeSingle()
+
+    if (scope) {
+      // Read-only warm-up. Every decision below still runs in its original order.
+      const warm = scope.prefetch
+      warm(() => prefetchResidentLanguage(supabaseAdmin, webhookClientId, from))
+      warm(() => findTicketByWaInboundMessageId(supabaseAdmin, webhookClientId, inboundEventId))
+      warm(() => findResidentByPhoneClient(supabaseAdmin, webhookClientId, from))
+      warm(() => isWhatsAppAiChatEnabledForInbound(supabaseAdmin, webhookClientId, from))
+      warm(async () => {
+        const { data } = await readTakeover()
+        const id = (data as { id?: string } | null)?.id
+        if (id) scope.conversations.set(whatsAppConversationPhoneKey(from), id)
+        await loadWhatsAppThreadForPhone(supabaseAdmin, webhookClientId, from, 12)
+      })
+      if (textBody?.trim()) {
+        warm(() => findRecentOpenTicketForFollowUp(supabaseAdmin, webhookClientId, from))
+        warm(() => automationProbe(false))
+      }
+      if (textBody?.trim() && !interactiveReplyId) {
+        warm(() => prepareAiChatTurn({ supabaseAdmin, clientId: webhookClientId, from, text: textBody.trim(), historyOverride: [] }))
+      }
+    }
+
     let session = await getActiveSession(from, supabaseAdmin, webhookClientId)
+    if (scope) {
+      // With no active session for this sender the sweep leaves this turn's reads unchanged.
+      if (session) void expireInactiveSessions(supabaseAdmin, webhookClientId)
+      else scope.defer(expireInactiveSessions(scope.quiet, webhookClientId))
+    }
     let residentLang: ResidentLang = await getResidentLanguage(
       supabaseAdmin,
       webhookClientId,
@@ -622,6 +688,8 @@ export async function runWhatsAppInboundBackground(
       reporterName: string
       lang: ResidentLang
       createdAt?: string | null
+      /** Already loaded on the fast path. */
+      known?: { projectName: string; listed: Promise<boolean> | null }
     }): Promise<void> {
       const phoneNumberId = residentWhatsAppCreds.phoneNumberId
       const accessToken = residentWhatsAppCreds.accessToken
@@ -634,13 +702,21 @@ export async function runWhatsAppInboundBackground(
       }
       let sent = false
       try {
-        const { data: projRow } = await supabaseAdmin
-          .from('projects')
-          .select('name')
-          .eq('id', t.projectId)
-          .eq('client_id', webhookClientId)
-          .maybeSingle()
-        const projectNameForWa = (projRow as { name?: string } | null)?.name || ''
+        let listedEarly = t.known?.listed ?? null
+        if (scope && !listedEarly && t.projectId && !isTestWhatsAppSender) {
+          listedEarly = reporterListedInProjectResidents(supabaseAdmin, webhookClientId, t.projectId, waRecipient)
+          listedEarly.catch(() => {})
+        }
+        let projectNameForWa = t.known?.projectName ?? ''
+        if (!t.known) {
+          const { data: projRow } = await supabaseAdmin
+            .from('projects')
+            .select('name')
+            .eq('id', t.projectId)
+            .eq('client_id', webhookClientId)
+            .maybeSingle()
+          projectNameForWa = (projRow as { name?: string } | null)?.name || ''
+        }
 
         let ticketOpenedBody = buildTicketOpenedResidentMessage(
           await resolveWhatsAppTemplateMessage(
@@ -662,7 +738,7 @@ export async function runWhatsAppInboundBackground(
         if (
           t.projectId &&
           !isTestWhatsAppSender &&
-          !(await reporterListedInProjectResidents(supabaseAdmin, webhookClientId, t.projectId, waRecipient))
+          !(await (listedEarly ?? reporterListedInProjectResidents(supabaseAdmin, webhookClientId, t.projectId, waRecipient)))
         ) {
           ticketOpenedBody += resolveMessageForLanguage(
             await resolveWhatsAppTemplateMessage(
@@ -774,30 +850,77 @@ export async function runWhatsAppInboundBackground(
       return modelLang && modelLang !== 'he' && !/[\u0590-\u05FF]/.test(text) ? modelLang : noticeLang(text)
     }
 
-    async function runGate(): Promise<SafetyVerdict> {
-      if (gate.verdict) return gate.verdict
+    // Set only after the takeover check passed.
+    let botMayReply = false
+    let typingShown = false
+    const decide = async (input: AiChatPromptInput): Promise<AiChatDecision | null> => {
+      markTiming(timing, 'modelStart')
+      if (scope && botMayReply && !typingShown && !isTestWhatsAppSender && parsedMessage.messageId) {
+        typingShown = true
+        try {
+          scope.defer(sendWhatsAppTypingIndicator(parsedMessage.messageId, residentWhatsAppCreds))
+        } catch { /* cosmetic */ }
+      }
+      try {
+        return await decideClientAiChatTurn(input)
+      } finally {
+        timing.marks.modelEnd = Date.now() - timing.startedAt
+      }
+    }
+
+    // Clearance writes stay ordered with each other and finish before the lock is released.
+    let clearance: Promise<void> = Promise.resolve()
+    const clearanceId = () => (mediaId ? null : parsedMessage.messageId)
+    async function saveClearance(covers?: string): Promise<void> {
+      if (!scope) return recordClearance(supabaseAdmin, webhookClientId, clearanceId(), covers)
+      clearance = clearance.then(() => recordClearance(supabaseAdmin, webhookClientId, clearanceId(), covers)).catch(() => {})
+    }
+
+    async function evaluateGate(
+      historyBeforeInbound?: PreparedAiChatTurn['history']
+    ): Promise<{ verdict: SafetyVerdict; prepared?: PreparedAiChatTurn }> {
+      let prepared: PreparedAiChatTurn | undefined
+      const prepare = () =>
+        prepareAiChatTurn({ supabaseAdmin, clientId: webhookClientId, from, text: freeText, historyBeforeInbound })
       let needsModel = !emergency && !isControlInput(freeText)
       // Answering the building prompt with one of the resident's own addresses verbatim.
       if (needsModel && !mediaId && freeText.length <= 60 && !isTestWhatsAppSender && (await aiAllowed())) {
-        preparedTurn = await prepareAiChatTurn({ supabaseAdmin, clientId: webhookClientId, from, text: freeText })
-        if (!preparedTurn.resident && preparedTurn.approved.length > 1 && !preparedTurn.project) {
-          const ids = new Set(preparedTurn.approved.map((r) => r.project_id))
+        prepared = await prepare()
+        if (!prepared.resident && prepared.approved.length > 1 && !prepared.project) {
+          const ids = new Set(prepared.approved.map((r) => r.project_id))
           const all = await fetchAllProjectsForClient(supabaseAdmin, webhookClientId)
           if (isExactOwnAddress(freeText, all.filter((p) => ids.has(p.id)))) needsModel = false
         }
       }
-      gate.verdict = !needsModel && !emergency ? { kind: 'cleared', decision: null, outOfScope: false } : await screenInboundText({
+      const verdict: SafetyVerdict = !needsModel && !emergency ? { kind: 'cleared', decision: null, outOfScope: false } : await screenInboundText({
         text: freeText,
         aiEnabled: needsModel ? await aiAllowed() : false,
         prompt: async () => {
-          preparedTurn ??= await prepareAiChatTurn({ supabaseAdmin, clientId: webhookClientId, from, text: freeText })
-          return preparedTurn.prompt
+          prepared ??= await prepare()
+          return prepared.prompt
         },
+        decide,
       })
+      return { verdict, prepared }
+    }
+
+    let earlyGate: Promise<{ verdict: SafetyVerdict; prepared?: PreparedAiChatTurn } | null> | null = null
+
+    async function runGate(): Promise<SafetyVerdict> {
+      if (gate.verdict) return gate.verdict
+      markTiming(timing, 'prep')
+      const evaluated = (await earlyGate) ?? (await evaluateGate())
+      preparedTurn = evaluated.prepared
+      if (!preparedTurn && historyBeforeInbound && scope?.inboundStoredFor && !session && isGreetingSmallTalk(freeText)) {
+        try {
+          preparedTurn = await prepareAiChatTurn({ supabaseAdmin, clientId: webhookClientId, from, text: freeText, historyBeforeInbound })
+        } catch { /* the runner prepares again */ }
+      }
+      gate.verdict = evaluated.verdict
       if (gate.verdict.kind === 'cleared') {
         gate.decision = gate.verdict.decision
         screenedTexts.push(freeText)
-        if (gate.decision && !mediaId) await recordClearance(supabaseAdmin, webhookClientId, parsedMessage.messageId)
+        if (gate.decision && !mediaId) await saveClearance()
         if (gate.decision && preparedTurn) {
           screenedTexts.push(...preparedTurn.history.filter((h) => h.role === 'user').map((h) => h.text))
           if (gate.decision.ticket_description) screenedTexts.push(gate.decision.ticket_description)
@@ -815,6 +938,7 @@ export async function runWhatsAppInboundBackground(
     /** Free text stored on an earlier turn must also have passed the gate. */
     async function clearCarriedText(carried: string): Promise<boolean> {
       if (coveredByScreening(carried, screenedTexts)) return true
+      await clearance
       if ((await aiAllowed()) && (await wasClearedEarlier(supabaseAdmin, webhookClientId, from, carried))) {
         screenedTexts.push(carried)
         return true
@@ -882,6 +1006,30 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
+    // Fast path: screen in parallel with the inbound mirror, only when nothing
+    // before the gate can claim this message. The mirror is still awaited below.
+    let historyBeforeInbound: PreparedAiChatTurn['history'] | null = null
+    if (scope && messageType === 'text' && freeText && !mediaId && parsedMessage.messageId && !emergency) {
+      try {
+        const [{ data: conv, error: convErr }, ai, automation, history] = await Promise.all([
+          readTakeover(),
+          aiAllowed(),
+          automationProbe(Boolean(session)),
+          loadHistoryWithPendingInbound(supabaseAdmin, webhookClientId, from, textBody, parsedMessage.messageId),
+        ])
+        const row = conv as { id?: string; manager_takeover_until?: string | null } | null
+        if (row?.id) scope.conversations.set(whatsAppConversationPhoneKey(from), row.id)
+        if (!convErr && !isManagerTakeoverActiveUntil(row?.manager_takeover_until) && ai && !automation && history && isControlInput(freeText)) {
+          historyBeforeInbound = history
+        } else if (!convErr && !isManagerTakeoverActiveUntil(row?.manager_takeover_until) && ai && !automation && history) {
+          markTiming(timing, 'prep')
+          botMayReply = true
+          if (mayStateAddress(freeText)) scope.prefetch(() => fetchAllProjectsForClient(supabaseAdmin, webhookClientId))
+          earlyGate = evaluateGate(history).catch(() => null)
+        }
+      } catch { /* fall back to the sequential order */ }
+    }
+
     // Await inbound mirror before AI chat loads history (audit #9 race).
     try {
       await persistWhatsAppMessage(supabaseAdmin, {
@@ -933,6 +1081,8 @@ export async function runWhatsAppInboundBackground(
     try {
       const takeover = await refreshManagerTakeoverIfActive(supabaseAdmin, webhookClientId, from)
       if (takeover) {
+        botMayReply = false
+        earlyGate = null
         // Still waiting after a handoff request: no human is answering yet.
         if (freeText && !isControlInput(freeText)) {
           const thread = await loadWhatsAppThreadForPhone(supabaseAdmin, webhookClientId, from, 20)
@@ -995,6 +1145,7 @@ export async function runWhatsAppInboundBackground(
           return
         }
       } catch (autoErr) {
+        scope?.clearCache()
         logger.warn('WEBHOOK', 'automation reply failed', {
           err: autoErr instanceof Error ? autoErr.message : String(autoErr),
           requestId,
@@ -1037,12 +1188,15 @@ export async function runWhatsAppInboundBackground(
           return
         }
       } catch (expenseErr) {
+        scope?.clearCache()
         logger.warn('WEBHOOK', 'WhatsApp expense intake failed', {
           err: expenseErr instanceof Error ? expenseErr.message : String(expenseErr),
           requestId,
         })
       }
     }
+
+    botMayReply = true
 
     // Nothing below may act on free text the gate has not cleared.
     if (freeText) {
@@ -1516,6 +1670,43 @@ export async function runWhatsAppInboundBackground(
       residentLang = carriedLang
       aiLanguageLocked = true
     }
+    const PROJECT_COLUMNS = 'project_code, qr_identifier, name, manager_phone, assigned_worker_id'
+    type ProjectDetails = {
+      project_code: string | null; qr_identifier: string | null; name: string
+      manager_phone: string | null; assigned_worker_id: string | null
+    }
+    const loadMembership = (residentId: string, projectId: string | null) =>
+      supabaseAdmin
+        .from('resident_portal_memberships')
+        .select('id')
+        .eq('resident_id', residentId)
+        .eq('project_id', projectId)
+        .eq('status', 'active')
+        .is('revoked_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    const loadProjectDetails = (projectId: string | null) =>
+      supabaseAdmin.from('projects').select(PROJECT_COLUMNS).eq('id', projectId).eq('client_id', webhookClientId).maybeSingle()
+
+    let listedEarly: Promise<boolean> | null = null
+    let listedFor: string | null = null
+    const startPreInsertReads = (projectId: string | null, description: string) => {
+      if (!scope) return
+      markTiming(timing, 'ticketStart')
+      const warm = scope.prefetch
+      warm(() => loadProjectDetails(projectId))
+      warm(() => resolveWhatsAppTemplateMessage(supabaseAdmin, webhookClientId, 'ticket_opened', WHATSAPP_TEMPLATE_EDITOR_DEFAULTS['ticket_opened'], {}))
+      if (!projectId) return
+      if (!isTestWhatsAppSender) warm(() => findApprovedResidentByPhoneClient(supabaseAdmin, webhookClientId, from, projectId))
+      warm(() => findDuplicateOpenWhatsAppTicket(from, webhookClientId, description, supabaseAdmin))
+      warm(() => findOpenTicketForReporterInWindow(from, webhookClientId, 90, supabaseAdmin))
+      if (listedFor !== projectId && !isTestWhatsAppSender) {
+        listedFor = projectId
+        listedEarly = reporterListedInProjectResidents(supabaseAdmin, webhookClientId, projectId, waRecipient)
+        listedEarly.catch(() => {})
+      }
+    }
     if (clientAiChatOn) {
       try {
         const chatResult = await runClientWhatsAppAiChat({
@@ -1527,8 +1718,18 @@ export async function runWhatsAppInboundBackground(
           prepared: preparedTurn,
           screened: {
             decision: gate.decision,
-            cover: (covered) => recordClearance(supabaseAdmin, webhookClientId, mediaId ? null : parsedMessage.messageId, covered),
+            cover: saveClearance,
           },
+          fast: scope
+            ? {
+                allowFixedReply: !mediaId && !session?.state && !session?.pending_ticket_description && !session?.pending_apartment_detail,
+                decide,
+                onOpening: (projectId, description, residentId) => {
+                  startPreInsertReads(projectId, sanitizeTicketDescriptionForTechnician(description) || description)
+                  scope.prefetch(() => loadMembership(residentId, projectId))
+                },
+              }
+            : undefined,
         })
         if (chatResult.kind === 'handled') return
         if (chatResult.kind === 'open_ticket') {
@@ -1875,10 +2076,18 @@ export async function runWhatsAppInboundBackground(
     let ticketDescription: string | null = openTicketAfterBuildingSearch
     const rawDescription = ticketDescription || textBody
 
+    if (scope && ticketDescription) {
+      startPreInsertReads(session.project_id, sanitizeTicketDescriptionForTechnician(ticketDescription) || ticketDescription)
+    }
+
     const knownResidentForSession =
       !isTestWhatsAppSender
         ? await findApprovedResidentByPhoneClient(supabaseAdmin, webhookClientId, from, session.project_id ?? undefined)
         : null
+    if (scope && knownResidentForSession?.id) {
+      const pid = session.project_id
+      scope.prefetch(() => loadMembership(knownResidentForSession.id, pid))
+    }
 
     if (!ticketDescription && !acceptTicketDescriptionInSession(textBody)) {
       try {
@@ -1914,6 +2123,8 @@ export async function runWhatsAppInboundBackground(
       return
     }
 
+    startPreInsertReads(session.project_id, ticketDescription)
+
     if (session.project_id) {
       const dupTicket = await findDuplicateOpenWhatsAppTicket(
         from,
@@ -1939,12 +2150,15 @@ export async function runWhatsAppInboundBackground(
       }
     }
 
-    const { data: existingProject, error: existingProjectError } = await supabaseAdmin
-      .from('projects')
-      .select('project_code, qr_identifier')
-      .eq('id', session.project_id)
-      .eq('client_id', webhookClientId)
-      .maybeSingle()
+    const { data: existingProject, error: existingProjectError } = scope
+      ? await loadProjectDetails(session.project_id)
+      : await supabaseAdmin
+          .from('projects')
+          .select('project_code, qr_identifier')
+          .eq('id', session.project_id)
+          .eq('client_id', webhookClientId)
+          .maybeSingle()
+    const projectDetails = scope && !existingProjectError ? (existingProject as ProjectDetails | null) : null
 
     if (existingProjectError) {
       logger.warn('WEBHOOK', 'fetch project for building extraction failed', { err: existingProjectError.message })
@@ -1970,19 +2184,12 @@ export async function runWhatsAppInboundBackground(
     // Link to portal resident when known so /resident/tickets shows WhatsApp opens.
     let reporterMembershipId: string | null = null
     if (knownResidentForSession?.id) {
-      const { data: mem } = await supabaseAdmin
-        .from('resident_portal_memberships')
-        .select('id')
-        .eq('resident_id', knownResidentForSession.id)
-        .eq('project_id', session.project_id)
-        .eq('status', 'active')
-        .is('revoked_at', null)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
+      const { data: mem } = await loadMembership(knownResidentForSession.id, session.project_id)
       reporterMembershipId = (mem as { id?: string } | null)?.id ?? null
     }
 
+    // From here on two branches run side by side and DB triggers fire: read live.
+    scope?.disableCache()
     const { data: createdTicket, error: ticketError } = await supabaseAdmin
       .from('tickets')
       .insert({
@@ -2046,6 +2253,29 @@ export async function runWhatsAppInboundBackground(
         await sendWa(waRecipient, 'technical_error', residentWhatsAppCreds)
       } catch { /* non-fatal */ }
       return
+    }
+
+    markTiming(timing, 'ticketCreated')
+    const confirmation = {
+      id: createdTicket.id as string,
+      ticketNumber: createdTicket.ticket_number as number,
+      projectId: (session.project_id as string | null) ?? null,
+      buildingNumber,
+      description: ticketDescription || '',
+      reporterName: reporterDisplayName,
+      lang: residentLang,
+    }
+    let earlyConfirmation: Promise<{ error: unknown } | null> | null = null
+    if (scope) {
+      scope.defer(clearance)
+      earlyConfirmation = deliverTicketConfirmation({
+        ...confirmation,
+        known: projectDetails
+          ? { projectName: projectDetails.name || '', listed: listedFor === confirmation.projectId ? listedEarly : null }
+          : undefined,
+      }).then(() => null, (error: unknown) => ({ error }))
+      // Also covers an unexpected throw from the staff branch.
+      scope.defer(earlyConfirmation)
     }
 
     await attachPendingWhatsAppMediaToTicketIfAny(
@@ -2148,12 +2378,14 @@ export async function runWhatsAppInboundBackground(
     logger.info('WEBHOOK', 'ticket created', { ticketNumber: createdTicket.ticket_number, clientId: webhookClientId })
 
     try {
-      const { data: projectForNotification, error: projectNotificationError } = await supabaseAdmin
-        .from('projects')
-        .select('name, manager_phone, assigned_worker_id')
-        .eq('id', session.project_id)
-        .eq('client_id', webhookClientId)
-        .single()
+      const { data: projectForNotification, error: projectNotificationError } = projectDetails
+        ? { data: projectDetails, error: null }
+        : await supabaseAdmin
+            .from('projects')
+            .select('name, manager_phone, assigned_worker_id')
+            .eq('id', session.project_id)
+            .eq('client_id', webhookClientId)
+            .single()
 
       if (projectNotificationError) {
         logger.warn('WEBHOOK', 'fetch project for notification failed', { err: projectNotificationError.message })
@@ -2226,15 +2458,12 @@ export async function runWhatsAppInboundBackground(
       logger.warn('WEBHOOK', 'manager notification error', { err: notifyManagerError instanceof Error ? notifyManagerError.message : String(notifyManagerError) })
     }
 
-    await deliverTicketConfirmation({
-      id: createdTicket.id as string,
-      ticketNumber: createdTicket.ticket_number as number,
-      projectId: (session.project_id as string | null) ?? null,
-      buildingNumber,
-      description: ticketDescription || '',
-      reporterName: reporterDisplayName,
-      lang: residentLang,
-    })
+    if (earlyConfirmation) {
+      const failed = await earlyConfirmation
+      if (failed) throw failed.error
+    } else {
+      await deliverTicketConfirmation(confirmation)
+    }
 
     // Product rule: if no image is sent, session must reset after ticket creation confirmation.
     // Later images attach only to a ticket opened in the last hour, never to a days-old open ticket.

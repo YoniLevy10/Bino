@@ -67,8 +67,13 @@ async function postWhatsAppCloudMessage(
   payload: Record<string, unknown>,
   timeoutMs: number,
   metaErrorOut: { current?: WhatsAppMetaError } | undefined,
-  logSuffix: string
+  logSuffix: string,
+  quiet = false
 ): Promise<Record<string, unknown> | null> {
+  const log = getLogger()
+  const logger = quiet
+    ? { error: (scope: string, msg: string) => log.info(scope, msg) }
+    : log
   try {
     const response = await fetchWithTimeout(
       `https://graph.facebook.com/v23.0/${phoneNumberId}/messages`,
@@ -86,7 +91,7 @@ async function postWhatsAppCloudMessage(
       timeoutMs
     )
     if (!response) {
-      getLogger().error('WA_SEND', `timeout or network error${logSuffix}`, new Error('timeout'))
+      logger.error('WA_SEND', `timeout or network error${logSuffix}`, new Error('timeout'))
       if (metaErrorOut) metaErrorOut.current = { httpStatus: 0, message: 'timeout' }
       return null
     }
@@ -97,14 +102,14 @@ async function postWhatsAppCloudMessage(
       const metaCode = (data as { error?: { code?: number } }).error?.code
       captureMetaError(response, data, metaErrorOut)
       if (metaCode === 190) {
-        getLogger().error(
+        logger.error(
           'WA_SEND',
           'TOKEN_EXPIRED: Meta OAuthException code 190 — update whatsapp_access_token immediately',
           new Error('token_expired'),
           { data: JSON.stringify(data) }
         )
       } else {
-        getLogger().error('WA_SEND', `send failed${logSuffix}`, new Error('meta_error'), {
+        logger.error('WA_SEND', `send failed${logSuffix}`, new Error('meta_error'), {
           data: JSON.stringify(data),
         })
       }
@@ -113,7 +118,7 @@ async function postWhatsAppCloudMessage(
 
     return data
   } catch (e) {
-    getLogger().error(
+    logger.error(
       'WA_SEND',
       `send exception${logSuffix}`,
       e instanceof Error ? e : new Error(String(e))
@@ -130,7 +135,8 @@ async function sendWhatsAppCloudWithTransientRetry(
   accessToken: string,
   payload: Record<string, unknown>,
   metaErrorOut?: { current?: WhatsAppMetaError },
-  logSuffix = ''
+  logSuffix = '',
+  bestEffortTimeoutMs?: number
 ): Promise<Record<string, unknown> | null> {
   if (!isOutboundLiveAllowed()) {
     outboundMockResult('whatsapp', {
@@ -140,6 +146,10 @@ async function sendWhatsAppCloudWithTransientRetry(
       logSuffix,
     })
     return { messaging_product: 'whatsapp', mocked: true }
+  }
+
+  if (bestEffortTimeoutMs) {
+    return postWhatsAppCloudMessage(phoneNumberId, accessToken, payload, bestEffortTimeoutMs, metaErrorOut, logSuffix, true)
   }
 
   for (let attempt = 1; attempt <= WHATSAPP_TRANSIENT_MAX_ATTEMPTS; attempt++) {
@@ -251,6 +261,26 @@ async function sendRawWhatsAppPayload(
   }
 
   return sendWhatsAppCloudWithTransientRetry(phoneNumberId, accessToken, payload, metaErrorOut)
+}
+
+/**
+ * Marks the inbound message read and shows "typing…". Best effort: one short
+ * attempt, no failure record, never throws.
+ */
+export async function sendWhatsAppTypingIndicator(messageId: string, creds?: WhatsAppCredentials): Promise<void> {
+  const accessToken = creds?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN
+  const phoneNumberId = creds?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID
+  if (!accessToken || !phoneNumberId || !messageId) return
+  try {
+    await sendWhatsAppCloudWithTransientRetry(
+      phoneNumberId,
+      accessToken,
+      { status: 'read', message_id: messageId, typing_indicator: { type: 'text' } },
+      undefined,
+      ' (typing)',
+      3000
+    )
+  } catch { /* cosmetic */ }
 }
 
 /** Prefer caller bag; otherwise allocate so failureLog always gets Meta details. */

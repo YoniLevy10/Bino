@@ -2,6 +2,7 @@
  * Isolated WhatsApp dispatch integration.
  * Uses local PostgREST + Postgres only. Stubs Meta/SMS/push. Never sends real WhatsApp.
  */
+import { createHmac, randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -73,6 +74,14 @@ type OutboundHit = { url: string; body: string }
 const outbound: OutboundHit[] = []
 let waMode: 'ok' | 'fail' = 'ok'
 
+// `--latency[=ms]` measures reply time through the real route with simulated DB round trips.
+const latencyArg = process.argv.find((a) => a.startsWith('--latency'))
+const DB_DELAY = latencyArg ? Number(latencyArg.split('=')[1] || 250) : 0
+const MODEL_DELAY = Number(process.env.LATENCY_MODEL_MS || 2000)
+const SEND_DELAY = Number(process.env.LATENCY_SEND_MS || 800)
+const trace = { calls: 0, depth: 0, done: 0, model: 0, sentAt: 0, sentDepth: 0, reply: '', log: [] as string[] }
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 function installFetchGuard(): void {
   const orig = globalThis.fetch.bind(globalThis)
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -87,11 +96,24 @@ function installFetchGuard(): void {
       url.startsWith('http://localhost') ||
       url.startsWith(POSTGREST_URL)
     ) {
-      return orig(input, init)
+      if (!latencyArg) return orig(input, init)
+      trace.calls++
+      const depth = trace.done + 1
+      if (process.env.LATENCY_TRACE) trace.log.push(`${depth} ${init?.method || 'GET'} ${decodeURIComponent(url.split('/rest/v1/')[1] || url).slice(0, 110)}`)
+      const [res] = await Promise.all([orig(input, init), wait(DB_DELAY)])
+      trace.done = Math.max(trace.done, depth)
+      return res
     }
     if (url.includes('ai-gateway.vercel.sh')) {
       // Free text must pass the safety gate; stub an ordinary-maintenance decision.
-      const text = JSON.stringify({ reply: '', language: 'he', action: 'open_ticket', ticket_description: null, search_query: null })
+      let text = JSON.stringify({ reply: '', language: 'he', action: 'open_ticket', ticket_description: null, search_query: null })
+      if (latencyArg) {
+        trace.model++
+        await wait(MODEL_DELAY)
+        if (String(init?.body).includes('מה שעות')) {
+          text = JSON.stringify({ reply: 'אפשר לתאר כאן תקלה בבניין.', language: 'he', action: 'reply', ticket_description: null, search_query: null })
+        }
+      }
       return new Response(
         JSON.stringify({
           content: [{ type: 'text', text }],
@@ -102,6 +124,20 @@ function installFetchGuard(): void {
         { status: 200, headers: { 'content-type': 'application/json' } }
       )
     }
+    if (url.includes('graph.facebook.com') && typeof init?.body === 'string') {
+      const sent = JSON.parse(init.body)
+      if (sent.typing_indicator) return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'content-type': 'application/json' } })
+      if (latencyArg) {
+        const depth = trace.done
+        await wait(SEND_DELAY)
+        if (sent.to === RESIDENT_PHONE && !trace.sentAt) {
+          trace.sentAt = Date.now()
+          trace.sentDepth = depth
+          trace.reply = sent.text?.body || ''
+        }
+      }
+    }
+    if (latencyArg && url.includes('019sms.co.il')) await wait(SEND_DELAY)
     outbound.push({ url, body: typeof init?.body === 'string' ? init.body : '' })
     if (url.includes('graph.facebook.com')) {
       if (waMode === 'fail') {
@@ -288,6 +324,45 @@ async function processedCount(db: SupabaseClient, messageId: string): Promise<nu
 
 type CaseResult = { id: string; ok: boolean; detail: string }
 
+async function measureLatency(db: SupabaseClient) {
+  const secret = 'isolated-latency-secret'
+  Object.assign(process.env, { WHATSAPP_APP_SECRET: secret, AUTOMATION_ENABLED: 'true' })
+  const { NextRequest } = await import('next/server')
+  const { POST } = await import('../app/api/webhook/whatsapp/route')
+  const post = async (text: string) => {
+    const raw = JSON.stringify(metaPayload({ from: RESIDENT_PHONE, text, messageId: `wamid.L.${randomUUID()}` }))
+    const sig = 'sha256=' + createHmac('sha256', secret).update(raw).digest('hex')
+    const r = await POST(new NextRequest('http://127.0.0.1/api/webhook/whatsapp', { method: 'POST', body: raw, headers: { 'x-hub-signature-256': sig } }))
+    return r.status
+  }
+  const worker = '66666666-6666-6666-6666-666666666666'
+  await db.from('workers').upsert({ id: worker, client_id: CLIENT_ID, full_name: 'Worker', phone: '972509876000', receives_new_ticket_alerts: true })
+  await db.from('projects').update({ assigned_worker_id: worker }).eq('id', PROJECT_ID)
+  await db.from('pending_selections').delete().eq('client_id', CLIENT_ID)
+  await post('שלום')
+  const print = console.log.bind(console)
+  for (const k of ['log', 'info', 'warn', 'error', 'debug'] as const) console[k] = () => {}
+  const cases: Array<[string, string]> = [
+    ['greeting', 'היי'],
+    ['chat', 'מה שעות הפעילות של המשרד שלכם'],
+    ['ticket', 'יש נזילה חזקה בלובי ליד דלת הכניסה'],
+  ]
+  for (const [name, text] of cases) {
+    await db.from('whatsapp_messages').delete().eq('client_id', CLIENT_ID)
+    Object.assign(trace, { calls: 0, done: 0, model: 0, sentAt: 0, sentDepth: 0, reply: '', log: [] })
+    const start = Date.now()
+    const status = await post(text)
+    const total = Date.now() - start
+    print(JSON.stringify({ name, status, replyMs: trace.sentAt ? trace.sentAt - start : null, totalMs: total, serialDbBeforeReply: trace.sentDepth, dbCalls: trace.calls, modelCalls: trace.model, reply: trace.reply.slice(0, 40) }))
+    if (trace.log.length) print(trace.log.join('\n'))
+    await wait(500)
+  }
+  await db.from('projects').update({ assigned_worker_id: null }).eq('id', PROJECT_ID)
+  await db.from('tickets').delete().eq('client_id', CLIENT_ID)
+  await db.from('workers').delete().eq('id', worker)
+  process.exit(0)
+}
+
 async function main() {
   const supabaseUrl = await startRestV1Proxy()
   process.env.NEXT_PUBLIC_SUPABASE_URL = supabaseUrl
@@ -299,6 +374,7 @@ async function main() {
   const db = admin(supabaseUrl)
   const results: CaseResult[] = []
   await seed(db)
+  if (latencyArg) await measureLatency(db)
 
   // 1. Happy path ticket + confirmation
   waMode = 'ok'
