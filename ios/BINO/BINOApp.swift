@@ -52,11 +52,16 @@ struct BinoRootView: View {
                 BinoWebRepresentable(model: model)
                     .background(BinoColor.background)
 
-                if model.isLoading {
+                if model.isLoading && !model.showLaunchSplash {
                     ProgressView(value: model.progress)
                         .progressViewStyle(.linear)
                         .tint(BinoColor.blue)
                         .frame(height: 3)
+                }
+
+                if model.showLaunchSplash {
+                    BinoLaunchSplashView(progress: model.progress)
+                        .transition(.opacity)
                 }
 
                 if model.showOffline {

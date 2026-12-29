@@ -6,6 +6,7 @@ import WebKit
 final class BinoShellModel: NSObject, ObservableObject {
     @Published var isLoading = true
     @Published var progress: Double = 0
+    @Published var showLaunchSplash = true
     @Published var showOffline = false
     @Published var opsTickets: [BinoNativeAPI.OpsTicket] = []
     @Published var showCamera = false
@@ -72,6 +73,7 @@ final class BinoShellModel: NSObject, ObservableObject {
     func noteFinished() {
         isLoading = false
         progress = 1
+        showLaunchSplash = false
         showOffline = false
         noteURL(webView?.url)
         if currentPath.isEmpty, let url = webView?.url {
@@ -93,6 +95,7 @@ final class BinoShellModel: NSObject, ObservableObject {
             return
         }
         isLoading = false
+        showLaunchSplash = false
         if webView?.url == nil {
             showOffline = true
         }

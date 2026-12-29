@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitVariations="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="01J-lp-oVM">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23504"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
     <scenes>
         <scene sceneID="EHf-IW-A2E">
             <objects>
@@ -7,7 +13,57 @@
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="BinoMark" translatesAutoresizingMaskIntoConstraints="NO" id="lg0-mk-img">
+                                <rect key="frame" x="156.5" y="318" width="80" height="80"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="80" id="lg0-w-80"/>
+                                    <constraint firstAttribute="height" constant="80" id="lg0-h-80"/>
+                                </constraints>
+                            </imageView>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Bino" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lg0-wd-mrk">
+                                <rect key="frame" x="156" y="418" width="81" height="34"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="28"/>
+                                <color key="textColor" red="0.1019607843" green="0.1019607843" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="טוען נתונים" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="lg0-tg-lne">
+                                <rect key="frame" x="148" y="464" width="97" height="14"/>
+                                <fontDescription key="fontDescription" type="system" weight="medium" pointSize="11"/>
+                                <color key="textColor" red="0.0" green="0.4000000000" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </label>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="lg0-br-trk">
+                                <rect key="frame" x="100.5" y="534" width="192" height="2"/>
+                                <subviews>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="lg0-br-fil">
+                                        <rect key="frame" x="0.0" y="0.0" width="28" height="2"/>
+                                        <color key="backgroundColor" red="0.0" green="0.4000000000" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="28" id="lg0-br-fw"/>
+                                        </constraints>
+                                    </view>
+                                </subviews>
+                                <color key="backgroundColor" red="0.9098039216" green="0.9098039216" blue="0.9294117647" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="192" id="lg0-br-w"/>
+                                    <constraint firstAttribute="height" constant="2" id="lg0-br-h"/>
+                                    <constraint firstItem="lg0-br-fil" firstAttribute="left" secondItem="lg0-br-trk" secondAttribute="left" id="lg0-br-fl"/>
+                                    <constraint firstItem="lg0-br-fil" firstAttribute="top" secondItem="lg0-br-trk" secondAttribute="top" id="lg0-br-ft"/>
+                                    <constraint firstItem="lg0-br-fil" firstAttribute="bottom" secondItem="lg0-br-trk" secondAttribute="bottom" id="lg0-br-fb"/>
+                                </constraints>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="sfA-aa-bbb"/>
                         <color key="backgroundColor" red="0.9764705882" green="0.9764705882" blue="0.9843137255" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="lg0-mk-img" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="lg0-cx-img"/>
+                            <constraint firstItem="lg0-mk-img" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-68" id="lg0-cy-img"/>
+                            <constraint firstItem="lg0-wd-mrk" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="lg0-cx-wrd"/>
+                            <constraint firstItem="lg0-wd-mrk" firstAttribute="top" secondItem="lg0-mk-img" secondAttribute="bottom" constant="20" id="lg0-tp-wrd"/>
+                            <constraint firstItem="lg0-tg-lne" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="lg0-cx-tag"/>
+                            <constraint firstItem="lg0-tg-lne" firstAttribute="top" secondItem="lg0-wd-mrk" secondAttribute="bottom" constant="12" id="lg0-tp-tag"/>
+                            <constraint firstItem="lg0-br-trk" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="lg0-cx-bar"/>
+                            <constraint firstItem="lg0-br-trk" firstAttribute="top" secondItem="lg0-tg-lne" secondAttribute="bottom" constant="56" id="lg0-tp-bar"/>
+                        </constraints>
                     </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -15,4 +71,7 @@
             <point key="canvasLocation" x="53" y="375"/>
         </scene>
     </scenes>
+    <resources>
+        <image name="BinoMark" width="160" height="160"/>
+    </resources>
 </document>
