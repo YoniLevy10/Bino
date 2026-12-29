@@ -174,7 +174,7 @@ export function AutomationCenter() {
   return (
     <>
       {isMobile ? <MobileHeader title="אוטומציה" subtitle="BINO עובדת בשבילכם" onMenuClick={openMenu} /> : null}
-      <div dir="rtl" style={isMobile ? managerV2.contentMobile : managerV2.contentNarrow}>
+      <div dir="rtl" style={isMobile ? managerV2.contentMobile : managerV2.content}>
         {!isMobile ? <PageHeader title="אוטומציה" subtitle="המערכת מטפלת בשגרה ומעבירה אליכם רק חריגים" actions={runBtn} /> : null}
         {state === 'loading' ? <LoadingSpinner /> : null}
         {state === 'disabled' ? <EmptyState title="האוטומציה עדיין כבויה" description="מנוע האוטומציה לא הופעל בפלטפורמה." /> : null}
