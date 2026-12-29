@@ -234,8 +234,9 @@ export default function TicketsPage() {
       if (projectIdParam) setPendingProjectId(projectIdParam)
       if (params.get('worker')) setWorkerFilter(decodeURIComponent(params.get('worker')!))
       const statusParam = params.get('status')
-      if (statusParam && statusParam !== 'CLOSED') {
-        setStatusFilter(decodeURIComponent(statusParam))
+      // Unknown values (e.g. legacy `status=open`) would otherwise empty the list.
+      if (statusParam && statusOptions.some((o) => o.value === statusParam)) {
+        setStatusFilter(statusParam)
       }
       if (params.get('priority')) setPriorityFilter(decodeURIComponent(params.get('priority')!))
       if (params.get('new') === '1') openAddTicketDrawer()

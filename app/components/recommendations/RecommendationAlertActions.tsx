@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { Button, theme } from '@/app/components/ui'
+import { needsFullNavigation } from '@/lib/recommendations/alert-navigation'
 import { pickRecommendationScreenActions } from '@/lib/recommendations/screen-actions'
 import type { ManagementRecommendationRow, RecommendationAction } from '@/lib/recommendations/types'
 
@@ -46,7 +47,8 @@ export function RecommendationAlertActions({ row, onDismissed, onNavigated }: Pr
     } finally {
       setBusy(null)
       onNavigated?.()
-      router.push(href)
+      if (needsFullNavigation(href, window.location.pathname)) window.location.assign(href)
+      else router.push(href)
     }
   }
 

@@ -42,16 +42,22 @@ export function synthesizeOpsBriefing(
 
   if (snapshot.tickets.agingUnassigned > 0) {
     priorities.push({
-      label: `${snapshot.tickets.agingUnassigned} תקלות בלי שיוך מעל 48 שעות`,
-      href: '/tickets?status=open',
+      label:
+        snapshot.tickets.agingUnassigned === 1
+          ? 'תקלה אחת בלי שיוך מעל 48 שעות'
+          : `${snapshot.tickets.agingUnassigned} תקלות בלי שיוך מעל 48 שעות`,
+      href: '/tickets?worker=UNASSIGNED',
       urgency: snapshot.tickets.agingUnassigned >= 3 ? 'critical' : 'high',
       domain: 'tickets',
     })
     domains.add('tickets')
   } else if (snapshot.tickets.unassigned > 0) {
     priorities.push({
-      label: `${snapshot.tickets.unassigned} תקלות פתוחות בלי שיוך`,
-      href: '/tickets?status=open',
+      label:
+        snapshot.tickets.unassigned === 1
+          ? 'תקלה אחת פתוחה בלי שיוך'
+          : `${snapshot.tickets.unassigned} תקלות פתוחות בלי שיוך`,
+      href: '/tickets?worker=UNASSIGNED',
       urgency: 'medium',
       domain: 'tickets',
     })

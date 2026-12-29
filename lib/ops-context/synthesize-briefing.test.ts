@@ -29,6 +29,16 @@ describe('synthesizeOpsBriefing', () => {
     expect(b.priorities).toHaveLength(0)
   })
 
+  it('links unassigned tickets to the unassigned filter', () => {
+    const b = synthesizeOpsBriefing(
+      emptySnapshot({ tickets: { open: 1, unassigned: 1, recurringOpen: 0, agingUnassigned: 0 } })
+    )
+    expect(b.priorities[0]).toMatchObject({
+      href: '/tickets?worker=UNASSIGNED',
+      label: 'תקלה אחת פתוחה בלי שיוך',
+    })
+  })
+
   it('joins tickets + grow into one conclusion', () => {
     const b = synthesizeOpsBriefing(
       emptySnapshot({

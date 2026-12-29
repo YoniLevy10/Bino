@@ -6,6 +6,11 @@ import Link from 'next/link'
 import { theme } from '@/app/components/ui'
 import type { ManagementRecommendationRow } from '@/lib/recommendations/types'
 import type { OpsBriefing } from '@/lib/ops-context/synthesize-briefing'
+import {
+  bellPriorities,
+  needsFullNavigation,
+  showBriefingText,
+} from '@/lib/recommendations/alert-navigation'
 import { loadRecommendationsClient } from '@/lib/recommendations/load-recommendations-client'
 import { RecommendationAlertActions } from '@/app/components/recommendations/RecommendationAlertActions'
 import { SuggestWorkerAssignButton } from '@/app/components/recommendations/SuggestWorkerAssignButton'
@@ -61,7 +66,9 @@ export function RecommendationsBell() {
   const count = rows.length
   const briefingActive = Boolean(briefing && !briefing.quiet)
   const showBadge = !loading && (count > 0 || briefingActive)
-  const badgeCount = count > 0 ? count : briefingActive ? 1 : 0
+  const priorities = bellPriorities(briefing, rows)
+  const withText = briefing ? showBriefingText(briefing) : false
+  const badgeCount = count > 0 ? count : briefingActive ? Math.max(1, priorities.length) : 0
 
   const sheet =
     open && mounted
@@ -100,7 +107,7 @@ export function RecommendationsBell() {
                   <p style={styles.empty}>טוען המלצות…</p>
                 ) : (
                   <>
-                    {briefing ? (
+                    {briefing && (withText || priorities.length > 0) ? (
                       <div
                         style={{
                           ...styles.briefing,
@@ -110,18 +117,46 @@ export function RecommendationsBell() {
                         }}
                       >
                         <span style={styles.briefingEyebrow}>תמונת מצב תפעולית</span>
-                        <p style={styles.briefingHeadline}>{briefing.headline}</p>
-                        <p style={styles.briefingSummary}>{briefing.summary}</p>
-                        {briefing.priorities.length > 0 ? (
+                        {withText ? (
+                          <>
+                            <p style={styles.briefingHeadline}>{briefing.headline}</p>
+                            <p style={styles.briefingSummary}>{briefing.summary}</p>
+                          </>
+                        ) : null}
+                        {priorities.length > 0 ? (
                           <div style={styles.priorityList}>
-                            {briefing.priorities.map((p) => (
+                            {priorities.map((p) => (
                               <Link
                                 key={`${p.domain}-${p.href}-${p.label}`}
                                 href={p.href}
                                 style={styles.priorityLink}
-                                onClick={() => setOpen(false)}
+                                onClick={(e) => {
+                                  if (needsFullNavigation(p.href, window.location.pathname)) {
+                                    e.preventDefault()
+                                    window.location.assign(p.href)
+                                  }
+                                  setOpen(false)
+                                }}
                               >
-                                {p.label}
+                                <span style={styles.priorityText}>
+                                  <span style={styles.urgency}>{urgencyLabel(String(p.urgency))}</span>
+                                  <span style={styles.priorityLabel}>{p.label}</span>
+                                  {p.whyNow ? <span style={styles.priorityWhy}>{p.whyNow}</span> : null}
+                                </span>
+                                <svg
+                                  width="18"
+                                  height="18"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden
+                                  style={{ flexShrink: 0 }}
+                                >
+                                  <path d="m15 18-6-6 6-6" />
+                                </svg>
                               </Link>
                             ))}
                           </div>
@@ -135,7 +170,7 @@ export function RecommendationsBell() {
 
                     {count > 0 ? (
                       <>
-                        {briefing ? (
+                        {briefing && (withText || priorities.length > 0) ? (
                           <div style={styles.sectionLabel}>המלצות ממוקדות</div>
                         ) : null}
                         {rows.map((row) => (
@@ -169,7 +204,10 @@ export function RecommendationsBell() {
     <div style={styles.root}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) void load()
+          setOpen((v) => !v)
+        }}
         style={{
           ...styles.bellButton,
           ...(open ? styles.bellButtonOpen : null),
@@ -374,14 +412,40 @@ const styles: Record<string, CSSProperties> = {
   priorityList: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 6,
-    marginTop: 10,
+    gap: 8,
+    marginTop: 8,
   },
   priorityLink: {
-    fontSize: 13,
-    fontWeight: 700,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    minHeight: 48,
+    padding: '10px 12px',
+    background: theme.colors.surface,
+    border: `1px solid ${theme.colors.border}`,
+    borderRadius: theme.radius.sm,
     color: theme.colors.primary,
     textDecoration: 'none',
+    boxSizing: 'border-box',
+  },
+  priorityText: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    minWidth: 0,
+  },
+  priorityLabel: {
+    fontSize: 14,
+    fontWeight: 700,
+    lineHeight: 1.4,
+    color: theme.colors.textPrimary,
+  },
+  priorityWhy: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 1.4,
+    color: theme.colors.textSecondary,
   },
   sectionLabel: {
     padding: '10px 16px 4px',
