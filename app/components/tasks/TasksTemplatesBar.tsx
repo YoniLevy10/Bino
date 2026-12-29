@@ -4,6 +4,17 @@ import { useState, type CSSProperties } from 'react'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { toast } from '@/lib/errors/error-handler'
 import { Button, Card, Select, theme } from '@/app/components/ui'
+import {
+  MAINTENANCE_CADENCES,
+  MAINTENANCE_CADENCE_LABELS,
+  type MaintenanceCadence,
+} from '@/lib/maintenance/maintenance-cadence'
+import {
+  MONTH_DAY_OPTIONS,
+  WEEKDAY_OPTIONS,
+  dueAtFromSchedule,
+  scheduleFromDueAt,
+} from '@/lib/maintenance/maintenance-schedule'
 
 type ProjectOpt = { id: string; name: string }
 
@@ -13,52 +24,49 @@ type Props = {
 }
 
 export function TasksTemplatesBar({ projects, onApplied }: Props) {
-  const [projectId, setProjectId] = useState('')
+  const initial = scheduleFromDueAt(null)
+  const [projectId, setProjectId] = useState(projects[0]?.id || '')
+  const [title, setTitle] = useState('')
+  const [cadence, setCadence] = useState<MaintenanceCadence>('weekly')
+  const [weekday, setWeekday] = useState(initial.weekday)
+  const [monthDay, setMonthDay] = useState('1')
+  const [time, setTime] = useState('09:00')
+  const [date, setDate] = useState(initial.date)
   const [busy, setBusy] = useState(false)
-  const [preview, setPreview] = useState<
-    Array<{ title: string; cadence: string; project_id: string }> | null
-  >(null)
-  const [setName, setSetName] = useState('')
-  const [savingSet, setSavingSet] = useState(false)
-  const [showAdvanced, setShowAdvanced] = useState(false)
 
-  async function apply(opts: { previewOnly?: boolean; projectIds?: string[] }) {
-    const ids = opts.projectIds?.length ? opts.projectIds : projectId ? [projectId] : []
-    if (ids.length === 0) {
+  async function save() {
+    if (!projectId) {
       toast.error('בחרו בניין')
+      return
+    }
+    if (!title.trim()) {
+      toast.error('כתבו שם משימה')
       return
     }
     setBusy(true)
     try {
       const res = await fetchWithTimeout(
-        '/api/maintenance-tasks/apply-building-templates',
+        '/api/maintenance-tasks',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            project_id: ids[0],
-            project_ids: ids,
-            preview_only: Boolean(opts.previewOnly),
+            title: title.trim(),
+            project_id: projectId,
+            cadence,
+            due_at: dueAtFromSchedule(cadence, { weekday, monthDay, time, date }),
+            sync_to_calendar: true,
           }),
         },
         MUTATION_FETCH_TIMEOUT_MS
       )
-      const json = (await res.json().catch(() => ({}))) as {
-        error?: string
-        preview?: Array<{ title: string; cadence: string; project_id: string }>
-        created?: number
-      }
+      const json = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) {
-        toast.error(typeof json.error === 'string' ? json.error : 'החלת תבנית נכשלה')
+        toast.error(typeof json.error === 'string' ? json.error : 'שמירת המשימה נכשלה')
         return
       }
-      if (opts.previewOnly) {
-        setPreview(json.preview || [])
-        toast.success(`תצוגה מקדימה: ${(json.preview || []).length} משימות`)
-        return
-      }
-      setPreview(null)
-      toast.success(`נוצרו ${json.created ?? 0} משימות מהתבנית`)
+      toast.success('המשימה נוספה')
+      setTitle('')
       onApplied?.()
     } catch {
       toast.error('שגיאת חיבור')
@@ -67,61 +75,11 @@ export function TasksTemplatesBar({ projects, onApplied }: Props) {
     }
   }
 
-  async function saveOrgSetFromBuiltin() {
-    if (!setName.trim()) {
-      toast.error('שם לסט תבניות')
-      return
-    }
-    setSavingSet(true)
-    try {
-      const catalog = await fetchWithTimeout('/api/maintenance-task-templates')
-      const catJson = (await catalog.json()) as {
-        builtin?: Array<{
-          title: string
-          cadence: string
-          priority?: string
-          checklist?: string[]
-          estimated_minutes?: number
-          description?: string
-        }>
-      }
-      const items = (catJson.builtin || []).map((t) => ({
-        title: t.title,
-        cadence: t.cadence,
-        priority: t.priority || 'MEDIUM',
-        checklist: t.checklist || [],
-        estimated_minutes: t.estimated_minutes,
-        description: t.description,
-      }))
-      const res = await fetchWithTimeout(
-        '/api/maintenance-task-templates',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: setName.trim(), items }),
-        },
-        MUTATION_FETCH_TIMEOUT_MS
-      )
-      if (!res.ok) {
-        toast.error('שמירת סט נכשלה')
-        return
-      }
-      toast.success('סט תבניות נשמר לארגון')
-      setSetName('')
-    } catch {
-      toast.error('שגיאת חיבור')
-    } finally {
-      setSavingSet(false)
-    }
-  }
-
   return (
-    <Card
-      title="תבנית אחזקה לבניין"
-      subtitle="בחרו בניין והחילו את סט המשימות המחזוריות — אפשר גם תצוגה מקדימה לפני יצירה."
-    >
-      <div style={styles.mainRow}>
-        <div style={styles.selectWrap}>
+    <Card title="משימה קבועה לבניין" subtitle="בחרו בניין, שם, תדירות, יום ושעה.">
+      <div style={styles.grid}>
+        <label style={styles.field}>
+          <span style={styles.label}>בניין</span>
           <Select
             value={projectId}
             onChange={setProjectId}
@@ -129,123 +87,114 @@ export function TasksTemplatesBar({ projects, onApplied }: Props) {
             options={projects.map((p) => ({ label: p.name, value: p.id }))}
             style={{ width: '100%' }}
           />
-        </div>
-        <div style={styles.actions}>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void apply({ previewOnly: true })}
-            style={styles.btnGrow}
-          >
-            תצוגה מקדימה
-          </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => void apply({})}
-            style={styles.btnGrow}
-          >
-            {busy ? 'מחיל…' : 'החל תבנית'}
+        </label>
+        <label style={styles.field}>
+          <span style={styles.label}>שם המשימה</span>
+          <input
+            style={styles.input}
+            placeholder="למשל: ניקוי חדר מדרגות"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label style={styles.field}>
+          <span style={styles.label}>תדירות</span>
+          <Select
+            value={cadence}
+            onChange={(value) => setCadence(value as MaintenanceCadence)}
+            options={MAINTENANCE_CADENCES.map((c) => ({
+              label: MAINTENANCE_CADENCE_LABELS[c],
+              value: c,
+            }))}
+            style={{ width: '100%' }}
+          />
+        </label>
+        {cadence === 'weekly' ? (
+          <label style={styles.field}>
+            <span style={styles.label}>יום</span>
+            <Select
+              value={weekday}
+              onChange={setWeekday}
+              options={[...WEEKDAY_OPTIONS]}
+              style={{ width: '100%' }}
+            />
+          </label>
+        ) : cadence === 'one_off' ? (
+          <label style={styles.field}>
+            <span style={styles.label}>תאריך</span>
+            <input
+              type="date"
+              style={styles.input}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+        ) : (
+          <label style={styles.field}>
+            <span style={styles.label}>יום בחודש</span>
+            <Select
+              value={monthDay}
+              onChange={setMonthDay}
+              options={MONTH_DAY_OPTIONS}
+              style={{ width: '100%' }}
+            />
+          </label>
+        )}
+        <label style={styles.field}>
+          <span style={styles.label}>שעה</span>
+          <input
+            type="time"
+            style={styles.input}
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+          />
+        </label>
+        <div style={styles.saveWrap}>
+          <Button type="button" disabled={busy} onClick={() => void save()} style={styles.save}>
+            {busy ? 'שומר…' : 'הוספת משימה'}
           </Button>
         </div>
       </div>
-
-      {preview && preview.length > 0 ? (
-        <ul style={styles.preview}>
-          {preview.slice(0, 20).map((p, i) => (
-            <li key={`${p.project_id}-${p.title}-${i}`}>
-              {p.title} · {p.cadence}
-            </li>
-          ))}
-          {preview.length > 20 ? <li>…ועוד {preview.length - 20}</li> : null}
-        </ul>
-      ) : null}
-
-      <button
-        type="button"
-        style={styles.advancedToggle}
-        onClick={() => setShowAdvanced((v) => !v)}
-      >
-        {showAdvanced ? 'הסתר אפשרויות מתקדמות' : 'אפשרויות מתקדמות'}
-      </button>
-
-      {showAdvanced ? (
-        <div style={styles.advanced}>
-          <p style={styles.advancedHint}>שמירת סט התבניות המובנה כספרייה לארגון.</p>
-          <div style={styles.mainRow}>
-            <input
-              style={styles.input}
-              placeholder="שם הסט"
-              value={setName}
-              onChange={(e) => setSetName(e.target.value)}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={savingSet}
-              onClick={() => void saveOrgSetFromBuiltin()}
-            >
-              שמור סט
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </Card>
   )
 }
 
 const styles: Record<string, CSSProperties> = {
-  mainRow: {
-    display: 'flex',
-    flexWrap: 'wrap',
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
     gap: 12,
-    alignItems: 'stretch',
+    alignItems: 'end',
   },
-  selectWrap: { flex: '1 1 220px', minWidth: 0 },
-  actions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 8,
-    flex: '1 1 200px',
-  },
-  btnGrow: { flex: '1 1 120px', minHeight: 44 },
-  preview: {
-    margin: '12px 0 0',
-    paddingInlineStart: 18,
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    columns: 2,
-  },
-  advancedToggle: {
-    marginTop: 14,
-    border: 'none',
-    background: 'transparent',
-    color: theme.colors.primary,
-    fontWeight: 600,
-    fontSize: 13,
-    cursor: 'pointer',
-    padding: 0,
-    fontFamily: 'inherit',
-  },
-  advanced: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTop: `1px solid ${theme.colors.border}`,
+  field: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
+    gap: 6,
+    minWidth: 0,
   },
-  advancedHint: { margin: 0, fontSize: 12, color: theme.colors.textMuted },
+  label: {
+    fontSize: 13,
+    fontWeight: 700,
+    color: theme.colors.textSecondary,
+  },
   input: {
-    flex: 1,
-    minWidth: 140,
+    width: '100%',
+    minHeight: 44,
     padding: '10px 12px',
     borderRadius: theme.radius.md,
     border: `1px solid ${theme.colors.border}`,
     fontFamily: 'inherit',
-    fontSize: 14,
+    fontSize: 16,
     background: theme.colors.surface,
     color: theme.colors.textPrimary,
+    boxSizing: 'border-box',
+  },
+  saveWrap: {
+    display: 'flex',
+    alignItems: 'end',
+  },
+  save: {
+    width: '100%',
+    minHeight: 44,
   },
 }

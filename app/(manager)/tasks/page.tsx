@@ -39,6 +39,13 @@ import {
 import { TasksWeekBoard } from '@/app/components/tasks/TasksWeekBoard'
 import { TasksTemplatesBar } from '@/app/components/tasks/TasksTemplatesBar'
 import { buildingAssetPublicUrl } from '@/lib/building-asset-public'
+import {
+  MONTH_DAY_OPTIONS,
+  WEEKDAY_OPTIONS,
+  dueAtFromSchedule,
+  scheduleFromDueAt,
+  scheduleSummary,
+} from '@/lib/maintenance/maintenance-schedule'
 
 type TaskRow = {
   id: string
@@ -131,7 +138,12 @@ const emptyForm = {
   workerId: '',
   priority: 'MEDIUM',
   dueAt: '',
-  cadence: 'one_off' as MaintenanceCadence,
+  cadence: 'weekly' as MaintenanceCadence,
+  weekday: scheduleFromDueAt(null).weekday,
+  monthDay: '1',
+  time: '09:00',
+  oneOffDate: scheduleFromDueAt(null).date,
+  showAdvanced: false,
   sourceTicketId: '',
   sourceTicketNumber: '',
   checklist: [] as MaintenanceChecklistItem[],
@@ -388,6 +400,11 @@ export default function TasksPage() {
       priority: t.priority || 'MEDIUM',
       dueAt: toLocalInput(t.due_at),
       cadence: (t.cadence as MaintenanceCadence) || 'one_off',
+      weekday: scheduleFromDueAt(t.due_at).weekday,
+      monthDay: scheduleFromDueAt(t.due_at).monthDay,
+      time: scheduleFromDueAt(t.due_at).time,
+      oneOffDate: scheduleFromDueAt(t.due_at).date,
+      showAdvanced: false,
       sourceTicketId: link?.id || '',
       sourceTicketNumber: link?.number != null ? String(link.number) : '',
       checklist: normalizeChecklistItems(t.checklist_items),
@@ -445,6 +462,12 @@ export default function TasksPage() {
     setSaving(true)
     try {
       const extras = taskPayloadExtras()
+      const dueAt = dueAtFromSchedule(form.cadence, {
+        weekday: form.weekday,
+        monthDay: form.monthDay,
+        time: form.time,
+        date: form.oneOffDate,
+      })
       if (editingTask) {
         const res = await fetchWithTimeout(
           '/api/maintenance-tasks',
@@ -459,7 +482,7 @@ export default function TasksPage() {
               project_id: form.projectId || null,
               assigned_worker_id: form.workerId || null,
               priority: form.priority,
-              due_at: form.dueAt ? new Date(form.dueAt).toISOString() : null,
+              due_at: dueAt,
               cadence: form.cadence,
               sync_to_calendar: true,
               source_ticket_id: form.sourceTicketId || null,
@@ -487,7 +510,7 @@ export default function TasksPage() {
               project_id: form.projectId || null,
               assigned_worker_id: form.workerId || null,
               priority: form.priority,
-              due_at: form.dueAt ? new Date(form.dueAt).toISOString() : null,
+              due_at: dueAt,
               cadence: form.cadence,
               sync_to_calendar: true,
               source_ticket_id: form.sourceTicketId || null,
@@ -975,13 +998,8 @@ export default function TasksPage() {
                               </div>
                               <div style={styles.todoMeta}>
                                 {cadenceLabel(t.cadence)} · {projectName(t)} · {relName(t)}
-                                {t.due_at
-                                  ? ` · ${new Date(t.due_at).toLocaleString('he-IL', {
-                                      day: 'numeric',
-                                      month: 'short',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}`
+                                {scheduleSummary((t.cadence as MaintenanceCadence) || 'one_off', t.due_at)
+                                  ? ` · ${scheduleSummary((t.cadence as MaintenanceCadence) || 'one_off', t.due_at)}`
                                   : ''}
                                 {listFilter === 'morning' && t.due_at
                                   ? ` · ${
@@ -1009,6 +1027,14 @@ export default function TasksPage() {
                                 ) : null}
                               </div>
                             </button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => openEdit(t)}
+                            >
+                              עריכה
+                            </Button>
                           </div>
                         </div>
                       )
@@ -1039,8 +1065,8 @@ export default function TasksPage() {
         title={editingTask ? editingTask.title || 'כרטסת משימה' : 'משימה חדשה'}
         subtitle={
           editingTask
-            ? `${cadenceLabel(editingTask.cadence)} · ${PRIORITY_LABEL[editingTask.priority] || editingTask.priority} · סידור מתקדם`
-            : 'הוספה לרשימת המשימות'
+            ? 'אפשר לשנות בניין, שם, תדירות, יום ושעה'
+            : 'בניין, שם משימה, תדירות, יום ושעה'
         }
         isMobile={isMobile}
         footer={
@@ -1096,15 +1122,103 @@ export default function TasksPage() {
               </a>
             </div>
           ) : null}
-          <Field label="כותרת" full>
+          <Field label="בניין" full>
+            <select
+              style={styles.input}
+              value={form.projectId}
+              onChange={(e) => {
+                const projectId = e.target.value
+                setForm((f) => ({ ...f, projectId, assetId: '' }))
+                if (projectId) void loadAssets(projectId)
+              }}
+            >
+              <option value="">בחירת בניין…</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="שם המשימה" full>
             <input
               style={styles.input}
-              placeholder="למשל: בדיקת משאבה"
+              placeholder="למשל: ניקוי חדר מדרגות"
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               autoFocus={!isMobile}
             />
           </Field>
+          <Field label="תדירות">
+            <select
+              style={styles.input}
+              value={form.cadence}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, cadence: e.target.value as MaintenanceCadence }))
+              }
+            >
+              {MAINTENANCE_CADENCES.map((c) => (
+                <option key={c} value={c}>
+                  {MAINTENANCE_CADENCE_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {form.cadence === 'weekly' ? (
+            <Field label="יום">
+              <select
+                style={styles.input}
+                value={form.weekday}
+                onChange={(e) => setForm((f) => ({ ...f, weekday: e.target.value }))}
+              >
+                {WEEKDAY_OPTIONS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : form.cadence === 'one_off' ? (
+            <Field label="תאריך">
+              <input
+                type="date"
+                style={styles.input}
+                value={form.oneOffDate}
+                onChange={(e) => setForm((f) => ({ ...f, oneOffDate: e.target.value }))}
+              />
+            </Field>
+          ) : (
+            <Field label="יום בחודש">
+              <select
+                style={styles.input}
+                value={form.monthDay}
+                onChange={(e) => setForm((f) => ({ ...f, monthDay: e.target.value }))}
+              >
+                {MONTH_DAY_OPTIONS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field label="שעה">
+            <input
+              type="time"
+              style={styles.input}
+              value={form.time}
+              onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
+            />
+          </Field>
+          <button
+            type="button"
+            style={styles.advancedToggle}
+            onClick={() => setForm((f) => ({ ...f, showAdvanced: !f.showAdvanced }))}
+          >
+            {form.showAdvanced ? 'הסתר פרטים נוספים' : 'פרטים נוספים'}
+          </button>
+          {form.showAdvanced ? (
+            <>
           <Field label="תיאור" full>
             <textarea
               style={styles.textarea}
@@ -1122,24 +1236,6 @@ export default function TasksPage() {
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               rows={2}
             />
-          </Field>
-          <Field label="בניין">
-            <select
-              style={styles.input}
-              value={form.projectId}
-              onChange={(e) => {
-                const projectId = e.target.value
-                setForm((f) => ({ ...f, projectId, assetId: '' }))
-                if (projectId) void loadAssets(projectId)
-              }}
-            >
-              <option value="">ללא בניין</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
           </Field>
           <Field label="עובד אחראי">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1177,32 +1273,6 @@ export default function TasksPage() {
               <option value="HIGH">גבוהה</option>
               <option value="URGENT">דחופה</option>
             </select>
-          </Field>
-          <Field label="מחזוריות (צבע בלוח)">
-            <select
-              style={styles.input}
-              value={form.cadence}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, cadence: e.target.value as MaintenanceCadence }))
-              }
-            >
-              {MAINTENANCE_CADENCES.map((c) => (
-                <option key={c} value={c}>
-                  {MAINTENANCE_CADENCE_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label="תאריך ושעה לביצוע"
-            hint="אופציונלי — בלי תאריך המשימה נשארת פתוחה"
-          >
-            <input
-              type="datetime-local"
-              style={styles.input}
-              value={form.dueAt}
-              onChange={(e) => setForm((f) => ({ ...f, dueAt: e.target.value }))}
-            />
           </Field>
           <Field label="דקות משוערות">
             <input
@@ -1388,6 +1458,8 @@ export default function TasksPage() {
               </div>
             ) : null}
           </Field>
+            </>
+          ) : null}
         </div>
       </Drawer>
     </>
@@ -1470,9 +1542,20 @@ const styles: Record<string, CSSProperties> = {
   },
   todoMain: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
     minWidth: 0,
+  },
+  advancedToggle: {
+    border: 'none',
+    background: 'transparent',
+    color: theme.colors.primary,
+    fontWeight: 700,
+    fontSize: 13,
+    cursor: 'pointer',
+    padding: 0,
+    textAlign: 'right',
+    fontFamily: 'inherit',
   },
   checkBtn: {
     width: 28,
