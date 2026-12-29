@@ -172,13 +172,37 @@ export function SignupClient() {
             </p>
           </div>
         </div>
-        <aside className={styles.aside}>
-          <h2>זיכרון תפעולי לבניין</h2>
-          <ul>
-            <li>ניהול תקלות, דיירים ועובדים במקום אחד</li>
-            <li>WhatsApp ו-SMS מחוברים לתהליך העבודה</li>
-            <li>אחרי הכניסה מוסיפים בניין ומקבלים קישור דיווח</li>
-          </ul>
+        <aside className={styles.aside} aria-labelledby="signup-aside-title">
+          <div className={styles.asideBrand} dir="ltr">
+            <Image src="/bino-mark.png" alt="" width={44} height={44} className={styles.asideLogo} />
+            <div>
+              <strong>BINO</strong>
+              <span>Building Intelligence &amp; Operations</span>
+            </div>
+          </div>
+          <div className={styles.asideCopy}>
+            <p className={styles.asideEyebrow}>התחלה תוך דקות</p>
+            <h2 id="signup-aside-title">
+              בניין אחד.
+              <br />
+              <span>קישור דיווח.</span>
+            </h2>
+            <p>אחרי הכניסה מוסיפים כתובת ומקבלים QR. הדיירים מדווחים בטופס, בלי אפליקציה.</p>
+          </div>
+          <ol className={styles.asideSteps}>
+            <li>
+              <span>1</span>
+              פותחים חשבון ומאמתים במייל
+            </li>
+            <li>
+              <span>2</span>
+              מוסיפים את כתובת הבניין
+            </li>
+            <li>
+              <span>3</span>
+              שולחים לדיירים קישור או QR
+            </li>
+          </ol>
         </aside>
       </div>
     </main>

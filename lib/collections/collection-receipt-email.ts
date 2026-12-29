@@ -46,7 +46,7 @@ export function buildPaymentReceiptEmailBody(ctx: ReceiptChargeContext): {
   ]
   if (ctx.apartment_number?.trim()) lines.push(`דירה: ${ctx.apartment_number.trim()}`)
   if (ctx.project_name?.trim()) lines.push(`בניין: ${ctx.project_name.trim()}`)
-  lines.push('', `מאת: ${clientName}`, '', 'זוהי הודעת אישור תשלום. שמרו אותה לתיעוד.', '', 'Bino')
+  lines.push('', `מאת: ${clientName}`, '', 'זוהי הודעת אישור תשלום. שמרו אותה לתיעוד.', '', 'Bino By OpsBrain')
 
   return {
     subject: `אישור תשלום — ${ctx.title} — ${amountLabel}`,

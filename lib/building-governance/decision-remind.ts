@@ -169,7 +169,7 @@ export async function remindPendingDecisionSigners(
           ? `כניסה לאזור האישי: ${portalUrl}`
           : `קישור חתימה: ${absoluteBuildingSignUrl(row.token)}`,
         '',
-        'Bino',
+        'Bino By OpsBrain',
       ].join('\n')
       try {
         const mail = await sendResendEmail({

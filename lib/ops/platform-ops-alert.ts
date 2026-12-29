@@ -1,5 +1,6 @@
+import { sendResendEmail } from '@/lib/email-resend'
+import type { BinoEmailRow } from '@/lib/email/bino-email-layout'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { fetchWithTimeout } from '@/lib/shared/fetch-timeout'
 import { getPublicAppUrl } from '@/lib/shared/public-app-url'
 
 const DEDUP_WINDOW_MS = 30 * 60 * 1000
@@ -77,37 +78,56 @@ async function markAlertSent(dedupKey: string): Promise<void> {
   }
 }
 
-async function sendOpsEmail(subject: string, text: string): Promise<boolean> {
-  const to = resolveOpsEmail()
-  const apiKey = (process.env.RESEND_API_KEY || '').trim()
-  const from = (process.env.RESEND_FROM_EMAIL || 'Bino <noreply@bino.casa>').trim()
+const DETAIL_LABELS: Record<string, string> = {
+  reason: 'סיבה',
+  adminEmail: 'אימייל',
+  signupIntent: 'סוג חשבון',
+  context: 'הקשר',
+  channel: 'ערוץ',
+  to: 'נמען',
+  ticketId: 'תקלה',
+}
 
-  if (!apiKey) {
-    console.warn('[platform-ops-alert] RESEND_API_KEY not set — skipping email')
-    return false
+const DETAIL_VALUES: Record<string, string> = {
+  new_self_serve_signup: 'הרשמה עצמית חדשה',
+  building_vaad: 'ועד בית / בניין',
+  management_company: 'חברת ניהול ואחזקה',
+}
+
+function formatDetailValue(value: unknown): string {
+  if (value == null) return ''
+  if (typeof value === 'string') return DETAIL_VALUES[value] || value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return ''
   }
+}
 
-  const res = await fetchWithTimeout(
-    'https://api.resend.com/emails',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: subject.slice(0, 200),
-        text: text.slice(0, 12000),
-      }),
-    },
-    15_000
-  )
+function opsAlertRows(input: PlatformOpsAlertInput, appUrl: string): BinoEmailRow[] {
+  const rows: BinoEmailRow[] = []
+  if (input.clientName) rows.push({ label: 'לקוח', value: input.clientName })
+  else if (input.clientId) rows.push({ label: 'מזהה לקוח', value: input.clientId })
+  if (appUrl) rows.push({ label: 'מערכת', value: appUrl })
+  for (const [key, value] of Object.entries(input.details ?? {})) {
+    const formatted = formatDetailValue(value).trim()
+    if (!formatted) continue
+    rows.push({ label: DETAIL_LABELS[key] || key, value: formatted.slice(0, 500) })
+  }
+  return rows
+}
 
-  if (!res?.ok) {
-    const body = res ? await res.text().catch(() => '') : 'timeout'
-    console.error('[platform-ops-alert] Resend failed:', res?.status, body.slice(0, 500))
+async function sendOpsEmail(subject: string, body: string, rows: BinoEmailRow[]): Promise<boolean> {
+  const to = resolveOpsEmail()
+  const result = await sendResendEmail({
+    to,
+    subject: subject.slice(0, 200),
+    body: body.slice(0, 12000),
+    rows,
+  })
+  if (!result.ok) {
+    console.error('[platform-ops-alert] Resend failed:', result.error)
     return false
   }
   return true
@@ -122,20 +142,7 @@ export async function notifyPlatformOps(input: PlatformOpsAlertInput): Promise<v
   if (!(await shouldSendAlert(dedupKey))) return
 
   const appUrl = getPublicAppUrl()
-  const lines = [
-    input.title,
-    '',
-    input.message,
-    '',
-    input.clientName ? `לקוח: ${input.clientName}` : input.clientId ? `client_id: ${input.clientId}` : '',
-    appUrl ? `מערכת: ${appUrl}` : '',
-    '',
-    input.details && Object.keys(input.details).length > 0
-      ? `פרטים: ${JSON.stringify(input.details).slice(0, 2000)}`
-      : '',
-  ].filter(Boolean)
-
-  const subject = `[Bino] ${input.title}`.slice(0, 200)
-  const sent = await sendOpsEmail(subject, lines.join('\n'))
+  const subject = `${input.title}`.slice(0, 200)
+  const sent = await sendOpsEmail(subject, input.message, opsAlertRows(input, appUrl))
   if (sent) await markAlertSent(dedupKey)
 }

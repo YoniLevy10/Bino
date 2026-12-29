@@ -7,7 +7,7 @@ vi.mock('@/lib/email-resend', () => ({
 }))
 
 vi.mock('@/lib/client/client-email-from', () => ({
-  buildClientResendFrom: () => 'Bino <noreply@bino.casa>',
+  buildClientResendFrom: () => 'Bino By OpsBrain <noreply@bino.casa>',
 }))
 
 vi.mock('@/lib/shared/public-app-url', () => ({

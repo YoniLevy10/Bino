@@ -29,7 +29,7 @@ export function buildGrowInvoiceEmailBody(ctx: InvoiceEmailContext): {
   if (ctx.apartment_number?.trim()) lines.push(`דירה: ${ctx.apartment_number.trim()}`)
   if (ctx.project_name?.trim()) lines.push(`בניין: ${ctx.project_name.trim()}`)
   if (ctx.invoiceId?.trim()) lines.push(`מספר חשבונית: ${ctx.invoiceId.trim()}`)
-  lines.push('', `לצפייה בחשבונית:`, ctx.invoiceUrl, '', `מאת: ${clientName}`, '', 'Bino')
+  lines.push('', `לצפייה בחשבונית:`, ctx.invoiceUrl, '', `מאת: ${clientName}`, '', 'Bino By OpsBrain')
 
   return {
     subject: `חשבונית — ${ctx.title} — ${amountLabel}`,

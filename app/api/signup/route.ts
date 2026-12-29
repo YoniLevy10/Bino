@@ -68,8 +68,8 @@ export async function POST(req: Request) {
       .then(({ notifyPlatformOps }) =>
         notifyPlatformOps({
           kind: 'operational_error',
-          title: 'Self-serve signup',
-          message: `חברה: ${parsed.data.companyName} | ${parsed.data.adminEmail} | ${parsed.data.signupIntent}`,
+          title: 'הרשמה חדשה',
+          message: `נפתח חשבון חדש עבור ${parsed.data.companyName}.`,
           clientId,
           clientName: parsed.data.companyName,
           details: {

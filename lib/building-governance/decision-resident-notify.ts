@@ -311,7 +311,7 @@ export async function notifyDecisionToResidents(
           ? `קישור חתימה ישיר (גיבוי): ${absoluteBuildingSignUrl(sig.token)}`
           : '',
         '',
-        'Bino',
+        'Bino By OpsBrain',
       ]
         .filter((line) => line !== '')
         .join('\n')

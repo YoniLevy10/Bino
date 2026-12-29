@@ -52,7 +52,7 @@ export async function sendSignupMagicLink(
       'הקישור חד-פעמי ותקף לזמן מוגבל.',
       'אם לא ביקשתם הרשמה, אפשר להתעלם מהמייל.',
       '',
-      'BINO',
+      'Bino By OpsBrain',
     ].join('\n'),
   })
 

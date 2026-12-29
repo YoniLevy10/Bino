@@ -157,27 +157,131 @@
 }
 
 .aside {
-  padding: clamp(28px, 5vw, 56px);
-  background: linear-gradient(160deg, #0f172a, #1e3a5f);
-  color: #e2e8f0;
-}
-
-.aside h2 {
-  margin-top: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 48px);
+  background: radial-gradient(ellipse at 14% 18%, rgba(37, 99, 235, 0.3), transparent 43%), #0f172a;
   color: #fff;
 }
 
-.aside ul {
+.aside::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
+  content: '';
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 74%);
+  pointer-events: none;
+}
+
+.asideBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.asideBrand strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+
+.asideBrand span {
+  display: block;
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.asideLogo {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 122, 255, 0.22);
+}
+
+.asideCopy h2 {
   margin: 0;
-  padding-inline-start: 1.2rem;
+  color: #fff;
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+}
+
+.asideCopy h2 span {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.asideEyebrow {
+  margin: 0 0 12px;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.asideCopy p {
+  max-width: 34ch;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 15px;
   line-height: 1.7;
+}
+
+.asideSteps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asideSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.asideSteps span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
 }
 
 @media (max-width: 860px) {
   .shell {
     grid-template-columns: 1fr;
   }
+
   .aside {
-    display: none;
+    gap: 20px;
+    padding: 28px 24px;
+  }
+
+  .asideCopy h2 {
+    font-size: 32px;
   }
 }
