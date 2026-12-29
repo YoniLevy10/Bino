@@ -13,6 +13,7 @@ import {
   oauthRedirect,
   postOAuthURLToNativeShell,
 } from '@/lib/native-shell'
+import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 import { unsubscribeManagerPushBestEffort } from '@/lib/manager-push-client'
 import { TENANT_ACCESS_DENIED_HE, TENANT_MULTI_CLIENT_DENIED_HE } from '@/lib/tenant/tenant-access'
@@ -63,6 +64,8 @@ export function LoginClient() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [linkSentTo, setLinkSentTo] = useState('')
+  const [code, setCode] = useState('')
   // App Store 4.8: SIWA with equal prominence on iOS shell / iOS web. Desktop keeps Google + password.
   // Start false so SSR HTML matches the first client paint, then reveal after mount.
   const [showApple, setShowApple] = useState(false)
@@ -191,6 +194,64 @@ export function LoginClient() {
     }
   }
 
+  async function requestLoginLink() {
+    setError('')
+    const trimmedEmail = email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('הזינו קודם את כתובת האימייל שלכם')
+      document.querySelector<HTMLInputElement>('input[name="email"]')?.focus()
+      return
+    }
+    setLoading(true)
+    try {
+      const next =
+        redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
+      const res = await fetchWithTimeout(
+        '/api/public/login-link',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: trimmedEmail, next }),
+        },
+        MUTATION_FETCH_TIMEOUT_MS
+      )
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string }
+        throw new Error(body.error || 'לא הצלחנו לשלוח את המייל. נסו שוב.')
+      }
+      setCode('')
+      setLinkSentTo(trimmedEmail)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'לא הצלחנו לשלוח את המייל. נסו שוב.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function signInWithCode(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    const token = code.replace(/\D/g, '')
+    if (token.length < 6) {
+      setError('הזינו את הקוד שקיבלתם במייל')
+      return
+    }
+    setLoading(true)
+    const supabase = createClient()
+    await unsubscribeManagerPushBestEffort()
+    clearTenantBrowserCaches()
+    const { error: otpError } = await supabase.auth.verifyOtp({ email: linkSentTo, token, type: 'email' })
+    if (otpError) {
+      setError('הקוד שגוי או שפג תוקפו. נסו שוב או בקשו קוד חדש.')
+      setLoading(false)
+      return
+    }
+    const next =
+      redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
+    router.replace(next)
+    router.refresh()
+  }
+
   return (
     <main className={styles.page} dir="rtl">
       <div className={styles.shell}>
@@ -202,6 +263,49 @@ export function LoginClient() {
               <p className={styles.formDescription}>התחברו לחשבון הניהול כדי להמשיך.</p>
             </div>
 
+            {linkSentTo ? (
+              <form className={styles.form} onSubmit={(e) => void signInWithCode(e)} aria-busy={loading}>
+                <p className={styles.notice} role="status">
+                  אם קיים חשבון עבור <bdi dir="ltr">{linkSentTo}</bdi>, שלחנו אליו מייל. הקלידו כאן את
+                  הקוד או לחצו על הקישור שבמייל.
+                </p>
+                <label className={styles.field}>
+                  <span>קוד מהמייל</span>
+                  <input
+                    name="code"
+                    dir="ltr"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={12}
+                    autoFocus
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    disabled={loading}
+                    className={`${styles.input} ${styles.codeInput}`}
+                  />
+                </label>
+                <button type="submit" disabled={loading} className={styles.submitButton}>
+                  {loading ? 'רגע…' : 'כניסה'}
+                </button>
+                <div className={styles.linkRow}>
+                  <button type="button" className={styles.textButton} disabled={loading} onClick={() => void requestLoginLink()}>
+                    שליחה חוזרת
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    disabled={loading}
+                    onClick={() => {
+                      setLinkSentTo('')
+                      setError('')
+                    }}
+                  >
+                    חזרה
+                  </button>
+                </div>
+              </form>
+            ) : (
+            <>
             <form
               className={styles.form}
               onSubmit={(e) => void signInWithPassword(e)}
@@ -239,7 +343,15 @@ export function LoginClient() {
 
               <button type="submit" disabled={loading} className={styles.submitButton}>
                 {loading ? <span className={styles.spinner} aria-hidden="true" /> : null}
-                {loading ? 'מתחבר…' : 'התחברות'}
+                {loading ? 'רגע…' : 'התחברות'}
+              </button>
+              <button
+                type="button"
+                className={styles.textButton}
+                disabled={loading}
+                onClick={() => void requestLoginLink()}
+              >
+                אין לכם סיסמה או ששכחתם? שלחו לי קישור כניסה למייל
               </button>
             </form>
 
@@ -270,6 +382,8 @@ export function LoginClient() {
                 {loading ? 'מפנים…' : 'המשך עם Google'}
               </button>
             </div>
+            </>
+            )}
 
             {error ? (
               <p id="login-error" className={styles.errorMessage} role="alert">

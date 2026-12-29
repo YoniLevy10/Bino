@@ -606,3 +606,42 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.textButton {
+  min-height: 40px;
+  border: 0;
+  padding: 4px;
+  background: none;
+  color: #2563EB;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.linkRow {
+  display: flex;
+  justify-content: space-between;
+}
+
+.notice {
+  margin: 0;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.codeInput {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+}

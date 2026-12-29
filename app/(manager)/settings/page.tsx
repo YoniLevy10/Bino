@@ -38,6 +38,7 @@ import { loadGrowOnboardDraft, saveGrowOnboardDraft } from '@/lib/payments/grow-
 import { FinancySettingsPanel } from '@/app/components/settings/FinancySettingsPanel'
 import { SettingsConnectionsHub } from '@/app/components/settings/SettingsConnectionsHub'
 import { ParkingSettingsPanel } from '@/app/components/settings/ParkingSettingsPanel'
+import { AccountPasswordPanel } from '@/app/components/settings/AccountPasswordPanel'
 import { AccountDeletionPanel } from '@/app/components/settings/AccountDeletionPanel'
 import { useSidebarNav } from '@/app/components/SidebarNavContext'
 
@@ -45,6 +46,7 @@ type ClientRow = SettingsReadRow
 
 const TABS = [
   { id: 'connections', label: 'חיבורים' },
+  { id: 'account', label: 'החשבון שלי' },
   { id: 'general', label: 'כללי' },
   { id: 'notifications', label: 'התראות' },
   { id: 'whatsapp', label: 'וואטסאפ / הטמעה' },
@@ -1012,6 +1014,8 @@ function SettingsPageInner() {
                 onOpenDetail={(tab) => goTab(tab)}
               />
             )}
+
+            {activeTab === 'account' && <AccountPasswordPanel />}
 
             {activeTab === 'parking' && <ParkingSettingsPanel />}
 

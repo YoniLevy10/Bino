@@ -32,7 +32,7 @@ export async function createSignupAuthUser(
     if (clientIds.length > 0) {
       return {
         ok: false,
-        error: 'כבר קיים חשבון עם האימייל הזה. התחברו או פנו לתמיכה.',
+        error: 'כבר קיים חשבון עם האימייל הזה. במסך הכניסה אפשר לבקש קישור כניסה למייל.',
         status: 409,
       }
     }
@@ -57,7 +57,7 @@ export async function createSignupAuthUser(
         if (clientIds.length > 0) {
           return {
             ok: false,
-            error: 'כבר קיים חשבון עם האימייל הזה. התחברו או פנו לתמיכה.',
+            error: 'כבר קיים חשבון עם האימייל הזה. במסך הכניסה אפשר לבקש קישור כניסה למייל.',
             status: 409,
           }
         }
