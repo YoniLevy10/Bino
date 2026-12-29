@@ -29,5 +29,9 @@ export async function checkAndFlagRecurringIssue(params: {
 
   if (error || count == null || count < RECURRING_THRESHOLD) return
 
-  await supabase.from('tickets').update({ is_recurring: true }).eq('id', ticketId)
+  await supabase
+    .from('tickets')
+    .update({ is_recurring: true })
+    .eq('id', ticketId)
+    .eq('client_id', clientId)
 }

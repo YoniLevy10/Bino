@@ -50,11 +50,16 @@ export async function resetSessionCompletely(
   }
 }
 
-export async function getTicketStatus(ticketId: string, supabaseAdmin: SupabaseClient): Promise<string | null> {
+export async function getTicketStatus(
+  ticketId: string,
+  supabaseAdmin: SupabaseClient,
+  clientId: string
+): Promise<string | null> {
   const { data, error } = await supabaseAdmin
     .from('tickets')
     .select('status')
     .eq('id', ticketId)
+    .eq('client_id', clientId)
     .is('deleted_at', null)
     .maybeSingle()
 

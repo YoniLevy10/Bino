@@ -84,14 +84,16 @@ describe('findApprovedResidentByPhoneClient', () => {
           eq: () => ({
             eq: () => ({
               is: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id: 'r1',
-                    project_id: 'p1',
-                    phone: '972501234567',
-                    client_id: 'c1',
-                    full_name: WHATSAPP_PLACEHOLDER_RESIDENT_NAME,
-                  },
+                limit: async () => ({
+                  data: [
+                    {
+                      id: 'r1',
+                      project_id: 'p1',
+                      phone: '972501234567',
+                      client_id: 'c1',
+                      full_name: WHATSAPP_PLACEHOLDER_RESIDENT_NAME,
+                    },
+                  ],
                   error: null,
                 }),
               }),

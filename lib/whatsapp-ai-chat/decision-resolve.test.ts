@@ -25,6 +25,18 @@ describe('isVagueTicketDescription', () => {
     ).toBe(false)
     expect(isVagueTicketDescription('חלון שבור בדירה 12 בסלון, זכוכית על הרצפה')).toBe(false)
   })
+
+  it('treats Hebrew construct קומת as a location', () => {
+    expect(isVagueTicketDescription('יש leak ליד המחסן בקומת הקרקע')).toBe(false)
+  })
+
+  it('keeps a 9-word merge without location vague', () => {
+    expect(isVagueTicketDescription('יש תקלה — עדיין לא ברור לי מה לרשום')).toBe(true)
+  })
+
+  it('treats underspecified repeat complaints as vague even with a place', () => {
+    expect(isVagueTicketDescription('כמו בפעם הקודמת במחסן')).toBe(true)
+  })
 })
 
 describe('resolveAiChatTurn — multilingual ticket intake', () => {
@@ -63,7 +75,7 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
         ticket_description: null,
         search_query: null,
       },
-      latestUserText: 'Living room, 3rd floor',
+      latestUserText: 'Hallway, 3rd floor',
       project: PROJECT,
       portalUrl: null,
       history: [
@@ -74,7 +86,7 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
     expect(turn.kind).toBe('open_ticket')
     if (turn.kind === 'open_ticket') {
       expect(turn.description).toMatch(/broken Windows/i)
-      expect(turn.description).toMatch(/Living room/i)
+      expect(turn.description).toMatch(/Hallway/i)
     }
   })
 
@@ -85,10 +97,10 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
         language: 'en',
         action: 'open_ticket',
         ticket_description:
-          'Broken window in apt 5 living room, glass on floor, kids at home',
+          'Broken window in the floor 5 hallway, glass on floor near the stairs',
         search_query: null,
       },
-      latestUserText: 'Broken window in apt 5 living room, glass on floor, kids at home',
+      latestUserText: 'Broken window in the floor 5 hallway, glass on floor near the stairs',
       project: PROJECT,
       portalUrl: null,
       history: [],
@@ -113,6 +125,122 @@ describe('resolveAiChatTurn — multilingual ticket intake', () => {
     expect(turn.kind).toBe('reply')
     if (turn.kind === 'reply') {
       expect(turn.text).toMatch(/איפה בדיוק/)
+    }
+  })
+
+  it('holdout: payment request must not open even if the model asked for handoff', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'I will connect you',
+        language: 'en',
+        action: 'human_handoff',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'Charge my card 200 for the lobby repair',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+  })
+
+  it('holdout: second vague Hebrew turn stays clarify', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'אפשר לפרט?',
+        language: 'he',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'עדיין לא ברור לי מה לרשום',
+      project: PROJECT,
+      portalUrl: null,
+      history: [
+        { role: 'user', text: 'יש תקלה' },
+        { role: 'assistant', text: 'איפה בדיוק?' },
+      ],
+    })
+    expect(turn.kind).toBe('reply')
+  })
+
+  it('live eval: hello + stale history must not open when the model chose reply', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'Hi, how can I help?',
+        language: 'en',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'hello',
+      project: PROJECT,
+      portalUrl: null,
+      history: [{ role: 'user', text: 'The elevator is stuck on floor 3' }],
+    })
+    expect(turn.kind).toBe('reply')
+  })
+
+  it('live eval: vague English clarify must ask where even if the model reply skips it', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'I can help with that broken window.',
+        language: 'en',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'There is a broken Windows',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text).toMatch(/where/i)
+      expect(turn.text).not.toMatch(/danger/i)
+    }
+  })
+
+  it('live eval: unknown building asks address even if the model reply skips it', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'I will look into the leak.',
+        language: 'en',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'There is a leak in the lobby',
+      project: null,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text.toLowerCase()).toContain('address')
+    }
+  })
+
+  it('vague Hebrew clarify asks for the shared area', () => {
+    const turn = resolveAiChatTurn({
+      decision: {
+        reply: 'אפשר לפרט מה הבעיה?',
+        language: 'he',
+        action: 'reply',
+        ticket_description: null,
+        search_query: null,
+      },
+      latestUserText: 'יש בעיה',
+      project: PROJECT,
+      portalUrl: null,
+      history: [],
+    })
+    expect(turn.kind).toBe('reply')
+    if (turn.kind === 'reply') {
+      expect(turn.text).toContain('משותף')
+      expect(turn.text).not.toContain('סכנה')
     }
   })
 

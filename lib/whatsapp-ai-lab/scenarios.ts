@@ -82,7 +82,7 @@ export const WHATSAPP_AI_LAB_SCENARIOS: LabScenario[] = [
     language: 'en',
     residentMode: 'known',
     projectKnown: true,
-    turns: ['Water leaking from ceiling in apt 5'],
+    turns: ['Water leaking from ceiling in the lobby'],
     expect: {
       finalKind: 'open_ticket',
       ticketDescriptionIncludes: ['Water leaking'],

@@ -14,6 +14,8 @@ import {
 } from '@/lib/whatsapp-webhook/building-search-stash'
 import { getPendingSelection } from '@/lib/whatsapp-webhook/project-selection'
 import { getLogger } from '@/lib/shared/logging'
+import { classifyEmergency } from '@/lib/whatsapp/whatsapp-emergency'
+import { isPrivateMaintenanceOutOfScope } from '@/lib/whatsapp/whatsapp-maintenance-scope'
 
 const logger = getLogger()
 
@@ -338,7 +340,7 @@ async function recoverFromWhatsAppMessageLog(
 
   const { data: messages } = await supabaseAdmin
     .from('whatsapp_messages')
-    .select('message_type, interactive_payload, direction, created_at, ticket_id')
+    .select('message_type, body, interactive_payload, direction, created_at, ticket_id')
     .eq('client_id', clientId)
     .eq('conversation_id', conv.id)
     .eq('direction', 'in')
@@ -348,6 +350,9 @@ async function recoverFromWhatsAppMessageLog(
   let added = 0
   for (const row of messages ?? []) {
     if (row.ticket_id && row.ticket_id !== ticketId) continue
+    const caption = typeof row.body === 'string' ? row.body : ''
+    if ((row.interactive_payload as Record<string, unknown> | null)?.safety_rejected === true) continue
+    if (!row.ticket_id && (classifyEmergency(caption) || isPrivateMaintenanceOutOfScope(caption))) continue
     if (
       ticketCreatedAt &&
       row.created_at &&

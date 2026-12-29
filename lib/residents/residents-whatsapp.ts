@@ -61,17 +61,23 @@ export function normalizePhone(phone: string): string {
   return digits
 }
 
-export async function findResidentByPhoneClient(
+const RESIDENT_PHONE_SELECT =
+  'id, project_id, phone, normalized_phone, client_id, full_name, apartment_number'
+
+/**
+ * All non-deleted resident rows for this tenant+phone.
+ * Used when the same phone is registered on more than one building.
+ */
+export async function listResidentsByPhoneClient(
   supabase: SupabaseClient,
   clientId: string,
   dbPhone: string,
   projectId?: string
-): Promise<ResidentRow | null> {
+): Promise<ResidentRow[]> {
   const normalized = normalizePhone(dbPhone)
-
   let query = supabase
     .from('residents')
-    .select('id, project_id, phone, normalized_phone, client_id, full_name, apartment_number')
+    .select(RESIDENT_PHONE_SELECT)
     .eq('client_id', clientId)
     .eq('normalized_phone', normalized)
     .is('deleted_at', null)
@@ -80,10 +86,35 @@ export async function findResidentByPhoneClient(
     query = query.eq('project_id', projectId)
   }
 
-  const { data, error } = await query.maybeSingle()
+  const { data, error } = await query.limit(8)
+  if (error || !data) return []
+  return data as ResidentRow[]
+}
 
-  if (error || !data) return null
-  return data as ResidentRow
+export async function findResidentByPhoneClient(
+  supabase: SupabaseClient,
+  clientId: string,
+  dbPhone: string,
+  projectId?: string
+): Promise<ResidentRow | null> {
+  if (projectId) {
+    const normalized = normalizePhone(dbPhone)
+    const { data, error } = await supabase
+      .from('residents')
+      .select(RESIDENT_PHONE_SELECT)
+      .eq('client_id', clientId)
+      .eq('normalized_phone', normalized)
+      .is('deleted_at', null)
+      .eq('project_id', projectId)
+      .maybeSingle()
+    if (error || !data) return null
+    return data as ResidentRow
+  }
+
+  const rows = await listResidentsByPhoneClient(supabase, clientId, dbPhone)
+  // Ambiguous multi-building phones must not silently bind the wrong project.
+  if (rows.length !== 1) return null
+  return rows[0]
 }
 
 /** Listed resident with a real name — excludes WhatsApp auto-stubs. */
@@ -96,6 +127,15 @@ export async function findApprovedResidentByPhoneClient(
   const row = await findResidentByPhoneClient(supabase, clientId, dbPhone, projectId)
   if (!row || isWhatsAppPlaceholderResident(row)) return null
   return row
+}
+
+export async function listApprovedResidentsByPhoneClient(
+  supabase: SupabaseClient,
+  clientId: string,
+  dbPhone: string
+): Promise<ResidentRow[]> {
+  const rows = await listResidentsByPhoneClient(supabase, clientId, dbPhone)
+  return rows.filter((row) => !isWhatsAppPlaceholderResident(row))
 }
 
 export async function getOrCreateResident(

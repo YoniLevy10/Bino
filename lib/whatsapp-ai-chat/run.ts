@@ -8,8 +8,10 @@ import { getLogger } from '@/lib/shared/logging'
 import { getResidentPortalJoinUrl } from '@/lib/shared/public-origin'
 import {
   findApprovedResidentByPhoneClient,
+  listApprovedResidentsByPhoneClient,
   type ResidentRow,
 } from '@/lib/residents/residents-whatsapp'
+import { logAiChatTurn, newAiChatRunId } from '@/lib/whatsapp-ai-chat/run-log'
 import {
   extractMetaWaMessageId,
   loadWhatsAppThreadForPhone,
@@ -23,7 +25,11 @@ import type { ProjectRow } from '@/lib/whatsapp/whatsapp-interactive'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import {
   decideClientAiChatTurn,
+  detectResidentLangFromText,
+  looksLikePaymentRequest,
   needBuildingReply,
+  needIssueReply,
+  residentTicketDescriptionParts,
   resolveAiChatTurn,
   serverFallbackAiChatDecision,
   type AiChatDecision,
@@ -34,11 +40,30 @@ import {
   formatOpenTicketsStatusReply,
   loadOpenTicketsStatusLines,
 } from '@/lib/whatsapp/whatsapp-ticket-status-reply'
-import { handoffResidentToManager } from '@/lib/whatsapp/whatsapp-resident-handoff'
+import { handoffResidentToManager, isHumanHandoffRequest } from '@/lib/whatsapp/whatsapp-resident-handoff'
 import {
   askResidentNamePrompt,
   beginUnknownResidentNameRegistration,
 } from '@/lib/whatsapp-webhook/unknown-resident-register'
+import {
+  isMultiBuildingPrompt,
+  matchResidentBuilding,
+  multiBuildingPrompt,
+  multiBuildingPromptLanguage,
+} from '@/lib/whatsapp-ai-chat/multi-building'
+import {
+  classifyEmergency,
+  emergencyResidentCopy,
+  isEmergencyResidentCopy,
+  scopeNoticeLanguage,
+} from '@/lib/whatsapp/whatsapp-emergency'
+import {
+  isOutOfScopeRequest,
+  isPrivateMaintenanceReply,
+  privateMaintenanceReply,
+} from '@/lib/whatsapp/whatsapp-maintenance-scope'
+import { isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
+import { closesThread, unscreenedReply, wasClearedEarlier } from '@/lib/whatsapp-webhook/inbound-safety-gate'
 import {
   fallbackAskIssue,
   sanitizeResidentFacingAiText,
@@ -63,6 +88,9 @@ export type RunClientAiChatArgs = {
   sendText?: (text: string) => Promise<void>
   /** Test / lab seam — skip inbox load when provided. */
   historyOverride?: AiChatHistoryItem[]
+  /** Context and decision already produced by the inbound safety gate. */
+  prepared?: PreparedAiChatTurn
+  screened?: { decision: AiChatDecision | null; cover?: (text: string) => Promise<void> }
 }
 
 async function defaultSendText(args: {
@@ -127,7 +155,10 @@ export function sliceHistoryAfterPriorTicketOpened(
   let cut = -1
   for (let i = 0; i < history.length; i++) {
     const h = history[i]
-    if (h.role === 'assistant' && PRIOR_TICKET_OPENED_HINT.test(h.text)) {
+    if (
+      h.role === 'assistant' &&
+      (PRIOR_TICKET_OPENED_HINT.test(h.text) || closesThread(h.text))
+    ) {
       cut = i
     }
   }
@@ -174,17 +205,39 @@ async function loadProject(
   supabaseAdmin: SupabaseClient,
   clientId: string,
   projectId: string
-): Promise<{ id: string; name: string } | null> {
+): Promise<{ id: string; name: string; address?: string | null } | null> {
   const { data, error } = await supabaseAdmin
     .from('projects')
-    .select('id, name')
+    .select('id, name, address')
     .eq('id', projectId)
     .eq('client_id', clientId)
     .maybeSingle()
   if (error || !data) return null
-  const row = data as { id?: string; name?: string | null }
+  const row = data as { id?: string; name?: string | null; address?: string | null }
   if (!row.id) return null
-  return { id: row.id, name: (row.name || '').trim() || row.id }
+  return { id: row.id, name: (row.name || '').trim() || row.id, address: row.address ?? null }
+}
+
+async function loadResidentBuildings(
+  supabaseAdmin: SupabaseClient,
+  clientId: string,
+  residents: ResidentRow[]
+): Promise<ProjectRow[]> {
+  const ids = [...new Set(residents.map((r) => r.project_id).filter(Boolean))] as string[]
+  if (ids.length === 0) return []
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('projects')
+      .select('id, name, project_code, address, address_en')
+      .eq('client_id', clientId)
+      .in('id', ids)
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+    if (error || !data) return []
+    return data as ProjectRow[]
+  } catch {
+    return []
+  }
 }
 
 async function createSession(
@@ -257,6 +310,80 @@ function formatBuildingChoices(projects: ProjectRow[], lang: ResidentLang): stri
   return `${head}\n${lines.join('\n')}\n${tail}`
 }
 
+export type PreparedAiChatTurn = {
+  resident: ResidentRow | null
+  approved: ResidentRow[]
+  project: { id: string; name: string; address?: string | null } | null
+  history: AiChatHistoryItem[]
+  prompt: AiChatPromptInput
+}
+
+/** Read-only context for one turn. The safety gate and the chat runner share it. */
+export async function prepareAiChatTurn(args: {
+  supabaseAdmin: SupabaseClient
+  clientId: string
+  from: string
+  text: string
+  findResident?: typeof findApprovedResidentByPhoneClient
+  historyOverride?: AiChatHistoryItem[]
+}): Promise<PreparedAiChatTurn> {
+  const { supabaseAdmin, clientId, from, text, historyOverride, findResident = findApprovedResidentByPhoneClient } = args
+  let resident: ResidentRow | null = await findResident(supabaseAdmin, clientId, from)
+  let approved: ResidentRow[] = []
+  if (!resident) {
+    try {
+      approved = await listApprovedResidentsByPhoneClient(supabaseAdmin, clientId, from)
+    } catch {
+      // Test doubles may not implement residents.limit — continue as unknown.
+    }
+    // One building despite several rows (duplicate or stub rows) is not ambiguous.
+    if (approved.length > 0 && new Set(approved.map((r) => r.project_id)).size === 1) {
+      resident = approved[0]
+    }
+  }
+  let project = resident?.project_id
+    ? await loadProject(supabaseAdmin, clientId, resident.project_id)
+    : null
+
+  // Unknown-resident AI intake may already have bound a building into an active
+  // session before asking for the issue. Prefer that project so the next turn
+  // does not re-ask "which building?" when WHATSAPP_AI_CHAT is also on.
+  if (!project) {
+    try {
+      const session = await getActiveSession(from, supabaseAdmin, clientId)
+      if (session?.project_id) {
+        project = await loadProject(supabaseAdmin, clientId, session.project_id)
+      }
+    } catch {
+      // ignore — fall through without session project
+    }
+  }
+
+  let history =
+    historyOverride ?? (await loadHistory(supabaseAdmin, clientId, from))
+  // The webhook mirrors the inbound message before this runs.
+  const tail = history[history.length - 1]
+  if (tail?.role === 'user' && tail.text.trim() === text) history = history.slice(0, -1)
+
+  // Mirror the runner: a stale session on another building does not count.
+  const bound = project
+  const known = !resident && approved.length > 1 && bound ? approved.some((r) => r.project_id === bound.id) : Boolean(bound)
+  return {
+    resident,
+    approved,
+    project,
+    history,
+    prompt: {
+      latestUserText: text,
+      history,
+      residentName: resident?.full_name?.trim() || null,
+      projectName: known ? bound?.name ?? null : null,
+      projectKnown: known,
+      projectAddress: known ? bound?.address ?? null : null,
+    },
+  }
+}
+
 export async function runClientWhatsAppAiChat(
   args: RunClientAiChatArgs
 ): Promise<ClientAiChatResult> {
@@ -290,45 +417,141 @@ export async function runClientWhatsAppAiChat(
   const text = textBody.trim()
   if (!text) return { kind: 'passthrough' }
 
-  const resident: ResidentRow | null = await findResident(supabaseAdmin, clientId, from)
-  let project = resident?.project_id
-    ? await loadProject(supabaseAdmin, clientId, resident.project_id)
-    : null
+  const startedAt = Date.now()
+  const runId = newAiChatRunId()
+  const phoneTail = from.slice(-4)
+  const finish = (outcome: string, extra?: { action?: string | null; fallback?: boolean; escalation?: boolean; err?: string }) => {
+    logAiChatTurn({
+      runId,
+      clientId,
+      phoneTail,
+      action: extra?.action ?? null,
+      outcome,
+      fallback: extra?.fallback,
+      latencyMs: Date.now() - startedAt,
+      escalation: extra?.escalation,
+      err: extra?.err,
+    })
+  }
 
-  // Unknown-resident AI intake may already have bound a building into an active
-  // session before asking for the issue. Prefer that project so the next turn
-  // does not re-ask "which building?" when WHATSAPP_AI_CHAT is also on.
-  if (!project) {
-    try {
-      const session = await getActiveSession(from, supabaseAdmin, clientId)
-      if (session?.project_id) {
-        project = await loadProject(supabaseAdmin, clientId, session.project_id)
+  // Immediate danger: fixed notice before any lookup, model call, or routing.
+  const emergency = classifyEmergency(text)
+  if (emergency) {
+    const lang = scopeNoticeLanguage(text, detectResidentLangFromText(text))
+    await sendTextRaw(emergencyResidentCopy(emergency.kind, lang))
+    finish('handled', { action: 'emergency_notice' })
+    return { kind: 'handled' }
+  }
+
+  const prepared =
+    args.prepared ??
+    (await prepareAiChatTurn({ supabaseAdmin, clientId, from, text, findResident, historyOverride: args.historyOverride }))
+  let { resident, project, history } = prepared
+  const { approved } = prepared
+  let turnText = text
+  let carriedLang: ResidentLang = 'he'
+
+  if (!resident && approved.length > 1) {
+    if (project) {
+      const boundId = project.id
+      resident = approved.find((r) => r.project_id === boundId) ?? null
+      // A stale session on someone else's building must not bind this resident.
+      if (!resident) project = null
+    }
+    const selfContained =
+      isStatusQuestion(text) || isHumanHandoffRequest(text) || looksLikePaymentRequest(text)
+    if (!project && !selfContained) {
+      const choices = await loadResidentBuildings(supabaseAdmin, clientId, approved)
+      const last = history[history.length - 1]
+      const prompted = last?.role === 'assistant' && isMultiBuildingPrompt(last.text)
+      const lang =
+        (prompted
+          ? multiBuildingPromptLanguage(last.text)
+          : args.screened?.decision?.language || detectResidentLangFromText(text)) || 'he'
+      const reply = async (body: string, action: string): Promise<ClientAiChatResult> => {
+        try {
+          await sendTextRaw(body)
+        } catch (e) {
+          logger.warn('WEBHOOK', 'WhatsApp AI chat multi-building reply failed', {
+            err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+          })
+        }
+        finish('handled', { action })
+        return { kind: 'handled' }
       }
-    } catch {
-      // ignore — fall through without session project
+      if (isOutOfScopeRequest(text, args.screened?.decision?.action === 'out_of_scope')) {
+        return reply(privateMaintenanceReply(scopeNoticeLanguage(text, lang)), 'out_of_scope')
+      }
+      const match = matchResidentBuilding(text, choices, prompted)
+      if (!match) {
+        return reply(
+          choices.length > 0 ? multiBuildingPrompt(choices, lang) : needBuildingReply(lang),
+          'ask_building'
+        )
+      }
+      carriedLang = lang
+      project = { id: match.project.id, name: match.project.name }
+      resident = approved.find((r) => r.project_id === match.project.id) ?? null
+      if (match.choiceOnly) {
+        const pending = residentTicketDescriptionParts('', history)
+        if (pending.length === 0) {
+          await createSession(supabaseAdmin, clientId, from, project.id, lang)
+          return reply(needIssueReply(lang, project.name), 'building_chosen')
+        }
+        turnText = pending[pending.length - 1]
+        history = history.slice(0, history.findLastIndex((h) => h.role === 'user' && h.text.trim() === turnText))
+      }
+      // Keep the choice for the following clarify turns.
+      await createSession(supabaseAdmin, clientId, from, project.id, lang)
     }
   }
 
-  const history =
-    args.historyOverride ?? (await loadHistory(supabaseAdmin, clientId, from))
-  let decision = await decideTurn({
-    latestUserText: text,
+  const promptInput: AiChatPromptInput = {
+    latestUserText: turnText,
     history,
     residentName: resident?.full_name?.trim() || null,
     projectName: project?.name ?? null,
     projectKnown: Boolean(project),
-  })
+    projectAddress: project?.address ?? null,
+  }
+  let decision: AiChatDecision | null
+  if (args.screened) {
+    // Reuse the gate's decision. Only a carried-over issue needs its own call.
+    const carried = turnText !== text
+    if (carried && (await wasClearedEarlier(supabaseAdmin, clientId, from, turnText))) {
+      // Cleared when it arrived; host policy continues without another model call.
+      decision = { reply: '', language: carriedLang, action: 'open_ticket', ticket_description: null, search_query: null }
+    } else {
+      decision = carried || !args.screened.decision ? await decideTurn(promptInput) : args.screened.decision
+    }
+    if (!decision && carried) {
+      await sendTextRaw(unscreenedReply('model_unavailable', detectResidentLangFromText(turnText) || 'he'))
+      finish('handled', { action: 'unscreened', fallback: true })
+      return { kind: 'handled' }
+    }
+  } else {
+    decision = await decideTurn(promptInput)
+  }
   if (!decision) {
     // Model/gateway down — still hand off / status / open via server policy when safe.
-    decision = serverFallbackAiChatDecision(text, Boolean(project))
-    if (!decision) return { kind: 'passthrough' }
+    decision = serverFallbackAiChatDecision(turnText, Boolean(project))
+    // Behind the gate, only a model decision may open a ticket.
+    if (args.screened && decision?.action === 'open_ticket') {
+      await sendTextRaw(unscreenedReply('model_unavailable', detectResidentLangFromText(turnText) || 'he'))
+      finish('handled', { action: 'unscreened', fallback: true })
+      return { kind: 'handled' }
+    }
+    if (!decision) {
+      finish('passthrough', { fallback: true })
+      return { kind: 'passthrough' }
+    }
     logger.warn('WEBHOOK', 'WhatsApp AI chat model unavailable; server policy fallback', {
       action: decision.action,
     })
   }
 
   // Never re-search buildings when the resident/session already has a project.
-  if (!project && decision.search_query) {
+  if (!project && decision.search_query && approved.length === 0 && decision.action !== 'emergency_notice') {
     const matches = await searchBuildings(decision.search_query, supabaseAdmin, clientId)
     if (matches.length === 1) {
       project = { id: matches[0].id, name: matches[0].name }
@@ -342,6 +565,7 @@ export async function runClientWhatsAppAiChat(
         })
       }
       // Handled even if Meta failed — avoid template double-send.
+      finish('handled', { action: 'building_choices' })
       return { kind: 'handled' }
     }
   }
@@ -349,25 +573,25 @@ export async function runClientWhatsAppAiChat(
   const portalUrl = project ? getResidentPortalJoinUrl(project.id) : null
   const turn = resolveAiChatTurn({
     decision,
-    latestUserText: text,
+    latestUserText: turnText,
     project,
     portalUrl,
     history,
   })
 
   if (turn.kind === 'reply') {
-    const textOut =
-      !project && decision.action !== 'reply' && !decision.reply.trim()
-        ? needBuildingReply(turn.language)
-        : turn.text
+    // Host policy already turns missing-building intake into the address prompt.
+    const fixedNotice = isEmergencyResidentCopy(turn.text) || isPrivateMaintenanceReply(turn.text)
     try {
-      await sendText(textOut, turn.language, !project ? needBuildingReply(turn.language) : fallbackAskIssue(turn.language))
+      if (fixedNotice) await sendTextRaw(turn.text)
+      else await sendText(turn.text, turn.language, !project ? needBuildingReply(turn.language) : fallbackAskIssue(turn.language))
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     } catch (e) {
       logger.warn('WEBHOOK', 'WhatsApp AI chat reply send failed', {
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
+    finish('handled', { action: 'reply' })
     return { kind: 'handled' }
   }
 
@@ -381,6 +605,7 @@ export async function runClientWhatsAppAiChat(
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
+    finish('handled', { action: 'ticket_status' })
     return { kind: 'handled' }
   }
 
@@ -411,6 +636,7 @@ export async function runClientWhatsAppAiChat(
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
+    finish('handled', { action: 'human_handoff', escalation: true })
     return { kind: 'handled' }
   }
 
@@ -436,6 +662,7 @@ export async function runClientWhatsAppAiChat(
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
+    finish('handled', { action: 'session_error' })
     return { kind: 'handled' }
   }
 
@@ -453,6 +680,7 @@ export async function runClientWhatsAppAiChat(
         sessionId: session.id,
         pendingDescription: turn.description,
       })
+      await args.screened?.cover?.(turn.description)
       await sendText(askResidentNamePrompt(turn.language), turn.language, askResidentNamePrompt(turn.language))
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
     } catch (e) {
@@ -460,10 +688,12 @@ export async function runClientWhatsAppAiChat(
         err: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
+    finish('handled', { action: 'name_register' })
     return { kind: 'handled' }
   }
 
   await rememberLanguage(supabaseAdmin, clientId, from, turn.language, session.id)
+  finish('open_ticket', { action: 'open_ticket' })
   return {
     kind: 'open_ticket',
     description: turn.description,

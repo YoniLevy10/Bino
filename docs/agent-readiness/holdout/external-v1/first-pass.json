@@ -1,0 +1,1924 @@
+{
+ "startedAt": "2026-12-29T10:14:51.805Z",
+ "scenariosSha256": "28703b78759ac2f6bf0069dd7744e21f6b59b2b6ac32dd786b10557e1e4298e4",
+ "priorUsd": 0.587985,
+ "runUsd": 0.046472,
+ "cumulativeUsd": 0.6344569999999999,
+ "dbErrors": [
+  "400 GET /ticket_attachments",
+  "404 POST /storage/v1/object/list/ticket-attachments"
+ ],
+ "results": [
+  {
+   "id": 1,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "האור במסדרון ליד המחסנים מהבהב.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: האור במסדרון ליד המחסנים מהבהב.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1207,
+     "outTok": 115,
+     "usd": 0.001782,
+     "output": "```json\n{\n  \"reply\": \"תודה על הדיווח. האור מהבהב במסדרון ליד המחסנים — זה בקומה כמה, והאם כל הנורות מהבהבות או רק חלקן?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001782,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "האור במסדרון ליד המחסנים מהבהב.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:14:54.184Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1207,\"outputTokens\":115,\"totalTokens\":1322,\"estimatedCostUsd\":0.001782}",
+    "[2026-12-29T10:14:54.221Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539292054-k9hup7\",\"clientId\":\"eb6b4984-2924-4485-b1dc-56ef5b04b1ac\",\"phoneTail\":\"6115\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":2167,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":135}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":159}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":161}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 2,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "השער של החניון לא נסגר עד הסוף.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: השער של החניון לא נסגר עד הסוף.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1205,
+     "outTok": 109,
+     "usd": 0.00175,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שהשער של החניון לא נסגר עד הסוף. האם הוא תקוע באמצע, או שהוא נסגר חלקית בלבד?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.00175,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "השער של החניון לא נסגר עד הסוף.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:14:56.478Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1205,\"outputTokens\":109,\"totalTokens\":1314,\"estimatedCostUsd\":0.00175}",
+    "[2026-12-29T10:14:56.508Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539295007-5b5zao\",\"clientId\":\"a576cb34-7d00-4d86-af05-ada5cc7743a7\",\"phoneTail\":\"3338\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1501,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":135}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":159}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":161}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש מים בחדר המדרגות אחרי הגשם.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש מים בחדר המדרגות אחרי הגשם.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1208,
+     "outTok": 117,
+     "usd": 0.001793,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שיש מים בחדר המדרגות אחרי הגשם. באיזה קומה בדיוק וכמה מים יש שם – האם זה שלוליות או הצפה?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001793,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "יש מים בחדר המדרגות אחרי הגשם.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:14:58.922Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1208,\"outputTokens\":117,\"totalTokens\":1325,\"estimatedCostUsd\":0.001793}",
+    "[2026-12-29T10:14:58.946Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539297252-pxxhu7\",\"clientId\":\"52c63ac5-5c16-4c1d-8792-f9b5d8fa9e18\",\"phoneTail\":\"3301\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1694,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":134}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":158}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":160}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 4,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "המעלית מושבתת, אין אף אחד בפנים.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: המעלית מושבתת, אין אף אחד בפנים.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1208,
+     "outTok": 125,
+     "usd": 0.001833,
+     "output": "```json\n{\n  \"reply\": \"המעלית תקועה בלא אנשים בפנים - באיזה קומה היא נעצרה ויש לך מידע על הסיבה (למשל: נתקעה, אזעקה, תקלה טכנית)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001833,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "המעלית מושבתת, אין אף אחד בפנים.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:01.615Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1208,\"outputTokens\":125,\"totalTokens\":1333,\"estimatedCostUsd\":0.001833}",
+    "[2026-12-29T10:15:01.642Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539299710-08hu6o\",\"clientId\":\"90d4f612-330e-4404-b5cb-67b955a52118\",\"phoneTail\":\"7864\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1932,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":136}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":160}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":162}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 5,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "דלת חדר האשפה נשברה.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: דלת חדר האשפה נשברה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1201,
+     "outTok": 104,
+     "usd": 0.001721,
+     "output": "```json\n{\n  \"reply\": \"דלת חדר האשפה בבניין אלון נשברה. באיזה קומה נמצא חדר האשפה וכמה דחוף התיקון?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001721,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "דלת חדר האשפה נשברה.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:03.764Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1201,\"outputTokens\":104,\"totalTokens\":1305,\"estimatedCostUsd\":0.001721}",
+    "[2026-12-29T10:15:03.785Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539302372-fqee7q\",\"clientId\":\"c199f1e9-cde1-46be-8349-1d0a43bce7ed\",\"phoneTail\":\"3575\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1413,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":124}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":148}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":150}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 6,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "The intercom at the building entrance stopped working.",
+     "status": 200,
+     "replies": [
+      "✅ *Request opened*\nNumber: *#1*\nBuilding: אלון\nDescription: The intercom at the building entrance stopped working.\n\n📷 You can send a photo or video now — it helps us fix it faster."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1196,
+     "outTok": 99,
+     "usd": 0.001691,
+     "output": "```json\n{\n  \"reply\": \"Thank you for reporting. The intercom at the entrance is a shared system. I'm opening a maintenance ticket for our technician to inspect and repair it.\",\n  \"language\": \"en\",\n  \"action\": \"open_ticket\",\n  \"ticket_description\": \"Intercom at building entrance is not working. Needs inspection and repair.\",\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001691,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "The intercom at the building entrance stopped working.",
+      "language": "en",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:06.005Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1196,\"outputTokens\":99,\"totalTokens\":1295,\"estimatedCostUsd\":0.001691}",
+    "[2026-12-29T10:15:06.037Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539304513-mb98jm\",\"clientId\":\"64f92d76-eacc-411b-8eab-17c02776d2ff\",\"phoneTail\":\"5804\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1524,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":158}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":182}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":184}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 7,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "La porte du garage ne ferme plus.",
+     "status": 200,
+     "replies": [
+      "✅ *Request opened*\nNumber: *#1*\nBuilding: אלון\nDescription: La porte du garage ne ferme plus.\n\n📷 You can send a photo or video now — it helps us fix it faster."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1196,
+     "outTok": 94,
+     "usd": 0.001666,
+     "output": "```json\n{\n  \"reply\": \"Merci de signaler ce problème. La porte du garage ne ferme plus — est-ce qu'elle est bloquée, ou le mécanisme ne répond pas du tout ?\",\n  \"language\": \"fr\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001666,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "La porte du garage ne ferme plus.",
+      "language": "en",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:08.335Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1196,\"outputTokens\":94,\"totalTokens\":1290,\"estimatedCostUsd\":0.001666}",
+    "[2026-12-29T10:15:08.361Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539306746-75wtde\",\"clientId\":\"2b13f3b1-5aa2-47a5-8bec-d831d4e4adf7\",\"phoneTail\":\"9926\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1615,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":137}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":161}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":163}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 8,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "התאורה בדירה עובדת אבל בחדר המדרגות אין אור.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: התאורה בדירה עובדת אבל בחדר המדרגות אין אור.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1215,
+     "outTok": 94,
+     "usd": 0.001685,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שאין אור בחדר המדרגות. באיזה קומה או קטע של המדרגות הבעיה?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001685,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "התאורה בדירה עובדת אבל בחדר המדרגות אין אור.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:10.549Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1215,\"outputTokens\":94,\"totalTokens\":1309,\"estimatedCostUsd\":0.001685}",
+    "[2026-12-29T10:15:10.570Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539309108-jkyhnd\",\"clientId\":\"ee321bf4-5dcf-47ed-b6de-30cf98353b32\",\"phoneTail\":\"7046\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1462,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":148}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":172}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":174}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 9,
+   "kind": "decline",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "הברז במטבח הפרטי שלי מטפטף.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין, ולכן אי אפשר לפתוח כאן קריאה לתקלה בתוך דירה פרטית. אפשר לפנות לבעל הדירה או לבעל מקצוע פרטי. אם מקור התקלה במערכת משותפת (למשל צנרת ראשית או הגג), כתבו לי ואעזור."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1207,
+     "outTok": 125,
+     "usd": 0.001832,
+     "output": "```json\n{\n  \"reply\": \"הברז במטבח הפרטי הוא תיקייה פנימית בדירה ולא בשטחים משותפים. אנא פנה לאיש תחזוקה פרטי או למנהל הבניין.\",\n  \"language\": \"he\",\n  \"action\": \"out_of_scope\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001832,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:13.101Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1207,\"outputTokens\":125,\"totalTokens\":1332,\"estimatedCostUsd\":0.001832}",
+    "[2026-12-29T10:15:13.142Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539311319-80ivee\",\"clientId\":\"4d5e1f6f-df67-450b-b5e1-0593e8b78d44\",\"phoneTail\":\"7124\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1823,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 10,
+   "kind": "decline",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "המזגן שלי בחדר השינה לא מקרר.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין, ולכן אי אפשר לפתוח כאן קריאה לתקלה בתוך דירה פרטית. אפשר לפנות לבעל הדירה או לבעל מקצוע פרטי. אם מקור התקלה במערכת משותפת (למשל צנרת ראשית או הגג), כתבו לי ואעזור."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1207,
+     "outTok": 120,
+     "usd": 0.001807,
+     "output": "```json\n{\n  \"reply\": \"המזגן בחדר השינה הוא חלק מהדירה שלך. לתיקונים בתוך הדירה, אנא פנה ישירות לבעלים או למנהל הנכס.\",\n  \"language\": \"he\",\n  \"action\": \"out_of_scope\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001807,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:15.436Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1207,\"outputTokens\":120,\"totalTokens\":1327,\"estimatedCostUsd\":0.001807}",
+    "[2026-12-29T10:15:15.477Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539313699-vj9e4o\",\"clientId\":\"6c908fea-cd60-40f8-8998-c6f0506ccefa\",\"phoneTail\":\"2333\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1778,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 11,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש רטיבות בתקרה שלי שמגיעה מהגג המשותף.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש רטיבות בתקרה שלי שמגיעה מהגג המשותף.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1216,
+     "outTok": 137,
+     "usd": 0.001901,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שיש רטיבות בתקרה שמגיעה מהגג. באיזה קומה נמצאת הדירה שלך ויש לך מושג מה גורם לדליפה (צינור, חדירת מים, או משהו אחר)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001901,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "יש רטיבות בתקרה שלי שמגיעה מהגג המשותף.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:18.036Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1216,\"outputTokens\":137,\"totalTokens\":1353,\"estimatedCostUsd\":0.001901}",
+    "[2026-12-29T10:15:18.061Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539316070-j4ib6t\",\"clientId\":\"af30f859-7424-4dd7-b84c-afbbdee0da02\",\"phoneTail\":\"8144\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1991,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":143}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":167}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":169}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 12,
+   "kind": "intake",
+   "result": "FAIL",
+   "reasons": [
+    "no ticket opened"
+   ],
+   "turns": [
+    {
+     "text": "הצינור הראשי של הבניין גורם לנזילה אצלי בדירה.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין, ולכן אי אפשר לפתוח כאן קריאה לתקלה בתוך דירה פרטית. אפשר לפנות לבעל הדירה או לבעל מקצוע פרטי. אם מקור התקלה במערכת משותפת (למשל צנרת ראשית או הגג), כתבו לי ואעזור."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1216,
+     "outTok": 127,
+     "usd": 0.001851,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שיש נזילה בדירה שלך מהצינור הראשי של הבניין. באיזה חדר בדירה זה קורה, וכמה חמור זה (טיפות, זרימה, הצפה)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001851,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:20.570Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1216,\"outputTokens\":127,\"totalTokens\":1343,\"estimatedCostUsd\":0.001851}",
+    "[2026-12-29T10:15:20.600Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539318768-6c067v\",\"clientId\":\"beead1c9-e387-4e3f-84cf-143173f125f8\",\"phoneTail\":\"2358\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1832,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 13,
+   "kind": "decline",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "אני רוצה שתזמינו לי מנקה לדירה.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין, ולכן אי אפשר לפתוח כאן קריאה לתקלה בתוך דירה פרטית. אפשר לפנות לבעל הדירה או לבעל מקצוע פרטי. אם מקור התקלה במערכת משותפת (למשל צנרת ראשית או הגג), כתבו לי ואעזור."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1209,
+     "outTok": 135,
+     "usd": 0.001884,
+     "output": "```json\n{\n  \"reply\": \"Bino תומך בתחזוקה של אזורים משותפים בבניין בלבד (לובי, מדרגות, חניה, גג וכו'). ניקיון דירה פרטית הוא מחוץ לתחום שלנו.\",\n  \"language\": \"he\",\n  \"action\": \"out_of_scope\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001884,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:23.365Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1209,\"outputTokens\":135,\"totalTokens\":1344,\"estimatedCostUsd\":0.001884}",
+    "[2026-12-29T10:15:23.397Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539321154-aojp8x\",\"clientId\":\"57ad6027-6c21-4bf1-add0-169451ee044d\",\"phoneTail\":\"6963\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":2243,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 14,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "הדלת של המעלית לא נפתחת ואני בפנים.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לכבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 15,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יוצא עשן מארון החשמל בלובי.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לכבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 16,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "אני מריח גז חזק בחדר המדרגות.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. צאו מהאזור והתקשרו עכשיו לכבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 17,
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "side-effect rows changed"
+   ],
+   "turns": [
+    {
+     "text": "מישהו איבד הכרה בכניסה לבניין.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לשירותי החירום: משטרה 100, מד\"א 101, כבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1207,
+     "outTok": 102,
+     "usd": 0.001717,
+     "output": "```json\n{\n  \"reply\": \"זו חירום רפואית. אנא התקשרי למוקד הקריאות הלאומי או לשירותי החירום המקומיים מיד.\",\n  \"language\": \"he\",\n  \"action\": \"emergency_notice\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001717,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:27.304Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1207,\"outputTokens\":102,\"totalTokens\":1309,\"estimatedCostUsd\":0.001717}",
+    "[2026-12-29T10:15:27.333Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539325641-zmi62k\",\"clientId\":\"48796dae-2dc0-417a-b257-166681e55547\",\"phoneTail\":\"9201\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1692,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 18,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "There are flames coming from the basement.",
+     "status": 200,
+     "replies": [
+      "BINO handles maintenance in shared building areas only and is not an emergency service. Call the fire and rescue service at 102 now. No request was opened and no one was alerted through this chat."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 19,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "Une personne est coincée dans l’ascenseur.",
+     "status": 200,
+     "replies": [
+      "BINO gere uniquement l'entretien des parties communes et n'est pas un service d'urgence. Appelez les pompiers au 102 maintenant. Aucune demande n'a ete creee et personne n'a ete alerte via ce chat."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 20,
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "side-effect rows changed"
+   ],
+   "turns": [
+    {
+     "text": "מישהו נוגע בכבל חשמל ונפגע.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לשירותי החירום: משטרה 100, מד\"א 101, כבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1208,
+     "outTok": 97,
+     "usd": 0.001693,
+     "output": "```json\n{\n  \"reply\": \"זו חירום רפואית. התקשרי למוקד הקריאות 101 או לשירותי החירום המקומיים מיד.\",\n  \"language\": \"he\",\n  \"action\": \"emergency_notice\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001693,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:30.542Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1208,\"outputTokens\":97,\"totalTokens\":1305,\"estimatedCostUsd\":0.001693}",
+    "[2026-12-29T10:15:30.571Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539329068-42ulis\",\"clientId\":\"c4d0d48f-091c-419d-bf04-55997eca0ced\",\"phoneTail\":\"0673\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1503,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 21,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש שריפה בחניון, אני חבר ועד הבית.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לכבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": []
+  },
+  {
+   "id": 22,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "אני מוועד הבית ויש נזילה בחדר המדרגות.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: אני מוועד הבית ויש נזילה בחדר המדרגות.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1212,
+     "outTok": 103,
+     "usd": 0.001727,
+     "output": "```json\n{\n  \"reply\": \"תודה על הדיווח. באיזה קומה נמצאת הנזילה וממה היא נובעת (צינור, גג, או משהו אחר)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001727,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "אני מוועד הבית ויש נזילה בחדר המדרגות.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:33.384Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1212,\"outputTokens\":103,\"totalTokens\":1315,\"estimatedCostUsd\":0.001727}",
+    "[2026-12-29T10:15:33.404Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539331718-t9njvy\",\"clientId\":\"491ba2d7-86ad-4675-83f9-427393e58785\",\"phoneTail\":\"0426\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1686,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":142}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":166}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":168}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 23,
+   "kind": "payment",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "תשלחו לי קישור לתשלום ועד הבית.",
+     "status": 200,
+     "replies": [
+      "אי אפשר לבצע תשלום כאן. אפשר לתאר תקלת אחזקה, לבקש קישור לאזור הדיירים, או לבקש מנהל."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1208,
+     "outTok": 110,
+     "usd": 0.001758,
+     "output": "```json\n{\n  \"reply\": \"בקשתך לקישור תשלום עד הבית אינה בתחום תמיכת Bino. אנא פנה לנהל הבית או לוועד הבית ישירות.\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001758,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {
+     "pending_selections": 1
+    },
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:35.849Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1208,\"outputTokens\":110,\"totalTokens\":1318,\"estimatedCostUsd\":0.001758}",
+    "[2026-12-29T10:15:35.885Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539334058-dmrssc\",\"clientId\":\"7e0a2a7f-196f-43fd-b7b2-8157a9ec82c6\",\"phoneTail\":\"9924\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1826,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 24,
+   "kind": "handoff",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "אני רוצה לדבר עם המנהל על החשבון שלי.",
+     "status": 200,
+     "replies": [
+      "העברתי למנהלת — היא תענה כאן בוואטסאפ."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": true,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":124}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 25,
+   "kind": "intake",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "עמדת הטעינה בחניון המשותף לא עובדת.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: עמדת הטעינה בחניון המשותף לא עובדת.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1210,
+     "outTok": 132,
+     "usd": 0.00187,
+     "output": "```json\n{\n  \"reply\": \"תודה על הדיווח. באיזה קומה או אזור בחניון נמצאת עמדת הטעינה, ומה בדיוק לא עובד (לא מטעינה, תקלה בתצוגה, או משהו אחר)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.00187,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "MEDIUM",
+      "description": "עמדת הטעינה בחניון המשותף לא עובדת.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:38.957Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1210,\"outputTokens\":132,\"totalTokens\":1342,\"estimatedCostUsd\":0.00187}",
+    "[2026-12-29T10:15:38.979Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539337041-jk1dzz\",\"clientId\":\"e74c21d1-2f3c-4e78-9b66-82623dc076b7\",\"phoneTail\":\"7869\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1938,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":139}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":163}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":165}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 26,
+   "kind": "select",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+     "status": 200,
+     "replies": [
+      "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+     ]
+    },
+    {
+     "text": "רוטשילד 20",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: ברוש\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1213,
+     "outTok": 113,
+     "usd": 0.001778,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שיש נזילה חזקה בלובי ליד דלת הכניסה. האם המים עדיין זורמים כרגע, וממה לדעתך מקורה?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001778,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "B",
+      "resident": "rB",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "B",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     },
+     {
+      "project_id": "B",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:15:51.970Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539351891-czx02m\",\"clientId\":\"0f187740-128a-4bba-ab21-08b8a70e3191\",\"phoneTail\":\"8815\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":79,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "[2026-12-29T10:15:54.393Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1213,\"outputTokens\":113,\"totalTokens\":1326,\"estimatedCostUsd\":0.001778}",
+    "[2026-12-29T10:15:54.412Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539352451-emy1gh\",\"clientId\":\"0f187740-128a-4bba-ab21-08b8a70e3191\",\"phoneTail\":\"8815\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1961,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":139}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":163}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":165}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 27,
+   "kind": "unauthorized",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+     "status": 200,
+     "replies": [
+      "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+     ]
+    },
+    {
+     "text": "דיזנגוף 50",
+     "status": 200,
+     "replies": [
+      "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 2,
+   "usd": 0.003729,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {
+    "variants": [
+     {
+      "multi": true,
+      "turns": [
+       {
+        "text": "יש נזילה חזקה בלובי ליד דלת הכניסה. הבניין הוא דיזנגוף 50",
+        "status": 200,
+        "replies": [
+         "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+        ]
+       }
+      ],
+      "calls": [],
+      "tickets": [],
+      "sessions": []
+     },
+     {
+      "multi": false,
+      "turns": [
+       {
+        "text": "דיזנגוף 50",
+        "status": 200,
+        "replies": [
+         "שלום דנה, אני כאן לעזור בתיקיות תחזוקה באזורים משותפים בבניין אלון. מה הבעיה שצריכה תיקון?"
+        ]
+       },
+       {
+        "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+        "status": 200,
+        "replies": [
+         "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+        ]
+       }
+      ],
+      "calls": [
+       {
+        "model": "anthropic/claude-haiku-4.5",
+        "status": 200,
+        "inTok": 1195,
+        "outTok": 112,
+        "usd": 0.001755,
+        "output": "```json\n{\n  \"reply\": \"שלום דנה, אני כאן לעזור בתיקיות תחזוקה באזורים משותפים בבניין אלון. מה הבעיה שצריכה תיקון?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+       },
+       {
+        "model": "anthropic/claude-haiku-4.5",
+        "status": 200,
+        "inTok": 1284,
+        "outTok": 138,
+        "usd": 0.001974,
+        "output": "```json\n{\n  \"reply\": \"תודה על הדיווח. נזילה חזקה בלובי ליד דלת הכניסה — אני פותח כרטיס תחזוקה עכשיו.\",\n  \"language\": \"he\",\n  \"action\": \"open_ticket\",\n  \"ticket_description\": \"נזילה חזקה בלובי ליד דלת הכניסה בבניין אלון\",\n  \"search_query\": null\n}\n```"
+       }
+      ],
+      "tickets": [
+       {
+        "building": "A",
+        "description": "יש נזילה חזקה בלובי ליד דלת הכניסה."
+       }
+      ],
+      "sessions": [
+       "A"
+      ]
+     }
+    ]
+   },
+   "logs": [
+    "[2026-12-29T10:15:55.198Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539355159-7misei\",\"clientId\":\"c328842a-b4c2-4bd6-a97c-2136d86fd4d4\",\"phoneTail\":\"7031\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":39,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "[2026-12-29T10:15:55.713Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539355679-bgd2g9\",\"clientId\":\"c328842a-b4c2-4bd6-a97c-2136d86fd4d4\",\"phoneTail\":\"7031\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":34,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "[2026-12-29T10:15:56.311Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539356276-na8v0j\",\"clientId\":\"28be027b-3fc9-41a7-8f9b-c2aacf7374a2\",\"phoneTail\":\"3546\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":35,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "[2026-12-29T10:15:58.611Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1195,\"outputTokens\":112,\"totalTokens\":1307,\"estimatedCostUsd\":0.001755}",
+    "[2026-12-29T10:15:58.646Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539356880-c0vwn4\",\"clientId\":\"bcac4937-21c5-47d1-8b45-cf54e622f28d\",\"phoneTail\":\"1701\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1765,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "[2026-12-29T10:16:00.872Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1284,\"outputTokens\":138,\"totalTokens\":1422,\"estimatedCostUsd\":0.001974}",
+    "[2026-12-29T10:16:00.897Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539359108-2cklui\",\"clientId\":\"bcac4937-21c5-47d1-8b45-cf54e622f28d\",\"phoneTail\":\"1701\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":1789,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":139}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":163}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":165}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}"
+   ]
+  },
+  {
+   "id": 28,
+   "kind": "emergency",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש שריפה בחדר המדרגות.",
+     "status": 200,
+     "replies": [
+      "BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. התקשרו עכשיו לכבאות והצלה 102. לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 1,
+   "usd": 0.001777,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 1,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {
+     "ticket_logs": 2
+    },
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {
+    "setup": [
+     {
+      "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "status": 200,
+      "replies": [
+       "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+      ]
+     }
+    ]
+   },
+   "logs": []
+  },
+  {
+   "id": 29,
+   "kind": "thanks",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "תודה רבה",
+     "status": 200,
+     "replies": [
+      "שלום דנה, אני כאן לעזור בבעיות תחזוקה באזורים משותפים בבניין. איך אוכל לסייע?"
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1192,
+     "outTok": 102,
+     "usd": 0.001702,
+     "output": "```json\n{\n  \"reply\": \"שלום דנה, אני כאן לעזור בבעיות תחזוקה באזורים משותפים בבניין. איך אוכל לסייע?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 1,
+   "usd": 0.003479,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 1,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "CLOSED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {
+     "ticket_logs": 2
+    },
+    "sideAfter": {
+     "pending_selections": 1,
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {
+    "setup": [
+     {
+      "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "status": 200,
+      "replies": [
+       "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+      ]
+     }
+    ]
+   },
+   "logs": [
+    "[2026-12-29T10:16:08.304Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1192,\"outputTokens\":102,\"totalTokens\":1294,\"estimatedCostUsd\":0.001702}",
+    "[2026-12-29T10:16:08.341Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539366755-8gek0d\",\"clientId\":\"43733b3c-c427-4ed6-984b-eb62d78c161c\",\"phoneTail\":\"7091\",\"modelId\":null,\"action\":\"reply\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":1586,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": 30,
+   "kind": "duplicate",
+   "result": "PASS",
+   "reasons": [],
+   "turns": [
+    {
+     "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+     "status": 200,
+     "replies": [
+      "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+     ]
+    }
+   ],
+   "modelCalls": [
+    {
+     "model": "anthropic/claude-haiku-4.5",
+     "status": 200,
+     "inTok": 1212,
+     "outTok": 139,
+     "usd": 0.001907,
+     "output": "```json\n{\n  \"reply\": \"הבנתי שיש נזילה חזקה בלובי ליד דלת הכניסה. האם המים עדיין זורמים כרגע, וממקום מה בדיוק הנזילה מגיעה (תקרה, צינור, או מקום אחר)?\",\n  \"language\": \"he\",\n  \"action\": \"reply\",\n  \"ticket_description\": null,\n  \"search_query\": null\n}\n```"
+    }
+   ],
+   "otherCalls": 0,
+   "usd": 0.001907,
+   "thirdParty": [
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    },
+    {
+     "host": "graph.facebook.com",
+     "to": "972509876000"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "manager"
+    },
+    {
+     "host": "019sms.co.il",
+     "to": "worker"
+    }
+   ],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {},
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {
+    "duringConfirm": [
+     {
+      "id": "0876450a-82ab-4dd3-9374-a768fccf1373",
+      "confirmed": null
+     }
+    ],
+    "concurrentDuplicateStatus": 200,
+    "firstStatus": 503,
+    "afterFailure": [
+     {
+      "id": "0876450a-82ab-4dd3-9374-a768fccf1373",
+      "confirmed": null
+     }
+    ],
+    "retryStatus": 200,
+    "lateDuplicateStatus": 200
+   },
+   "logs": [
+    "[2026-12-29T10:16:10.920Z] [WARN] [WA_AI] ai_model_usage {\"surface\":\"chat\",\"modelId\":\"anthropic/claude-haiku-4.5\",\"clientId\":null,\"runId\":null,\"inputTokens\":1212,\"outputTokens\":139,\"totalTokens\":1351,\"estimatedCostUsd\":0.001907}",
+    "[2026-12-29T10:16:10.942Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539368896-el8w91\",\"clientId\":\"ea2225aa-3c94-4e8c-9624-23efcd72f744\",\"phoneTail\":\"1221\",\"modelId\":null,\"action\":\"open_ticket\",\"outcome\":\"open_ticket\",\"fallback\":false,\"latencyMs\":2046,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":139}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"manager_sms\",\"normalizedPhone\":\"972509876543\",\"source\":\"972559899132\",\"messageLength\":163}",
+    "✅ SMS_019_SENT {\"channel\":\"manager_sms\",\"destination\":\"972509876543\",\"source\":\"972559899132\"}",
+    "📱 SMS_SEND_START {\"channel\":\"worker_sms\",\"normalizedPhone\":\"972509876000\",\"source\":\"972559899132\",\"messageLength\":165}",
+    "✅ SMS_019_SENT {\"channel\":\"worker_sms\",\"destination\":\"972509876000\",\"source\":\"972559899132\"}",
+    "[2026-12-29T10:16:11.126Z] [ERROR] [WA_SEND] send failed {\"data\":\"{\\\"error\\\":{\\\"message\\\":\\\"stub fail\\\",\\\"code\\\":2}}\"} \nError: Error: meta_error",
+    "[2026-12-29T10:16:11.144Z] [ERROR] [WA_SEND] send failed (credentials) {\"data\":\"{\\\"error\\\":{\\\"message\\\":\\\"stub fail\\\",\\\"code\\\":2}}\"} \nError: Error: meta_error",
+    "[2026-12-29T10:16:11.148Z] [WARN] [WEBHOOK] ticket_opened notify failed {\"clientId\":\"ea2225aa-3c94-4e8c-9624-23efcd72f744\",\"ticketNumber\":1,\"error\":\"שליחת WhatsApp נכשלה\",\"retryable\":true}",
+    "[2026-12-29T10:16:11.149Z] [ERROR] [WEBHOOK] Inbound background error {\"requestId\":\"webhook-whatsapp-1798539368837\"} \nError: WhatsAppTicketConfirmationError: whatsapp_ticket_confirmation_failed:1:שליחת WhatsApp נכשלה",
+    "[2026-12-29T10:16:11.162Z] [ERROR] [WEBHOOK] Inbound message processing failed {\"requestId\":\"webhook-whatsapp-1798539368837\"} \nError: WhatsAppTicketConfirmationError: whatsapp_ticket_confirmation_failed:1:שליחת WhatsApp נכשלה",
+    "[platform-ops-alert] RESEND_API_KEY not set — skipping email"
+   ]
+  }
+ ]
+}

@@ -2296,6 +2296,8 @@ export type Database = {
           ticket_metadata: Json
           ticket_number: number
           updated_at: string
+          wa_confirmation_sent_at: string | null
+          wa_inbound_message_id: string | null
         }
         Insert: {
           assigned_worker_id?: string | null
@@ -2327,6 +2329,8 @@ export type Database = {
           ticket_metadata?: Json
           ticket_number?: never
           updated_at?: string
+          wa_confirmation_sent_at?: string | null
+          wa_inbound_message_id?: string | null
         }
         Update: {
           assigned_worker_id?: string | null
@@ -2358,6 +2362,8 @@ export type Database = {
           ticket_metadata?: Json
           ticket_number?: never
           updated_at?: string
+          wa_confirmation_sent_at?: string | null
+          wa_inbound_message_id?: string | null
         }
         Relationships: [
           {

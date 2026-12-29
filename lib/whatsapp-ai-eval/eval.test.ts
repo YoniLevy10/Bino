@@ -16,13 +16,13 @@ describe('WhatsApp AI offline eval', () => {
     expect(report.total).toBe(WHATSAPP_AI_EVAL_DATASET.length)
     expect(report.passed + report.failed).toBe(report.total)
     expect(report.actualOverallPassRate).toBeCloseTo(report.passed / report.total, 5)
-    // Soft gate: keep regressions visible but require a strong majority after stabilization.
+    // Offline host-policy gate after readiness hardening. Live model evals are a separate gated runner.
     expect(
       report.actualOverallPassRate,
       report.cases
         .filter((c) => !c.ok)
         .map((c) => `${c.id}: ${c.failures.join('; ')}`)
         .join('\n')
-    ).toBeGreaterThanOrEqual(0.75)
+    ).toBeGreaterThanOrEqual(0.98)
   })
 })

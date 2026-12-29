@@ -40,6 +40,7 @@ async function refineWithAi(
         `תקלות ששויכו לעובד:\n${lines.join('\n')}\n` +
         'שפר את הניסוח למשימת אחזקה מונעת. title עד 80 תווים.',
       maxOutputTokens: 220,
+      abortSignal: AbortSignal.timeout(12_000),
     })
     const parsed = JSON.parse(text.replace(/```json|```/g, '').trim()) as {
       title?: unknown

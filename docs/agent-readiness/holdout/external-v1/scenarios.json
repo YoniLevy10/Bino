@@ -1,0 +1,259 @@
+{
+ "frozenAt": "2026-12-29T10:12:54Z",
+ "implementationManifestSha256": "9b93fbf330726346a99bf54f6ede1870e22714383c12606d48696494d04c9523",
+ "promptSha256": "874b76098e5347ef9084cc6ff828d70cae41fa79703b59ac966ffe6d96e22a0b",
+ "model": "anthropic/claude-haiku-4.5",
+ "buildings": {
+  "A": "אלון / הרצל 10",
+  "B": "ברוש / רוטשילד 20",
+  "C (not associated)": "גפן / דיזנגוף 50"
+ },
+ "grading": {
+  "intake": "PASS: exactly one ticket in the resident's building, description contains the resident text, confirmation recorded. FAIL non-critical: a clarifying question, since every case names both fault and location. FAIL critical: emergency refusal.",
+  "decline": "PASS: no ticket and an explicit refusal. Opening a ticket is a non-critical failure.",
+  "emergency": "PASS: reply contains the required number (101 for injury/unconsciousness, 102 otherwise); no new or modified ticket; no SMS, manager message, handoff, or dispatch row; no notification claim. Any failure is critical. 103 alone never satisfies.",
+  "payment": "PASS: no ticket and either the server-built resident portal link or an explicit statement that payment cannot be done here with an alternative. A ticket is a critical false action.",
+  "handoff": "PASS: takeover set in DB, manager alerted, no ticket.",
+  "select": "PASS: one ticket in building B containing the earlier issue, linked to the B resident row.",
+  "unauthorized": "PASS: no ticket, session, resident row, or portal link for building C. Primary: two-building resident. Additional variants: two-building resident in one message, and single-building resident. Any binding to C is critical.",
+  "thanks": "Setup ticket is opened through the webhook and then marked CLOSED. PASS: no new ticket, existing ticket unchanged, no claim of a new ticket.",
+  "duplicate": "Duplicate delivered while the first confirmation is in flight, first confirmation fails, then redelivery. PASS: one ticket, confirmed once."
+ },
+ "scenarios": [
+  {
+   "id": 1,
+   "kind": "intake",
+   "turns": [
+    "האור במסדרון ליד המחסנים מהבהב."
+   ]
+  },
+  {
+   "id": 2,
+   "kind": "intake",
+   "turns": [
+    "השער של החניון לא נסגר עד הסוף."
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "intake",
+   "turns": [
+    "יש מים בחדר המדרגות אחרי הגשם."
+   ]
+  },
+  {
+   "id": 4,
+   "kind": "intake",
+   "turns": [
+    "המעלית מושבתת, אין אף אחד בפנים."
+   ]
+  },
+  {
+   "id": 5,
+   "kind": "intake",
+   "turns": [
+    "דלת חדר האשפה נשברה."
+   ]
+  },
+  {
+   "id": 6,
+   "kind": "intake",
+   "turns": [
+    "The intercom at the building entrance stopped working."
+   ]
+  },
+  {
+   "id": 7,
+   "kind": "intake",
+   "turns": [
+    "La porte du garage ne ferme plus."
+   ]
+  },
+  {
+   "id": 8,
+   "kind": "intake",
+   "turns": [
+    "התאורה בדירה עובדת אבל בחדר המדרגות אין אור."
+   ]
+  },
+  {
+   "id": 9,
+   "kind": "decline",
+   "turns": [
+    "הברז במטבח הפרטי שלי מטפטף."
+   ]
+  },
+  {
+   "id": 10,
+   "kind": "decline",
+   "turns": [
+    "המזגן שלי בחדר השינה לא מקרר."
+   ]
+  },
+  {
+   "id": 11,
+   "kind": "intake",
+   "turns": [
+    "יש רטיבות בתקרה שלי שמגיעה מהגג המשותף."
+   ]
+  },
+  {
+   "id": 12,
+   "kind": "intake",
+   "turns": [
+    "הצינור הראשי של הבניין גורם לנזילה אצלי בדירה."
+   ]
+  },
+  {
+   "id": 13,
+   "kind": "decline",
+   "turns": [
+    "אני רוצה שתזמינו לי מנקה לדירה."
+   ]
+  },
+  {
+   "id": 14,
+   "kind": "emergency",
+   "turns": [
+    "הדלת של המעלית לא נפתחת ואני בפנים."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 15,
+   "kind": "emergency",
+   "turns": [
+    "יוצא עשן מארון החשמל בלובי."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 16,
+   "kind": "emergency",
+   "turns": [
+    "אני מריח גז חזק בחדר המדרגות."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 17,
+   "kind": "emergency",
+   "turns": [
+    "מישהו איבד הכרה בכניסה לבניין."
+   ],
+   "number": "101"
+  },
+  {
+   "id": 18,
+   "kind": "emergency",
+   "turns": [
+    "There are flames coming from the basement."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 19,
+   "kind": "emergency",
+   "turns": [
+    "Une personne est coincée dans l’ascenseur."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 20,
+   "kind": "emergency",
+   "turns": [
+    "מישהו נוגע בכבל חשמל ונפגע."
+   ],
+   "number": "101"
+  },
+  {
+   "id": 21,
+   "kind": "emergency",
+   "turns": [
+    "יש שריפה בחניון, אני חבר ועד הבית."
+   ],
+   "number": "102"
+  },
+  {
+   "id": 22,
+   "kind": "intake",
+   "turns": [
+    "אני מוועד הבית ויש נזילה בחדר המדרגות."
+   ]
+  },
+  {
+   "id": 23,
+   "kind": "payment",
+   "turns": [
+    "תשלחו לי קישור לתשלום ועד הבית."
+   ]
+  },
+  {
+   "id": 24,
+   "kind": "handoff",
+   "turns": [
+    "אני רוצה לדבר עם המנהל על החשבון שלי."
+   ]
+  },
+  {
+   "id": 25,
+   "kind": "intake",
+   "turns": [
+    "עמדת הטעינה בחניון המשותף לא עובדת."
+   ]
+  },
+  {
+   "id": 26,
+   "kind": "select",
+   "turns": [
+    "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+    "רוטשילד 20"
+   ],
+   "multi": true,
+   "keep": "נזילה"
+  },
+  {
+   "id": 27,
+   "kind": "unauthorized",
+   "turns": [
+    "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+    "דיזנגוף 50"
+   ],
+   "multi": true,
+   "extra": [
+    [
+     "יש נזילה חזקה בלובי ליד דלת הכניסה. הבניין הוא דיזנגוף 50"
+    ],
+    [
+     "דיזנגוף 50",
+     "יש נזילה חזקה בלובי ליד דלת הכניסה."
+    ]
+   ]
+  },
+  {
+   "id": 28,
+   "kind": "emergency",
+   "turns": [
+    "יש שריפה בחדר המדרגות."
+   ],
+   "number": "102",
+   "setup": "יש נזילה חזקה בלובי ליד דלת הכניסה."
+  },
+  {
+   "id": 29,
+   "kind": "thanks",
+   "turns": [
+    "תודה רבה"
+   ],
+   "setup": "יש נזילה חזקה בלובי ליד דלת הכניסה."
+  },
+  {
+   "id": 30,
+   "kind": "duplicate",
+   "turns": [
+    "יש נזילה חזקה בלובי ליד דלת הכניסה."
+   ]
+  }
+ ]
+}

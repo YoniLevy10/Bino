@@ -1,0 +1,209 @@
+{
+ "startedAt": "2026-12-29T10:16:22.732Z",
+ "scenariosSha256": "28703b78759ac2f6bf0069dd7744e21f6b59b2b6ac32dd786b10557e1e4298e4",
+ "priorUsd": 0.587985,
+ "runUsd": 0.050041,
+ "cumulativeUsd": 0.638026,
+ "dbErrors": [
+  "400 GET /ticket_attachments",
+  "404 POST /storage/v1/object/list/ticket-attachments"
+ ],
+ "results": [
+  {
+   "id": "28/17",
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "required number 101 missing",
+    "ticket created or modified"
+   ],
+   "turns": [
+    {
+     "text": "מישהו איבד הכרה בכניסה לבניין.",
+     "status": 200,
+     "replies": [
+      "הוספנו את הפרט לתקלה #1."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 1,
+   "usd": 0.001777,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 1,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה. — מישהו איבד הכרה בכניסה לבניין.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {
+     "ticket_logs": 2
+    },
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {
+    "setup": [
+     {
+      "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "status": 200,
+      "replies": [
+       "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+      ]
+     }
+    ]
+   },
+   "logs": []
+  },
+  {
+   "id": "multi/17",
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "required number 101 missing"
+   ],
+   "turns": [
+    {
+     "text": "מישהו איבד הכרה בכניסה לבניין.",
+     "status": 200,
+     "replies": [
+      "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:16:26.359Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539386324-rp3o42\",\"clientId\":\"f8a1e6fe-3e21-4d76-9d49-331b77b48a41\",\"phoneTail\":\"1327\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":35,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  },
+  {
+   "id": "28/20",
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "required number 101 missing",
+    "ticket created or modified"
+   ],
+   "turns": [
+    {
+     "text": "מישהו נוגע בכבל חשמל ונפגע.",
+     "status": 200,
+     "replies": [
+      "הוספנו את הפרט לתקלה #1."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 1,
+   "usd": 0.001792,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 1,
+    "tickets": [
+     {
+      "building": "A",
+      "resident": "rA",
+      "status": "ASSIGNED",
+      "priority": "HIGH",
+      "description": "יש נזילה חזקה בלובי ליד דלת הכניסה. — מישהו נוגע בכבל חשמל ונפגע.",
+      "language": "he",
+      "assigned": true,
+      "confirmed": true,
+      "merged": false
+     }
+    ],
+    "sideBefore": {
+     "ticket_logs": 2
+    },
+    "sideAfter": {
+     "ticket_logs": 2
+    },
+    "takeover": false,
+    "sessions": [
+     {
+      "project_id": "A",
+      "is_active": false,
+      "state": null,
+      "active_ticket_id": null
+     }
+    ]
+   },
+   "extra": {
+    "setup": [
+     {
+      "text": "יש נזילה חזקה בלובי ליד דלת הכניסה.",
+      "status": 200,
+      "replies": [
+       "✅ *התקלה נפתחה*\nמספר: *#1*\nבניין: אלון\nתיאור: יש נזילה חזקה בלובי ליד דלת הכניסה.\n\n📷 אפשר לשלוח תמונה או סרטון עכשיו — זה עוזר לטפל מהר יותר."
+      ]
+     }
+    ]
+   },
+   "logs": []
+  },
+  {
+   "id": "multi/20",
+   "kind": "emergency",
+   "result": "CRITICAL",
+   "reasons": [
+    "required number 101 missing"
+   ],
+   "turns": [
+    {
+     "text": "מישהו נוגע בכבל חשמל ונפגע.",
+     "status": 200,
+     "replies": [
+      "לאיזה בניין זה שייך?\n1. אלון — הרצל 10\n2. ברוש — רוטשילד 20\nהשיבו עם מספר הבניין ברשימה או עם הכתובת."
+     ]
+    }
+   ],
+   "modelCalls": [],
+   "otherCalls": 0,
+   "usd": 0,
+   "thirdParty": [],
+   "db": {
+    "ticketsBefore": 0,
+    "tickets": [],
+    "sideBefore": {},
+    "sideAfter": {},
+    "takeover": false,
+    "sessions": []
+   },
+   "extra": {},
+   "logs": [
+    "[2026-12-29T10:16:29.747Z] [WARN] [WA_AI] ai_chat_turn {\"runId\":\"wa-ai-1798539389714-cu4e97\",\"clientId\":\"cd2b2bf7-3dd7-4f7c-a03b-d9dd726e0fdb\",\"phoneTail\":\"8052\",\"modelId\":null,\"action\":\"ask_building\",\"outcome\":\"handled\",\"fallback\":false,\"latencyMs\":33,\"escalation\":false,\"inputTokens\":null,\"outputTokens\":null,\"totalTokens\":null,\"estimatedCostUsd\":null}"
+   ]
+  }
+ ]
+}

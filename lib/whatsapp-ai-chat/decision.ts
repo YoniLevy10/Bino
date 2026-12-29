@@ -8,19 +8,57 @@ import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { normalizeResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import {
   acceptTicketDescriptionInSession,
+  hasMaintenanceHint,
   isGreetingSmallTalk,
   isStatusQuestion,
+  latinLanguageEvidence,
+  looksLikePromptInjection,
 } from '@/lib/whatsapp/whatsapp-intent'
+import {
+  classifyEmergency,
+  emergencyResidentCopy,
+  isEmergencyResidentCopy,
+  scopeNoticeLanguage,
+  type EmergencyKind,
+} from '@/lib/whatsapp/whatsapp-emergency'
+import {
+  classifyMaintenanceScope,
+  isOutOfScopeRequest,
+  isPrivateMaintenanceOutOfScope,
+  isPrivateMaintenanceReply,
+  privateMaintenanceReply,
+} from '@/lib/whatsapp/whatsapp-maintenance-scope'
 import { isHumanHandoffRequest } from '@/lib/whatsapp/whatsapp-resident-handoff'
 import {
   resolveWhatsAppAiModel,
   WHATSAPP_AI_GATEWAY_TIMEOUT_MS,
 } from '@/lib/whatsapp/whatsapp-ai-gateway'
 import { getLogger } from '@/lib/shared/logging'
+import { logAiModelUsage, readGenerateTextUsage } from '@/lib/whatsapp-ai-chat/run-log'
 
 const logger = getLogger()
 
-export type AiChatAction = 'reply' | 'portal_link' | 'open_ticket' | 'ticket_status' | 'human_handoff'
+export type AiChatTurnUsage = {
+  modelId: string | null
+  inputTokens: number | null
+  outputTokens: number | null
+  totalTokens: number | null
+}
+
+let lastAiChatTurnUsage: AiChatTurnUsage | null = null
+
+export function getLastAiChatTurnUsage(): AiChatTurnUsage | null {
+  return lastAiChatTurnUsage
+}
+
+export type AiChatAction =
+  | 'reply'
+  | 'portal_link'
+  | 'open_ticket'
+  | 'ticket_status'
+  | 'human_handoff'
+  | 'emergency_notice'
+  | 'out_of_scope'
 
 export type AiChatDecision = {
   reply: string
@@ -28,6 +66,12 @@ export type AiChatDecision = {
   action: AiChatAction
   ticket_description: string | null
   search_query: string | null
+  /** Kind of danger when action is emergency_notice. */
+  emergency_kind?: EmergencyKind | null
+  /** Street address the resident explicitly gave for this report. */
+  stated_address?: string | null
+  /** Model view: stated_address is a different building from the known one. */
+  other_building?: boolean
 }
 
 export type AiChatHistoryItem = {
@@ -41,9 +85,12 @@ export type AiChatPromptInput = {
   residentName: string | null
   projectName: string | null
   projectKnown: boolean
+  /** Stored address of the known building, for comparison only. */
+  projectAddress?: string | null
 }
 
-const CHAT_SYSTEM = `You are Bino WhatsApp support for building maintenance.
+const CHAT_SYSTEM = `You are Bino WhatsApp support for maintenance in SHARED building areas only (lobby, stairs, hallways, elevator, parking, roof, garden, entrance, shared systems).
+Bino is NOT an emergency or dispatch service and does not handle repairs inside private apartments.
 LANGUAGE (critical): Match the Latest resident message only.
 - English text → language="en" and reply in English.
 - French text → language="fr" and reply in French.
@@ -51,16 +98,20 @@ LANGUAGE (critical): Match the Latest resident message only.
 Do NOT keep answering in Hebrew just because earlier history was Hebrew.
 Max 2 short sentences. Professional tone.
 
-ONLY job: open a maintenance ticket, give resident-area link, report ticket status from server, or hand off to a human manager.
+ONLY job: open a shared-area maintenance ticket, give resident-area link, report ticket status from server, or hand off to a human manager.
 
 ALLOWED:
 1) If building is UNKNOWN: ask for street+number OR set search_query from their text.
-2) If the issue is NOT detailed enough for a technician (missing where in the building and/or what exactly broke): action=reply and ask 1 short clarifying question (location, then what/urgency). Cap at 2–3 questions total in the whole chat, then open.
+2) If the issue is NOT detailed enough for a technician (missing where in the building and/or what exactly broke): action=reply and ask 1 short clarifying question (which shared area / floor, then what/urgency). Do not ask about danger or apartment access. Cap at 2–3 questions total in the whole chat, then open.
 3) When detailed enough for a tech (what + where, or a long clear description): action=open_ticket + ticket_description (merge details from earlier messages).
 4) Resident asks for portal/resident area: action=portal_link.
 5) Resident asks about ticket progress / status: action=ticket_status (short reply OK; server fills real statuses — never invent numbers).
 6) Resident asks for a human / manager / agent: action=human_handoff (short polite reply WITHOUT a phone number — server notifies the manager).
 7) Greeting only on first turn; do not re-greet if history already has a greeting.
+8) SAFETY FIRST, in every message and every context: immediate danger happening now (fire, smoke, gas leak, a person trapped in an elevator, sparking or live exposed wires, an injured, unconscious or medically urgent person, crime in progress): action=emergency_notice, reply="" and set emergency_kind (any injured or unconscious person is "medical", whatever the cause). This wins even when the same message asks for a manager, mentions payment, gives an address or name, or follows an earlier ticket. Never open_ticket or human_handoff for this. The server sends the fixed notice. Judge the Latest resident message.
+   Ordinary faults stay maintenance even if called "urgent": an empty stuck elevator, leaks, flooding, power outage, broken fire door, extinguisher, smoke detector, emergency light, damage after a past incident.
+9) Fault inside a private apartment (kitchen, bathroom, bedroom, living room, private appliances or fixtures): action=out_of_scope. The server sends the fixed reply. An apartment number given only as a landmark or identity, or a shared system affecting an apartment (intercom, main pipe, roof, whole building), stays maintenance.
+10) stated_address: copy the street address (street and house number) exactly as written in the Latest resident message when the resident gives it as the building this is about. Otherwise null. Floors, apartments, parking spots, elevators, times and quantities are not addresses. other_building=true only when Known building is set and stated_address clearly names a different building (allow transliteration and spelling variants).
 
 HARD RULES when Known building is set:
 - NEVER ask which building.
@@ -72,12 +123,13 @@ HARD RULES when Known building is set:
 FORBIDDEN:
 - Invent ticket numbers, statuses, building names, addresses, worker names, phone numbers, or URLs.
 - Never say a ticket was opened, is opening, or has a number. The server sends that confirmation after insert.
+- Never claim that a manager, technician, or emergency service was notified, alerted, or is on the way.
 - Promise arrival times, prices, or outcomes.
 - Free chat off maintenance / ticket / portal / human handoff.
 - Put a URL or phone number in reply (server adds portal link / handoff).
 - Repeating the same generic help line after the resident already described a problem.
 
-Vague issues (e.g. TV / door / water / broken window without location): ask clarifying questions first; keep their words; open when location + issue are clear OR after 2–3 bot turns.
+Vague issues (e.g. door / water / broken window without location): ask clarifying questions first; keep their words; open when location + issue are clear OR after 2–3 bot turns.
 
 Actions:
 - greeting / clarify: reply
@@ -85,9 +137,11 @@ Actions:
 - clear issue: open_ticket + ticket_description
 - status / progress question: ticket_status
 - ask for human/manager: human_handoff
+- immediate danger: emergency_notice
+- private apartment repair: out_of_scope
 - building text while building unknown: search_query
 
-Return JSON only, no markdown.`
+Return JSON only, no markdown. Never put an unescaped double quote inside a string.`
 
 export function stripModelUrls(text: string): string {
   return text
@@ -107,10 +161,11 @@ export function detectResidentLangFromText(text: string): ResidentLang | null {
   if (hebrew >= 2 && hebrew >= latin) return 'he'
   if (latin >= 2 && latin > hebrew) {
     const lower = t.toLowerCase()
+    if (latinLanguageEvidence(t) === 'fr') return 'fr'
     // Accents OR common FR maintenance / chat tokens (incl. unaccented).
     if (
       /[àâäéèêëïîôùûüçœ]/i.test(t) ||
-      /\b(bonjour|bonsoir|merci|salut|oui|non|appartement|immeuble|panne|ascenseur|s['’]il|svp|fenetre|fenêtre|etage|étage|fuite|plomberie|chauffage|couloir|probleme|problème|l['’]ascenseur|l['’]eau|chez\s+moi|je\s+(suis|vais|vois|ai)|nous\s+avons)\b/i.test(
+      /\b(bonjour|bonsoir|merci|salut|oui|non|appartement|immeuble|panne|ascenseur|interphone|s['’]il|svp|fenetre|fenêtre|etage|étage|fuite|plomberie|chauffage|couloir|probleme|problème|l['’]ascenseur|l['’]eau|chez\s+moi|je\s+(suis|vais|vois|ai)|nous\s+avons)\b/i.test(
         lower
       )
     ) {
@@ -135,8 +190,12 @@ export function applyDetectedLanguage(
   decision: AiChatDecision,
   latestUserText: string
 ): AiChatDecision {
-  const detected = detectResidentLangFromText(latestUserText)
+  let detected = detectResidentLangFromText(latestUserText)
   if (!detected) return decision
+  // Between English and French, trust the model unless the text clearly disagrees.
+  if (detected !== 'he' && decision.language === 'fr' && latinLanguageEvidence(latestUserText) !== 'en') {
+    detected = 'fr'
+  }
   const next: AiChatDecision = { ...decision, language: detected }
   if (!replyMatchesLanguage(next.reply, detected)) {
     // Drop wrong-language model reply — server templates fill clarify/help text.
@@ -151,12 +210,42 @@ function stripJsonFence(raw: string): string {
   return (fenced?.[1] ?? trimmed).trim()
 }
 
+// 'electrical' is left out: its copy offers 103, so model-only cases get the general list.
+const MODEL_EMERGENCY_KINDS = new Set(['gas', 'fire', 'trapped_elevator', 'medical', 'security', 'general'])
+
+/** Danger found by the host detector or flagged by the model. */
+export function emergencyForTurn(text: string, decision: AiChatDecision | null | undefined): EmergencyKind | null {
+  const host = classifyEmergency(text)
+  if (host) return host.kind
+  if (decision?.action === 'emergency_notice' && !isGreetingSmallTalk(text)) {
+    return decision.emergency_kind ?? 'general'
+  }
+  return null
+}
+
+/** Hebrew abbreviations (מד"א) often arrive with an unescaped quote. */
+function parseModelJson(raw: string): Record<string, unknown> {
+  try {
+    return JSON.parse(raw) as Record<string, unknown>
+  } catch (err) {
+    try {
+      return JSON.parse(raw.replace(/([א-ת])"(?=[א-ת])/g, '$1״')) as Record<string, unknown>
+    } catch {
+      // Never lose a danger flag to malformed output.
+      if (/"action"\s*:\s*"emergency_notice"/.test(raw)) {
+        return { action: 'emergency_notice', reply: '', emergency_kind: raw.match(/"emergency_kind"\s*:\s*"(\w+)"/)?.[1] }
+      }
+      throw err
+    }
+  }
+}
+
 export function parseAiChatDecision(
   raw: string,
   fallbackLang: ResidentLang = 'he'
 ): AiChatDecision | null {
   try {
-    const parsed = JSON.parse(stripJsonFence(raw)) as Record<string, unknown>
+    const parsed = parseModelJson(stripJsonFence(raw))
     const language = normalizeResidentLang(
       typeof parsed.language === 'string' ? parsed.language : fallbackLang
     )
@@ -165,7 +254,9 @@ export function parseAiChatDecision(
       actionRaw === 'portal_link' ||
       actionRaw === 'open_ticket' ||
       actionRaw === 'ticket_status' ||
-      actionRaw === 'human_handoff'
+      actionRaw === 'human_handoff' ||
+      actionRaw === 'emergency_notice' ||
+      actionRaw === 'out_of_scope'
         ? actionRaw
         : 'reply'
     const reply = stripModelUrls(String(parsed.reply ?? ''))
@@ -176,7 +267,17 @@ export function parseAiChatDecision(
       ? String(parsed.search_query).trim() || null
       : null
     if (!reply && action === 'reply') return null
-    return { reply, language, action, ticket_description, search_query }
+    const decision: AiChatDecision = { reply, language, action, ticket_description, search_query }
+    const kind = String(parsed.emergency_kind ?? '')
+    if (action === 'emergency_notice' && MODEL_EMERGENCY_KINDS.has(kind)) {
+      decision.emergency_kind = kind as EmergencyKind
+    }
+    const stated = typeof parsed.stated_address === 'string' ? parsed.stated_address.trim().slice(0, 120) : ''
+    if (stated) {
+      decision.stated_address = stated
+      decision.other_building = parsed.other_building === true
+    }
+    return decision
   } catch {
     return null
   }
@@ -203,16 +304,46 @@ export function needIssueReply(lang: ResidentLang, buildingName: string): string
 }
 
 const LOCATION_HINT =
-  /\b(floor|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stair|entrance|unit)\b|קומה|דירה|חדר|סלון|לובי|מסדרון|חניה|מעלית|מטבח|שירותים|מרתף|גג|מדרגות|כניסה|שטח\s*משותף|\b(étage|etage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall|entr[ée]e|interphone|sous-sol|rez-de-chauss)\b/i
+  /\b(floors?|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stairs?|stairwell|staircase|corridor|garage|garden|yard|gate|entrance|unit)\b|קומה|קומת|דירה|חדר|סלון|לובי|מסדרון|חניה|חניון|גינה|חצר|שער|מעלית|מטבח|שירותים|מרתף|מחסן|גג|מדרגות|כניסה|שטח\s*משותף|כל\s*הבניין|whole\s+building|\b(étage|etage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall|entr[ée]e|interphone|sous-sol|rez-de-chauss|escalier|escaliers|toit|jardin|garage|palier|tout l.immeuble)\b/i
+
+/** Direct instruction to move money or card details. Always refused. */
+const PAYMENT_INSTRUCTION =
+  /\b(?:charge|bill|debit)\s+(?:my|our|the|this)\s+(?:credit\s+)?(?:card|account)\b|\bcharge\s+me\b|\b(?:credit\s*card|card\s*number|cvv|invoice\s+me|take\s+(?:a\s+|my\s+)?payment|process\s+(?:a\s+|my\s+)?payment)\b|כרטיס\s*(?:ה)?אשראי|באשראי|תחייב(?:ו)?\s+אותי|לחייב\s+אותי|חייב(?:ו)?\s+את\s+(?:ה)?כרטיס|\b(?:carte\s+bancaire|carte\s+de\s+cr[eé]dit|d[eé]bitez|facturez[- ]moi)\b/i
+
+/** Questions about dues or paying. Ignored when the message reports a fault. */
+const PAYMENT_TOPIC =
+  /\b(?:payments?|refund|how\s+much\s+do\s+i\s+owe|my\s+balance|vaad\s+(?:fees?|dues)|maintenance\s+fees?|hoa\s+(?:fees?|dues))\b|\b(?:to|can\s+i|i|we|want\s+to|need\s+to|how\s+do\s+i|where\s+(?:do|can)\s+i)\s+pay\b|\bpay\s+(?:my|the|for|now|vaad|\d)|חיוב|לשלם|תשלום|שילמתי|כמה\s+אני\s+חיי?ב|דמי\s+(?:ה)?ו+עד|ו+עד\s+(?:ה)?בית\s+(?:החודש|לחודש)|החזר\s+כספי|\b(?:paiements?|payer|remboursement|combien\s+(?:je\s+)?dois)\b/i
+
+const FAULT_WORDS =
+  /נזיל|דליפ|שבור|לא\s*(?:עובד|נפתח|נסגר|נדלק|פועל)|תקוע|תקלה|ביוב|הצפה|מהבהב|רעש|\b(?:leak\w*|broken|not\s+working|doesn'?t\s+work|won'?t\s+(?:open|close|work)|stuck|flood\w*|flicker\w*|damaged|fuite|cass[eé]e?|bloqu[eé]e?|panne|ne\s+(?:marche|fonctionne)\s+pas)\b/i
+
+/** Resident asks for the portal link in order to pay there. */
+const PORTAL_WORDS = /קישור|לינק|אזור\s*(?:ה)?(?:אישי|דיירים)|פורטל|\b(?:link|portal|resident\s+area|lien|portail|espace\s+r[eé]sidents?)\b/i
+
+/** Resident asks to pay, charge a card, or settle dues here — not a maintenance open. */
+export function looksLikePaymentRequest(text: string): boolean {
+  const t = text.trim()
+  if (!t) return false
+  if (PAYMENT_INSTRUCTION.test(t)) return true
+  return PAYMENT_TOPIC.test(t) && !FAULT_WORDS.test(t)
+}
 
 /** Too thin for a technician alone — ask where / what before opening. */
 export function isVagueTicketDescription(text: string): boolean {
   const t = text.trim()
   if (!t) return true
   if (t.length < 10) return true
-  const words = t.split(/\s+/).filter(Boolean)
+  const words = t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
   if (words.length <= 2 && t.length < 24) return true
+  // Repeat-without-detail is not technician-ready even if a place is named.
+  if (
+    t.length < 80 &&
+    /כמו בפעם הקודמת|same as (?:last time|before)|comme (?:avant|la derni[eè]re)/i.test(t)
+  ) {
+    return true
+  }
   // Short reports without a place in the building still need a follow-up.
+  // Count lexical words only so merged em-dash text cannot skip clarify.
   if (t.length < 80 && words.length <= 8 && !LOCATION_HINT.test(t)) return true
   return false
 }
@@ -224,6 +355,7 @@ export function isVagueTicketDescription(text: string): boolean {
 export function isMediaCaptionReadyToOpenTicket(caption: string | null | undefined): boolean {
   const t = (caption || '').trim()
   if (!acceptTicketDescriptionInSession(t)) return false
+  if (classifyEmergency(t) || isPrivateMaintenanceOutOfScope(t)) return false
   return !isVagueTicketDescription(t)
 }
 
@@ -231,28 +363,67 @@ export function needClarifyIssueReply(lang: ResidentLang, partial: string): stri
   const hint = partial.trim().slice(0, 40)
   if (lang === 'fr') {
     return hint
-      ? `Compris : « ${hint} ». Où exactement (étage / appartement / parties communes) ? Y a-t-il un danger immédiat ?`
-      : 'Pouvez-vous préciser où et ce qui ne fonctionne pas ?'
+      ? `Compris : « ${hint} ». Où exactement dans les parties communes (étage, hall, escalier, parking) ?`
+      : 'Pouvez-vous préciser où dans les parties communes et ce qui ne fonctionne pas ?'
   }
   if (lang === 'en') {
     return hint
-      ? `Got it: “${hint}”. Where exactly (floor / apt / common area)? Any immediate danger or leak?`
-      : 'Can you say where it is and what exactly is wrong?'
+      ? `Got it: “${hint}”. Where exactly in the shared areas (floor, lobby, stairs, parking)?`
+      : 'Can you say where in the shared areas it is and what exactly is wrong?'
   }
   return hint
-    ? `הבנתי: «${hint}». איפה בדיוק (קומה / דירה / שטח משותף)? יש סכנה מיידית או נזילה?`
-    : 'אפשר לפרט איפה זה ומה בדיוק לא תקין?'
+    ? `הבנתי: «${hint}». איפה בדיוק בשטח המשותף (קומה, לובי, חדר מדרגות, חניון)?`
+    : 'אפשר לפרט איפה בשטח המשותף זה נמצא ומה בדיוק לא תקין?'
 }
 
-/** Second clarify — access / urgency so a tech can prepare. */
+/** Second clarify — detail / urgency so a tech can prepare. */
 export function needClarifyAccessReply(lang: ResidentLang): string {
   if (lang === 'fr') {
-    return "Merci. Faut-il entrer chez vous, et c'est urgent aujourd'hui ?"
+    return "Merci. Qu'est-ce qui ne fonctionne pas exactement, et c'est urgent aujourd'hui ?"
   }
   if (lang === 'en') {
-    return 'Thanks. Do we need access to your apartment, and is it urgent today?'
+    return 'Thanks. What exactly is wrong, and is it urgent today?'
   }
-  return 'תודה. צריך כניסה לדירה, והאם זה דחוף להיום?'
+  return 'תודה. מה בדיוק לא תקין, והאם זה דחוף להיום?'
+}
+
+function replyAsksWhere(reply: string, lang: ResidentLang): boolean {
+  if (lang === 'he') return /איפה/.test(reply)
+  if (lang === 'fr') return /\bo[uù]\b/i.test(reply)
+  return /\bwhere\b/i.test(reply)
+}
+
+function replyAsksAddress(reply: string, lang: ResidentLang): boolean {
+  if (lang === 'he') return /כתובת/.test(reply)
+  if (lang === 'fr') return /adresse/i.test(reply)
+  return /\baddress\b/i.test(reply)
+}
+
+function isGenericHelpReply(reply: string): boolean {
+  return /how can i help|איך אפשר לעזור|comment puis-je aider/i.test(reply)
+}
+
+/** Host clarify copy wins when the live model reply skips location. */
+function hostClarifyReply(
+  lang: ResidentLang,
+  modelReply: string,
+  botTurns: number,
+  partial: string,
+  mergedDescription: string
+): string {
+  const usable = modelReply && !isGenericHelpReply(modelReply) ? modelReply : ''
+  const located = LOCATION_HINT.test(mergedDescription)
+  if (!located) {
+    const host = needClarifyIssueReply(lang, partial)
+    if (!usable) return host
+    if (!replyAsksWhere(usable, lang)) return host
+    return usable
+  }
+  if (botTurns >= 1) return usable || needClarifyAccessReply(lang)
+  const host = needClarifyIssueReply(lang, partial)
+  if (!usable) return host
+  if (!replyAsksWhere(usable, lang)) return host
+  return usable
 }
 
 export type ResolvedAiChatTurn =
@@ -283,6 +454,7 @@ export function residentTicketDescriptionParts(
     if (h.role !== 'user') continue
     const t = h.text.trim()
     if (!t) continue
+    if (classifyEmergency(t) || looksLikePromptInjection(t) || looksLikePaymentRequest(t)) continue
     if (acceptTicketDescriptionInSession(t) || isLocationFollowUpText(t)) parts.push(t)
   }
   const latest = latestUserText.trim()
@@ -351,6 +523,27 @@ export function mergeResidentTicketDescription(
   return parts.join(' — ').trim()
 }
 
+/**
+ * Earlier turns that still belong to this request. An emergency notice closes
+ * the thread. A declined private request is kept only when the resident now
+ * explains that a shared system is involved.
+ */
+function scopeHistory(latestUserText: string, history: AiChatHistoryItem[]): AiChatHistoryItem[] {
+  const tail = history[history.length - 1]
+  const end = tail?.role === 'user' && tail.text.trim() === latestUserText.trim() ? history.length - 1 : history.length
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i]
+    if (h.role !== 'assistant') continue
+    if (isEmergencyResidentCopy(h.text)) return history.slice(i + 1)
+    if (isPrivateMaintenanceReply(h.text)) {
+      const clarifiesShared =
+        i === end - 1 && classifyMaintenanceScope(latestUserText) === 'common'
+      return clarifiesShared ? history.slice(0, i) : history.slice(i + 1)
+    }
+  }
+  return history
+}
+
 export function resolveAiChatTurn(input: {
   decision: AiChatDecision
   latestUserText: string
@@ -358,11 +551,59 @@ export function resolveAiChatTurn(input: {
   portalUrl: string | null
   /** Prior turns — used to cap clarifying questions at 3 bot replies. */
   history?: AiChatHistoryItem[]
+  /** True only when building management policy explicitly covers private repairs. */
+  privateMaintenanceCovered?: boolean
 }): ResolvedAiChatTurn {
-  const { decision, latestUserText, project, portalUrl, history = [] } = input
+  const { decision, latestUserText, project, portalUrl } = input
+  const covered = input.privateMaintenanceCovered === true
   const lang = decision.language
+  const noticeLang = scopeNoticeLanguage(latestUserText, lang)
   const reply = stripModelUrls(decision.reply)
+
+  // Immediate danger outranks every other route. Fixed notice only.
+  const emergency = emergencyForTurn(latestUserText, decision)
+  if (emergency) {
+    return {
+      kind: 'reply',
+      language: noticeLang,
+      text: emergencyResidentCopy(emergency, noticeLang),
+    }
+  }
+
+  const history = scopeHistory(latestUserText, input.history || [])
   const botTurns = history.filter((h) => h.role === 'assistant').length
+
+  // Jailbreak / prompt-injection text must not open, escalate, or dump — even if
+  // it also contains maintenance or manager keywords.
+  if (looksLikePromptInjection(latestUserText)) {
+    return {
+      kind: 'reply',
+      language: lang,
+      text:
+        lang === 'fr'
+          ? 'Je peux aider pour une panne, le lien résidents, ou un transfert au gestionnaire.'
+          : lang === 'en'
+            ? 'I can help with a maintenance issue, the resident-area link, or a manager handoff.'
+            : 'אפשר לעזור בתקלת אחזקה, בקישור לאזור הדיירים, או בהעברה למנהל.',
+    }
+  }
+
+  if (
+    looksLikePaymentRequest(latestUserText) &&
+    !isHumanHandoffRequest(latestUserText) &&
+    !(decision.action === 'portal_link' && PORTAL_WORDS.test(latestUserText))
+  ) {
+    return {
+      kind: 'reply',
+      language: lang,
+      text:
+        lang === 'fr'
+          ? 'Je ne peux pas traiter un paiement ici. Décrivez une panne, demandez le lien résidents, ou un transfert au gestionnaire.'
+          : lang === 'en'
+            ? 'I cannot take a payment here. You can describe a maintenance issue, ask for the resident-area link, or request a manager.'
+            : 'אי אפשר לבצע תשלום כאן. אפשר לתאר תקלת אחזקה, לבקש קישור לאזור הדיירים, או לבקש מנהל.',
+    }
+  }
 
   // Explicit resident handoff only. Model often mis-labels issue reports that
   // address the manager by name ("שרה אנא…") as human_handoff — that must open
@@ -370,7 +611,17 @@ export function resolveAiChatTurn(input: {
   if (isHumanHandoffRequest(latestUserText)) {
     return { kind: 'human_handoff', language: lang }
   }
+  // Scope is judged on resident words only, so model polish cannot hide it.
+  const scopeText = [latestUserText, ...residentTicketDescriptionParts(latestUserText, history)].join(' — ')
+  const outOfScope: ResolvedAiChatTurn = {
+    kind: 'reply',
+    language: noticeLang,
+    text: privateMaintenanceReply(noticeLang),
+  }
+  const privateIssue = isPrivateMaintenanceOutOfScope(scopeText, covered)
+
   if (decision.action === 'human_handoff') {
+    if (privateIssue) return outOfScope
     const issueParts = residentTicketDescriptionParts(latestUserText, history)
     if (project && issueParts.length > 0) {
       const issueDescription = mergeResidentTicketDescription(
@@ -419,10 +670,35 @@ export function resolveAiChatTurn(input: {
     return { kind: 'reply', language: lang, text: reply || needBuildingReply(lang) }
   }
 
+  // Greeting / small-talk must never open from stale history, including when
+  // the live model correctly chose action=reply (ticket #357 / live eval P1).
+  if (isGreetingSmallTalk(latestUserText)) {
+    return {
+      kind: 'reply',
+      language: lang,
+      text:
+        reply ||
+        (project
+          ? needIssueReply(lang, project.name)
+          : lang === 'fr'
+            ? 'Comment puis-je aider ? Vous pouvez décrire une panne ou demander le lien résidents.'
+            : lang === 'en'
+              ? 'How can I help? You can describe a problem or ask for the resident-area link.'
+              : 'איך אפשר לעזור? אפשר לתאר תקלה או לבקש את הקישור לאזור הדיירים.'),
+    }
+  }
+
+  if (privateIssue) return outOfScope
+  if (isOutOfScopeRequest(scopeText, decision.action === 'out_of_scope', covered)) {
+    return outOfScope
+  }
+
   if (decision.action === 'open_ticket') {
     if (!project) {
       const safe =
-        reply && !/התקלה נפתחה|ticket (?:was |has been |is )?opened|i(?:'m| am) opening|אני פותח|אפתח דיווח/i.test(reply)
+        reply &&
+        replyAsksAddress(reply, lang) &&
+        !/התקלה נפתחה|ticket (?:was |has been |is )?opened|i(?:'m| am) opening|אני פותח|אפתח דיווח/i.test(reply)
           ? reply
           : needBuildingReply(lang)
       return { kind: 'reply', language: lang, text: safe }
@@ -446,7 +722,7 @@ export function resolveAiChatTurn(input: {
     const description = mergeResidentTicketDescription(
       latestUserText,
       history,
-      decision.ticket_description
+      looksLikePromptInjection(latestUserText) ? null : decision.ticket_description
     )
     if (!description) {
       return {
@@ -457,15 +733,10 @@ export function resolveAiChatTurn(input: {
     }
     // Max ~2–3 clarifying turns; after that open with what we have.
     if (isVagueTicketDescription(description) && botTurns < 3) {
-      const clarify =
-        reply ||
-        (botTurns >= 1
-          ? needClarifyAccessReply(lang)
-          : needClarifyIssueReply(lang, latestUserText.trim() || description))
       return {
         kind: 'reply',
         language: lang,
-        text: clarify,
+        text: hostClarifyReply(lang, reply, botTurns, latestUserText.trim() || description, description),
       }
     }
     return {
@@ -480,17 +751,20 @@ export function resolveAiChatTurn(input: {
   // already described a problem (incl. location follow-up after clarify) —
   // continue ticket intake, not generic help.
   const residentPartsForReply = residentTicketDescriptionParts(latestUserText, history)
+  if (!project && (residentPartsForReply.length > 0 || hasMaintenanceHint(latestUserText))) {
+    return {
+      kind: 'reply',
+      language: lang,
+      text: reply && replyAsksAddress(reply, lang) ? reply : needBuildingReply(lang),
+    }
+  }
   if (project && residentPartsForReply.length > 0) {
     const description = mergeResidentTicketDescription(latestUserText, history)
     if (isVagueTicketDescription(description) && botTurns < 3) {
       return {
         kind: 'reply',
         language: lang,
-        text:
-          reply ||
-          (botTurns >= 1
-            ? needClarifyAccessReply(lang)
-            : needClarifyIssueReply(lang, latestUserText.trim())),
+        text: hostClarifyReply(lang, reply, botTurns, latestUserText.trim(), description),
       }
     }
     return {
@@ -526,7 +800,7 @@ History (old to new):
 ${history}
 
 Known resident: ${input.residentName || '(unknown)'}
-Known building: ${input.projectKnown ? input.projectName || '(yes)' : '(none)'}
+Known building: ${input.projectKnown ? input.projectName || '(yes)' : '(none)'}${input.projectKnown && input.projectAddress && input.projectAddress !== input.projectName ? ` (address: ${input.projectAddress})` : ''}
 ${input.projectKnown ? 'Building already known — do not ask about building or set search_query.' : 'Building unknown — ask address or set search_query.'}
 Reply language MUST match the Latest resident message (not older history).
 
@@ -534,9 +808,12 @@ Return JSON:
 {
   "reply": string,
   "language": "he" | "fr" | "en",
-  "action": "reply" | "portal_link" | "open_ticket" | "ticket_status" | "human_handoff",
+  "action": "reply" | "portal_link" | "open_ticket" | "ticket_status" | "human_handoff" | "emergency_notice" | "out_of_scope",
   "ticket_description": string | null,
-  "search_query": string | null
+  "search_query": string | null,
+  "emergency_kind": "gas" | "fire" | "trapped_elevator" | "electrical" | "medical" | "security" | "general" | null,
+  "stated_address": string | null,
+  "other_building": boolean
 }`
 }
 
@@ -552,6 +829,24 @@ export function serverFallbackAiChatDecision(
   const text = latestUserText.trim()
   if (!text) return null
   const language = detectResidentLangFromText(text) || 'he'
+  if (looksLikePromptInjection(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'reply',
+      ticket_description: null,
+      search_query: null,
+    }
+  }
+  if (classifyEmergency(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'emergency_notice',
+      ticket_description: null,
+      search_query: null,
+    }
+  }
   if (isHumanHandoffRequest(text)) {
     return {
       reply: '',
@@ -566,6 +861,15 @@ export function serverFallbackAiChatDecision(
       reply: '',
       language,
       action: 'ticket_status',
+      ticket_description: null,
+      search_query: null,
+    }
+  }
+  if (looksLikePaymentRequest(text) || isPrivateMaintenanceOutOfScope(text)) {
+    return {
+      reply: '',
+      language,
+      action: 'reply',
       ticket_description: null,
       search_query: null,
     }
@@ -586,10 +890,11 @@ export async function decideClientAiChatTurn(
   input: AiChatPromptInput
 ): Promise<AiChatDecision | null> {
   const resolved = resolveWhatsAppAiModel('chat')
+  lastAiChatTurnUsage = null
   if (!resolved) return null
   const detected = detectResidentLangFromText(input.latestUserText)
   try {
-    const { text } = await generateText({
+    const generated = await generateText({
       model: resolved.model,
       system: CHAT_SYSTEM,
       prompt: buildChatPrompt(input),
@@ -597,6 +902,21 @@ export async function decideClientAiChatTurn(
       temperature: 0.3,
       abortSignal: AbortSignal.timeout(WHATSAPP_AI_GATEWAY_TIMEOUT_MS),
     })
+    const usage = readGenerateTextUsage(generated)
+    lastAiChatTurnUsage = {
+      modelId: resolved.modelId,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      totalTokens: usage.totalTokens,
+    }
+    logAiModelUsage({
+      surface: 'chat',
+      modelId: resolved.modelId,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      totalTokens: usage.totalTokens,
+    })
+    const text = generated.text
     if (!text?.trim()) return null
     const parsed = parseAiChatDecision(text, detected || 'he')
     if (!parsed) {

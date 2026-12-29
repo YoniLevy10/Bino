@@ -224,7 +224,7 @@ export async function sendResidentTextOrTemplate(
     return {
       sent: false,
       errorMessage: text.errorMessage ?? templ.errorMessage ?? 'WhatsApp send failed (text and template)',
-      metaErrorCode: text.metaErrorCode ?? templ.metaErrorCode,
+      metaErrorCode: text.metaHttpStatus === 0 ? undefined : (text.metaErrorCode ?? templ.metaErrorCode),
       metaHttpStatus: text.metaHttpStatus ?? templ.metaHttpStatus,
     }
   }

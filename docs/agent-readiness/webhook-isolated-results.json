@@ -1,0 +1,56 @@
+{
+  "ranAt": "2026-12-29T10:35:06.372Z",
+  "isolatedDb": "bino-webhook-pg:55433 + postgrest:55434 + rest-v1-proxy:55435",
+  "productionTouched": false,
+  "realWhatsAppSent": false,
+  "stubbedOutboundHosts": [
+    "graph.facebook.com"
+  ],
+  "passed": 8,
+  "failed": 0,
+  "total": 8,
+  "results": [
+    {
+      "id": "happy-open-confirm",
+      "ok": true,
+      "detail": "{\"happy\":\"ok\",\"tickets\":[{\"id\":\"ba6e67a0-ee95-4b27-b920-4cec17ff003a\",\"ticket_number\":1,\"description\":\"יש נזילה חזקה במסדרון בקומה 3\",\"priority\":\"HIGH\",\"status\":\"NEW\",\"source\":\"whatsapp\",\"reporter_phone\":\"972501234567\",\"wa_inbound_message_id\":\"wamid.HAPPY.1\",\"wa_confirmation_sent_at\":\"2026-12-29T10:34:57.268+00:00\"}]}"
+    },
+    {
+      "id": "duplicate-event",
+      "ok": true,
+      "detail": "{\"dup\":\"duplicate\",\"ticketCount\":1}"
+    },
+    {
+      "id": "confirm-fail-then-retry",
+      "ok": true,
+      "detail": "{\"confirmFailed\":true,\"pending\":[{\"id\":\"3f7ac959-59b6-4a81-b287-f2bb2f92210b\",\"ticket_number\":1,\"description\":\"דלת הכניסה ללובי לא נסגרת והמנעול שבור\",\"priority\":\"MEDIUM\",\"status\":\"NEW\",\"source\":\"whatsapp\",\"reporter_phone\":\"972501234567\",\"wa_inbound_message_id\":\"wamid.CONFIRM.1\",\"wa_confirmation_sent_at\":null}],\"pendingProcessed\":0,\"retry\":\"ok\",\"afterRetry\":[{\"id\":\"3f7ac959-59b6-4a81-b287-f2bb2f92210b\",\"ticket_number\":1,\"description\":\"דלת הכניסה ללובי לא נסגרת והמנעול שבור\",\"priority\":\"MEDIUM\",\"status\":\"NEW\",\"source\":\"whatsapp\",\"reporter_phone\":\"972501234567\",\"wa_inbound_message_id\":\"wamid.CONFIRM.1\",\"wa_confirmation_sent_at\":\"2026-12-29T10:34:57.519+00:00\"}]}"
+    },
+    {
+      "id": "concurrent-duplicate-delivery",
+      "ok": true,
+      "detail": "{\"raceStatuses\":[\"duplicate\",\"ok\"],\"raceTickets\":[{\"id\":\"02e30c60-3f23-47b7-a838-3d8bef6c41bb\",\"ticket_number\":1,\"description\":\"יש ריח של ביוב בחדר המדרגות בקומה 2\",\"priority\":\"HIGH\",\"status\":\"NEW\",\"source\":\"whatsapp\",\"reporter_phone\":\"972501234567\",\"wa_inbound_message_id\":\"wamid.RACE.1\",\"wa_confirmation_sent_at\":\"2026-12-29T10:34:57.741+00:00\"}]}"
+    },
+    {
+      "id": "concurrent-distinct-messages",
+      "ok": true,
+      "detail": "{\"statuses\":[\"ok\",\"ok\"],\"ticketCount\":1,\"inboundIds\":[\"wamid.CONC.B\"]}"
+    },
+    {
+      "id": "manager-takeover",
+      "ok": true,
+      "detail": "{\"takeover\":\"ok\",\"ticketCount\":0,\"inbound\":1}"
+    },
+    {
+      "id": "lock-fail-closed",
+      "ok": true,
+      "detail": "{\"lockFailed\":true,\"ticketCount\":0,\"lockProcessed\":0}"
+    },
+    {
+      "id": "emergency-notice-only",
+      "ok": true,
+      "detail": "{\"emergency\":\"ok\",\"tickets\":0,\"truthful\":true,\"alerted\":false}"
+    }
+  ],
+  "stubbedMetaCallsObserved": 1,
+  "stubbedSmsCallsObserved": 0
+}

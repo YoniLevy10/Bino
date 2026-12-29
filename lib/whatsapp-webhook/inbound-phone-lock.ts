@@ -5,92 +5,136 @@ const logger = getLogger()
 const LOCK_MS = 25_000
 const WAIT_STEP_MS = 200
 const WAIT_MAX_MS = 8_000
+const ACQUIRE_ERROR_RETRIES = 3
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+export class WhatsAppInboundLockError extends Error {
+  code: 'lock_unavailable' | 'lock_busy'
+  constructor(code: 'lock_unavailable' | 'lock_busy', message: string) {
+    super(message)
+    this.name = 'WhatsAppInboundLockError'
+    this.code = code
+  }
+}
+
+type AcquireResult = { lease: string } | 'busy' | 'error'
+
 async function tryAcquire(
   supabaseAdmin: SupabaseClient,
   clientId: string,
   phone: string
-): Promise<boolean> {
+): Promise<AcquireResult> {
   const now = Date.now()
+  const nowIso = new Date(now).toISOString()
   const lockedUntil = new Date(now + LOCK_MS).toISOString()
-  const { data: existing, error: readErr } = await supabaseAdmin
+
+  // Compare-and-swap: only an expired/absent holder can take the row.
+  const { data: claimed, error: claimErr } = await supabaseAdmin
     .from('whatsapp_inbound_locks')
-    .select('locked_until')
+    .update({ locked_until: lockedUntil, updated_at: nowIso })
     .eq('client_id', clientId)
     .eq('phone', phone)
+    .lt('locked_until', nowIso)
+    .select('phone')
     .maybeSingle()
 
-  if (readErr) {
-    logger.warn('WEBHOOK', 'inbound phone lock read failed; continuing without lock', {
-      err: readErr.message,
+  if (claimErr) {
+    logger.warn('WEBHOOK', 'inbound phone lock claim failed', {
+      err: claimErr.message,
+      phoneTail: phone.slice(-4),
     })
-    return true
+    return 'error'
+  }
+  if (claimed?.phone) return { lease: lockedUntil }
+
+  const { error: insertErr } = await supabaseAdmin.from('whatsapp_inbound_locks').insert({
+    client_id: clientId,
+    phone,
+    locked_until: lockedUntil,
+    updated_at: nowIso,
+  })
+  if (!insertErr) return { lease: lockedUntil }
+
+  const insertCode = (insertErr as { code?: string }).code
+  const duplicate =
+    insertCode === '23505' || /duplicate|unique/i.test(insertErr.message || '')
+  if (!duplicate) {
+    logger.warn('WEBHOOK', 'inbound phone lock insert failed', {
+      err: insertErr.message,
+      phoneTail: phone.slice(-4),
+    })
+    return 'error'
   }
 
-  const currentUntil = existing?.locked_until
-    ? new Date(String(existing.locked_until)).getTime()
-    : 0
-  if (currentUntil > now) return false
-
-  const { error: upsertErr } = await supabaseAdmin.from('whatsapp_inbound_locks').upsert(
-    {
-      client_id: clientId,
-      phone,
-      locked_until: lockedUntil,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'client_id,phone' }
-  )
-  if (upsertErr) {
-    logger.warn('WEBHOOK', 'inbound phone lock upsert failed; continuing without lock', {
-      err: upsertErr.message,
-    })
-    return true
-  }
-  return true
+  return 'busy'
 }
 
 async function release(
   supabaseAdmin: SupabaseClient,
   clientId: string,
-  phone: string
+  phone: string,
+  lease: string
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from('whatsapp_inbound_locks')
     .update({ locked_until: new Date(0).toISOString(), updated_at: new Date().toISOString() })
     .eq('client_id', clientId)
     .eq('phone', phone)
+    // Only release our own lease; a later holder may own the row after expiry.
+    .eq('locked_until', lease)
   if (error) {
     logger.warn('WEBHOOK', 'inbound phone lock release failed', { err: error.message })
   }
 }
 
-/** Wait briefly for the previous turn from this phone, then run. Fail-open. */
+/**
+ * Serialize inbound turns per tenant+phone.
+ * Fail closed: lock errors/timeouts throw so the webhook returns 503 and Meta retries.
+ * Messages are not processed unlocked and are not silently dropped.
+ */
 export async function withWhatsAppInboundPhoneLock<T>(
   supabaseAdmin: SupabaseClient,
   clientId: string,
   phone: string,
-  fn: () => Promise<T>
+  fn: () => Promise<T>,
+  opts?: { waitMaxMs?: number; waitStepMs?: number }
 ): Promise<T> {
+  const waitMaxMs = opts?.waitMaxMs ?? WAIT_MAX_MS
+  const waitStepMs = opts?.waitStepMs ?? WAIT_STEP_MS
   const started = Date.now()
-  let acquired = false
-  while (Date.now() - started < WAIT_MAX_MS) {
-    acquired = await tryAcquire(supabaseAdmin, clientId, phone)
-    if (acquired) break
-    await sleep(WAIT_STEP_MS)
+  let lease: string | null = null
+  let consecutiveErrors = 0
+  while (Date.now() - started < waitMaxMs) {
+    const result = await tryAcquire(supabaseAdmin, clientId, phone)
+    if (typeof result === 'object') {
+      lease = result.lease
+      break
+    }
+    if (result === 'error') {
+      consecutiveErrors += 1
+      if (consecutiveErrors >= ACQUIRE_ERROR_RETRIES) {
+        throw new WhatsAppInboundLockError(
+          'lock_unavailable',
+          'inbound phone lock unavailable after retries'
+        )
+      }
+    } else {
+      consecutiveErrors = 0
+    }
+    await sleep(waitStepMs)
   }
-  if (!acquired) {
-    logger.warn('WEBHOOK', 'inbound phone lock wait timed out; processing anyway', {
-      phoneTail: phone.slice(-4),
-    })
+  if (!lease) {
+    throw new WhatsAppInboundLockError(
+      'lock_busy',
+      'inbound phone lock wait timed out'
+    )
   }
   try {
     return await fn()
   } finally {
-    if (acquired) await release(supabaseAdmin, clientId, phone)
+    await release(supabaseAdmin, clientId, phone, lease)
   }
 }

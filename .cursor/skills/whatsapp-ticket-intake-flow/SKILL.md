@@ -25,13 +25,16 @@ Code: `lib/whatsapp-ai-chat/decision.ts` (`CHAT_SYSTEM`, `isVagueTicketDescripti
 4. After language wipe empties a stale-language model reply, **never** emit generic "How can I help?" when the resident already described a problem.
 5. Merge all resident user turns into `ticket_description` so clarifies do not drop the original issue.
 6. Portal link requests stay `portal_link`; known building never re-asks which building.
+7. Shared building areas only. Decline private apartment repairs (`lib/whatsapp/whatsapp-maintenance-scope.ts`).
+8. Immediate danger gets the fixed limitation notice only: no ticket, merge, handoff, or alert (`lib/whatsapp/whatsapp-emergency.ts`, `docs/agent-readiness/AGENT_EMERGENCY_POLICY.md`).
+9. Every free-text message passes the common gate (`lib/whatsapp-webhook/inbound-safety-gate.ts`) before any routing branch. Reuse its model decision. Do not add a branch ahead of it, and do not let unscreened text mutate anything.
 
 ## Regression cases (must stay green)
 
 Run:
 
 ```bash
-npx vitest run lib/whatsapp-ai-chat/
+npx vitest run lib/whatsapp-ai-chat/ tests/whatsapp-webhook.scope.test.ts
 ```
 
 Critical scenarios in `decision-resolve.test.ts` / `decision-language.test.ts`:
@@ -43,6 +46,8 @@ Critical scenarios in `decision-resolve.test.ts` / `decision-language.test.ts`:
 | Detailed EN/HE with location | `open_ticket` |
 | Location answer after clarify | `open_ticket` with **merged** prior issue + location |
 | Resident asks for resident-area link | Portal URL from server only |
+| "There is a fire in the lobby" | Limitation notice with 102, no ticket |
+| "My kitchen sink is clogged" | Declined as private |
 
 ## When editing this area
 

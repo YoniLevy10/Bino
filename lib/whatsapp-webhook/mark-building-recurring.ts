@@ -36,6 +36,7 @@ export async function markTicketRecurringByBuildingIssue(args: {
     .from('tickets')
     .update({ is_recurring: true })
     .eq('id', args.ticketId)
+    .eq('client_id', args.clientId)
   if (updateErr) {
     logger.warn('WEBHOOK', 'failed to mark building recurring ticket', {
       err: updateErr.message,

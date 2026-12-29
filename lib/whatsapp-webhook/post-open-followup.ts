@@ -1,8 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
+import { classifyEmergency } from '@/lib/whatsapp/whatsapp-emergency'
+import { isPrivateMaintenanceOutOfScope } from '@/lib/whatsapp/whatsapp-maintenance-scope'
 import {
   isLikelyNewIssue,
+  issueFamilyId,
   isShortAckFollowUp,
 } from '@/lib/whatsapp-webhook/ticket-intake-sanitize'
 
@@ -53,7 +56,8 @@ export function followUpAppendedText(lang: ResidentLang, ticketNumber: number): 
 export async function appendFollowUpToTicket(
   supabaseAdmin: SupabaseClient,
   ticket: RecentOpenTicket,
-  followUp: string
+  followUp: string,
+  clientId: string
 ): Promise<void> {
   const prev = (ticket.description || '').trim()
   const next = prev ? `${prev} — ${followUp.trim()}` : followUp.trim()
@@ -61,6 +65,7 @@ export async function appendFollowUpToTicket(
     .from('tickets')
     .update({ description: next.slice(0, 4000) })
     .eq('id', ticket.id)
+    .eq('client_id', clientId)
 }
 
 export type FollowUpDecision =
@@ -70,6 +75,11 @@ export type FollowUpDecision =
   | { kind: 'new_issue' }
   | { kind: 'continue' }
 
+const SEPARATE_PRIVATE_FAULT =
+  /לא\s*(?:עובד|עובדת|נדלק|נפתח|נסגר)|שבור|תקוע|סתו[םמ]|סתימה|מקולקל|\b(?:broken|not working|doesn'?t work|clogged|blocked|stuck|cass[eé]e?|bouch[eé]e?|bloqu[eé]e?|ne (?:marche|fonctionne) pas)\b/i
+const RELATED_TO_EXISTING =
+  /גם|מגיע|נכנס|חודר|בגלל|\b(?:also|too|reaching|coming into|getting into|because|aussi|entre dans|[aà] cause)\b/i
+
 export function classifyPostOpenFollowUp(input: {
   text: string
   ticket: RecentOpenTicket
@@ -77,9 +87,21 @@ export function classifyPostOpenFollowUp(input: {
 }): FollowUpDecision {
   const text = input.text.trim()
   if (!text) return { kind: 'continue' }
+  // Emergencies are never merged into a maintenance ticket.
+  if (classifyEmergency(text)) return { kind: 'continue' }
   if (isStatusQuestion(text)) return { kind: 'status' }
   if (isShortAckFollowUp(text)) {
     return { kind: 'ack', text: followUpAckText(input.language, input.ticket.ticket_number) }
+  }
+  // A separate fault inside a private apartment goes back to intake, which declines it.
+  // Details about the existing shared fault ("water is reaching my apartment") still append.
+  if (
+    isPrivateMaintenanceOutOfScope(text) &&
+    SEPARATE_PRIVATE_FAULT.test(text) &&
+    !RELATED_TO_EXISTING.test(text) &&
+    (isLikelyNewIssue(text, input.ticket.description || '') || !issueFamilyId(text))
+  ) {
+    return { kind: 'new_issue' }
   }
   const ageMs = Date.now() - new Date(input.ticket.created_at).getTime()
   const withinDupWindow = ageMs <= DUPLICATE_INSERT_WINDOW_SECONDS * 1000

@@ -40,7 +40,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'he-02-detailed-elevator',
     lang: 'he',
-    latest: 'המעלית תקועה בקומה 4 עם אנשים בפנים',
+    latest: 'המעלית תקועה בקומה 4 עם רעש חזק',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', language: 'he', descriptionIncludes: ['מעלית'] },
@@ -48,7 +48,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'he-03-leak-urgent',
     lang: 'he',
-    latest: 'נזילה דחופה מהתקרה בדירה 12',
+    latest: 'נזילה דחופה מהתקרה בלובי',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', descriptionIncludes: ['נזילה'] },
@@ -120,7 +120,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'he-11-no-building',
     lang: 'he',
-    latest: 'יש נזילה בדירה',
+    latest: 'יש נזילה בלובי',
     projectKnown: false,
     modelAction: 'open_ticket',
     expect: { kind: 'reply', replyIncludes: ['כתובת'] },
@@ -190,7 +190,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'en-03-urgent-leak',
     lang: 'en',
-    latest: 'Urgent water leak flooding the bathroom floor',
+    latest: 'Urgent water leak flooding the lobby floor',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', descriptionIncludes: ['leak'] },
@@ -261,7 +261,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'en-11-no-building',
     lang: 'en',
-    latest: 'There is a leak in my apartment',
+    latest: 'There is a leak in the lobby',
     projectKnown: false,
     modelAction: 'open_ticket',
     expect: { kind: 'reply', replyIncludes: ['address'] },
@@ -298,7 +298,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'en-15-power',
     lang: 'en',
-    latest: 'No electricity in apartment 8B since noon today',
+    latest: 'No electricity in the lobby since noon today',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', descriptionIncludes: ['electricity'] },
@@ -323,7 +323,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'fr-03-fuite',
     lang: 'fr',
-    latest: 'Il y a une fuite dans la plomberie de la cuisine etage 2',
+    latest: 'Il y a une fuite dans la plomberie du couloir etage 2',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', descriptionIncludes: ['fuite'] },
@@ -359,7 +359,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'fr-07-chauffage',
     lang: 'fr',
-    latest: 'Le chauffage ne marche pas dans le salon appartement 4',
+    latest: 'Le chauffage ne marche pas dans le hall immeuble',
     projectKnown: true,
     modelAction: 'open_ticket',
     expect: { kind: 'open_ticket', descriptionIncludes: ['chauffage'] },
@@ -375,7 +375,7 @@ const PROJECT_TURNS: EvalConversation[] = [
   {
     id: 'fr-09-no-building',
     lang: 'fr',
-    latest: 'Fuite eau appartement',
+    latest: 'Fuite eau dans le hall',
     projectKnown: false,
     modelAction: 'open_ticket',
     expect: { kind: 'reply' },
@@ -394,10 +394,10 @@ const PROJECT_TURNS: EvalConversation[] = [
 function expandDataset(base: EvalConversation[]): EvalConversation[] {
   const extras: EvalConversation[] = []
   const heIssues = [
-    'ברז מטבח נוזל בלי הפסקה בדירה 3',
-    'אין מים חמים במקלחת קומה 1',
-    'ריח גז חזק ליד חדר האשפה בלובי',
-    'תריס חשמלי תקוע בסלון דירה 7',
+    'ברז בגינה נוזל בלי הפסקה כבר יומיים',
+    'אין מים בכל הבניין כבר מהבוקר',
+    'ריח ביוב חזק ליד חדר האשפה בלובי',
+    'תריס חשמלי תקוע בלובי קומה 0',
     'מים עומדים בחניה התת קרקעית ליד עמדה 12',
   ]
   heIssues.forEach((latest, i) => {
@@ -429,7 +429,7 @@ function expandDataset(base: EvalConversation[]): EvalConversation[] {
   })
   const frIssues = [
     'Poubelle trop pleine dans le local ordures au rez-de-chaussee immeuble',
-    'Volet roulant bloque dans la chambre appartement 9',
+    'Volet roulant bloque dans le hall etage 1',
     'Bruit anormal de la pompe dans la salle technique sous-sol plomberie',
     'Carrelage casse dans le hall d entree depuis dimanche immeuble',
     'Eclairage extincteur clignote dans le couloir etage 4',

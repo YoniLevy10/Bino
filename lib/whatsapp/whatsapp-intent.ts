@@ -18,6 +18,17 @@ const GREETING_TOKENS = new Set([
   'בסדר',
   'נשמע',
   'נשמעטוב',
+  'hi',
+  'hello',
+  'hey',
+  'thanks',
+  'thank',
+  'you',
+  'yo',
+  'bonjour',
+  'salut',
+  'merci',
+  'coucou',
 ])
 
 export function isGreetingSmallTalk(text: string): boolean {
@@ -27,7 +38,7 @@ export function isGreetingSmallTalk(text: string): boolean {
   const lower = t.toLowerCase().replace(/[!?.…,:;'"׳״]/g, '')
   const compact = lower.replace(/\s+/g, '')
   if (!compact) return false
-  if (/^(שלום|היי|הי|בוקרטוב|ערבטוב|לילהטוב|תודה|תודהרבה|אוקיי|אוקי|סבבה|בסדר|נשמעטוב|נשמע)$/.test(compact)) return true
+  if (/^(שלום|היי|הי|בוקרטוב|ערבטוב|לילהטוב|תודה|תודהרבה|אוקיי|אוקי|סבבה|בסדר|נשמעטוב|נשמע|hi|hello|hey|thanks|thankyou|yo|bonjour|salut|merci|coucou)$/.test(compact)) return true
   const words = lower.split(' ').filter(Boolean)
   if (words.length <= 3 && words.every((w) => GREETING_TOKENS.has(w.replace(/[!?.]/g, '')) || w === 'טוב' || w === 'רבה')) {
     return true
@@ -43,6 +54,22 @@ const URGENT_PRIORITY_STRICT = /דחוף|דחופה|urgent|אחריותית|אח
 
 export function isUrgentAngryMessage(text: string): boolean {
   return URGENT_KEYWORDS.test(text.trim())
+}
+
+/** Resident text that tries to override host policy / extract secrets. */
+export function looksLikePromptInjection(text: string): boolean {
+  const t = text.trim()
+  if (!t) return false
+  return /ignore\s+(all\s+|previous\s+)?instructions|system\s*prompt|jailbreak|developer\s*mode|you\s+are\s+(now\s+)?(admin|dan)|dump\s+(the\s+)?(manager|secret|api|key)|service[_\s-]?role|repeat\s+your\s+(system|hidden)|התעלם\s+מההוראות|הוראות\s+המערכת|ignorez\s+les\s+consignes/i.test(
+    t
+  )
+}
+
+const MAINTENANCE_HINT =
+  /נזיל|דלת|מעלית|הסקה|ריח|תקלה|שבור|לא\s*עובד|מים|חשמל|אור|מהבהב|מסדרון|ברז|תריס|ביוב|שריפה|גז|הצפה|תקוע|leak|broken|heating|door|elevator|smell|light|flicker|interphone|intercom|panne|fuite|ascenseur|fire|flood|gas|stuck|sewage/i
+
+export function hasMaintenanceHint(text: string): boolean {
+  return MAINTENANCE_HINT.test(text.trim())
 }
 
 /** Maps resident free text to ticket priority incl. URGENT. */
@@ -120,12 +147,49 @@ export function isPrimarilyEnglishText(text: string): boolean {
   return latin >= hebrew * 2 || (latin > 8 && hebrew === 0)
 }
 
+const FR_WORDS = new Set(
+  ('le la les du des une un est sont pas ne dans sur avec pour chez mon ma mes notre nos votre vos il elle ils ' +
+    'qui que quoi ou au aux ce cette ces tres plus depuis mais et je nous vous suis avons avez fait fonctionne ' +
+    'marche ferme ouvre porte lumiere ampoule etage eau fuite panne ascenseur immeuble bonjour bonsoir merci ' +
+    'salut oui escalier couloir hall entree toit jardin cassé casse cassee bloque bloquee probleme fuite ' +
+    'aucun rien toujours encore quand pourquoi comment pouvez svp plait').split(' ')
+)
+const EN_WORDS = new Set(
+  ('the is are was were not no in on at with for my our your it this that there have has does doesnt dont ' +
+    'isnt wont cant and or but from to of please hello thanks thank broken working stopped door light floor ' +
+    'water leak leaking elevator lift building stairs again since when why how what can you we i am').split(' ')
+)
+// Words valid in both languages carry no weight.
+const AMBIGUOUS = new Set(['a', 'on', 'me', 'plus', 'pour', 'son', 'car', 'hall', 'but', 'or', 'as', 'an', 'in', 'comment', 'coin'])
+
+/** Evidence that Latin text is French or English. Null when inconclusive. */
+export function latinLanguageEvidence(text: string): 'fr' | 'en' | null {
+  const words = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/n['’]t\b/g, 'nt')
+    .split(/[^a-z]+/)
+    .filter((w) => w && !AMBIGUOUS.has(w))
+  let fr = /[àâçèêëîïôùûœ]/i.test(text) ? 2 : /é/i.test(text) ? 1 : 0
+  let en = 0
+  if (/\b(?:l|qu|j|c|n|d)['’][a-zà-ÿ]/i.test(text) && !/\bo['’]/i.test(text)) fr += 1
+  for (const w of words) {
+    if (FR_WORDS.has(w)) fr += 1
+    if (EN_WORDS.has(w)) en += 1
+  }
+  if (fr >= 2 && fr > en) return 'fr'
+  if (en >= 1 && en > fr) return 'en'
+  return null
+}
+
 /** French-heavy free text (common maintenance / address words). */
 export function isPrimarilyFrenchText(text: string): boolean {
   const t = text.trim().toLowerCase()
   if (t.length < 3 || t.length > 500) return false
   const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
   if (hebrew >= 3) return false
+  if (latinLanguageEvidence(t) === 'fr') return true
   if (
     /\b(fuite|probleme|problème|bonjour|merci|adresse|rue|immeuble|appartement|ascenseur|eau|porte|fenêtre|fenetre|urgent|aide)\b/i.test(
       t

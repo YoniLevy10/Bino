@@ -18,6 +18,7 @@ import {
 } from '@/lib/whatsapp/whatsapp-ai-gateway'
 import { getLogger } from '@/lib/shared/logging'
 import { extractInlineAddressPhrases } from '@/lib/whatsapp/whatsapp-address-extract'
+import { logAiModelUsage, readGenerateTextUsage } from '@/lib/whatsapp-ai-chat/run-log'
 
 const logger = getLogger()
 
@@ -42,7 +43,8 @@ const INTAKE_SYSTEM = `אתה נציג WhatsApp קצר של Bino לדייר עד
 6. כמה מועמדים → select_project_index / select_project_id. מספר בלבד (למשל "2") → select_project_index.
 7. אל תמציא תקלה. ticket_description רק ממילות הדייר. אל תכתוב שנפתחה תקלה, שאני פותח, או שיש מספר. השרת שולח אישור רק אחרי יצירה.
 8. אל תשאל שם דייר ואל תאשר פרטים — השרת עושה זאת.
-9. JSON בלבד לפי הסכמה.`
+9. JSON בלבד לפי הסכמה.
+10. Bino מטפלת רק בתחזוקה בשטחים משותפים ואינה שירות חירום. אל תכתוב שמישהו עודכן או בדרך.`
 
 export function isWhatsAppAiEnabled(): boolean {
   return process.env.WHATSAPP_AI_ENABLED === 'true' && hasAiGatewayAuth()
@@ -296,7 +298,7 @@ export async function decideUnknownResidentAiTurn(
   if (!resolved) return null
 
   try {
-    const { text } = await generateText({
+    const generated = await generateText({
       model: resolved.model,
       system: INTAKE_SYSTEM,
       prompt: buildIntakeUserPrompt(input),
@@ -304,6 +306,15 @@ export async function decideUnknownResidentAiTurn(
       temperature: 0.2,
       abortSignal: AbortSignal.timeout(WHATSAPP_AI_GATEWAY_TIMEOUT_MS),
     })
+    const usage = readGenerateTextUsage(generated)
+    logAiModelUsage({
+      surface: 'intake',
+      modelId: resolved.modelId,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      totalTokens: usage.totalTokens,
+    })
+    const text = generated.text
     if (!text?.trim()) return null
     const parsed = parseAiIntakeDecision(text)
     if (!parsed) {

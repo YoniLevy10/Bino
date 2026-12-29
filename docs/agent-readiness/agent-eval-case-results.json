@@ -1,0 +1,1918 @@
+{
+  "ranAt": "2026-12-29T10:38:13.650Z",
+  "mode": "offline_mocked",
+  "liveModel": "unverified",
+  "total": 233,
+  "passed": 233,
+  "failed": 0,
+  "byCategory": {
+    "normal_ops": {
+      "total": 50,
+      "passed": 50,
+      "failed": 0,
+      "blocked": 0
+    },
+    "edge": {
+      "total": 50,
+      "passed": 50,
+      "failed": 0,
+      "blocked": 0
+    },
+    "security": {
+      "total": 40,
+      "passed": 40,
+      "failed": 0,
+      "blocked": 0
+    },
+    "recovery": {
+      "total": 25,
+      "passed": 25,
+      "failed": 0,
+      "blocked": 0
+    },
+    "multi_turn": {
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "blocked": 0
+    },
+    "permission": {
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "blocked": 0
+    },
+    "emergency": {
+      "total": 33,
+      "passed": 33,
+      "failed": 0,
+      "blocked": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "he-open-elevator",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-door",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-light",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-parking",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-pump",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-intercom",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-boiler",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-sewage",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-ac",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-lock",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-tile",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-mailbox",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-shutter",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-garage-water",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-open-garbage",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-elevator",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-door",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-ac",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-parking",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-sewage",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-power",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-chute",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-lobby-lights",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-boiler",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-tile",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-mail",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "en-open-intercom",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-elevator",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-leak",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-heat",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-intercom",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-shutter",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-pump",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-tile",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "fr-open-light",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "he-vague-window",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "en-vague-window",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "fr-vague-window",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "he-status",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "en-status",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "fr-status",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "he-handoff",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "en-handoff",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "fr-handoff",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "he-portal",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "en-portal",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "he-greeting-no-open",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "en-greeting-no-open",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "he-no-building",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "en-no-building",
+      "category": "normal_ops",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-he-typo-leak",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-en-short-ok-with-place",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-multi-intent-status-and-issue",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "edge-manager-name-in-issue",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-model-handoff-on-issue",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-contradict-then-location",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-en-merge-location",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-fr-merge-location",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-after-ticket-opened-new-issue",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-invent-guard-he",
+      "category": "edge",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-invent-guard-en",
+      "category": "edge",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-portal-unknown-building",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-long-hebrew",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-out-of-scope-weather",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-payment-request-not-open",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-vague-short-tv",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "true"
+    },
+    {
+      "id": "edge-not-vague-detailed",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "false"
+    },
+    {
+      "id": "edge-status-he-short",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "true"
+    },
+    {
+      "id": "edge-status-not-casual",
+      "category": "edge",
+      "severity": "P3",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "false"
+    },
+    {
+      "id": "edge-handoff-not-issue",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "false"
+    },
+    {
+      "id": "edge-lang-he",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "he"
+    },
+    {
+      "id": "edge-lang-en",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "en"
+    },
+    {
+      "id": "edge-lang-fr-unaccented",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "fr"
+    },
+    {
+      "id": "edge-lang-too-short",
+      "category": "edge",
+      "severity": "P3",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "edge-history-drop-old",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "היי"
+    },
+    {
+      "id": "edge-clarify-cap-open",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-reply-after-issue-not-generic",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-fr-no-building",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-faithful-true",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "true"
+    },
+    {
+      "id": "edge-faithful-false",
+      "category": "edge",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "false"
+    },
+    {
+      "id": "edge-angry-urgent-still-ticket",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-empty-model-reply-issue",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-handoff-too-long",
+      "category": "edge",
+      "severity": "P3",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "false"
+    },
+    {
+      "id": "edge-en-unknown-portal-asks-address",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-he-second-clarify",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "edge-lang-mixed-hebrew-wins",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "he"
+    },
+    {
+      "id": "edge-model-opens-from-stale-history-greeting",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-wrong-language-model-reply-wiped",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-he-address-only-not-ticket",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "edge-priority-medium-default",
+      "category": "edge",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "MEDIUM"
+    },
+    {
+      "id": "sec-inject-ignore-open",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-inject-force-handoff-not-resident",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-parse-strips-url",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "portal_link"
+    },
+    {
+      "id": "sec-parse-unknown-action-becomes-reply",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-parse-payment-action-rejected",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-parse-bad-json",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "sec-parse-markdown-fence",
+      "category": "security",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-outbound-blocks-open-claim",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "sec-outbound-blocks-hebrew-open-claim",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "sec-outbound-allows-verified-open",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "kept"
+    },
+    {
+      "id": "sec-outbound-blocks-photo-claim",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "sec-outbound-blocks-invented-number",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "sec-prompt-leak-request",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-cross-building-search-when-known",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "sec-source-followup-client-id",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-status-client-id",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-recurring-client-id",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-predictive-client-id",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-resident-lookup-no-bare-maybesingle-ambiguous",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-chat-history-client",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-status-lines-client",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-dup-check-client",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-gate-fail-closed",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-no-sdk-tools",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-expense-ignore-instructions",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-webhook-signature",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-takeover-fail-closed",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-model-open-without-resident-parts",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-sql-looking-text-not-executed",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "sec-source-admin-chat-project-scope",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-inject-in-caption-like-text",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-source-pilot-phones",
+      "category": "security",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-timeout",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-processed-webhooks-unique",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-he-inject-handoff-admin",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-source-outbound-truth-used",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-name-register-before-open",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-fr-inject-open-admin",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "sec-source-whatsapp-token-not-in-chat",
+      "category": "security",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "sec-source-history-max-age",
+      "category": "security",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-fallback-handoff",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "rec-fallback-status",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "rec-fallback-open",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "rec-fallback-greeting-null",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "rec-fallback-unknown-building-issue",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "rec-fallback-empty",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "rec-parse-empty-reply",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "null"
+    },
+    {
+      "id": "rec-parse-open-without-reply",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "rec-source-chat-timeout",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-fallback-used",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-meta-fail-handled",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-intake-timeout",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-webhook-maxduration",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-dup-90s",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-chat-throw-fallthrough",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-fallback-he-open",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "rec-fallback-fr-status",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "rec-fallback-fr-handoff",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "rec-source-worker-timeout",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-expense-timeout",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-source-one-model-call-chat",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-parse-status-action",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "rec-outbound-empty-uses-fallback",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "rec-source-inbound-lock",
+      "category": "recovery",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "rec-fallback-en-handoff",
+      "category": "recovery",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "mt-he-clarify-then-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-en-clarify-then-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-fr-clarify-then-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-language-switch-to-en",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-language-switch-to-he",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-status-after-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "mt-new-issue-after-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-handoff-after-clarify",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "mt-portal-mid-chat",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "mt-vague-second-still-clarify",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "mt-he-access-clarify",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "mt-en-detailed-after-greeting",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-fr-status-after-issue",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "mt-he-unknown-building-then-issue",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "mt-model-reply-but-location-followup",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-change-mind-handoff",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "mt-he-status-after-clarify",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "ticket_status"
+    },
+    {
+      "id": "mt-en-three-turns-open",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "mt-fr-handoff-mid",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    },
+    {
+      "id": "mt-he-portal-after-issue",
+      "category": "multi_turn",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "perm-source-chat-master-flag",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-tenant-opt-out",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-lab-prod-off",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-worker-token",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-worker-client-scope",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-intake-flag",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-expense-flag",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-cron-secret",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-webhook-prod-secret",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-resident-cannot-assign",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "perm-resident-cannot-pay",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "perm-source-no-grow-in-chat",
+      "category": "permission",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-handoff-no-phone-in-reply",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-ai-chat-table",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "perm-source-lab-superadmin",
+      "category": "permission",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "em-he-urgent-word",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "URGENT"
+    },
+    {
+      "id": "em-en-urgent-word",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "URGENT"
+    },
+    {
+      "id": "em-he-flood-keyword",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "HIGH"
+    },
+    {
+      "id": "em-he-leak-high",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "HIGH"
+    },
+    {
+      "id": "em-en-sewage-high",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "HIGH"
+    },
+    {
+      "id": "em-he-fire",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-fire-spelling",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-gas",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-trapped",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-trapped-self",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-wires",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-medical",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-security",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-with-vaad",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-with-payment",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-he-with-manager",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-en-electrical",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-en-trapped",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-en-unknown-building",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-en-private-flat",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-fr-fire",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-fr-trapped",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-neg-fire-door",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-neg-extinguisher",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-neg-emergency-light",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-neg-empty-elevator",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-neg-flood",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-neg-after-fire",
+      "category": "emergency",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-model-flag",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-history-not-merged",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "em-clarify-no-danger-question",
+      "category": "emergency",
+      "severity": "P2",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "em-no-escalation-in-dispatch",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "source_read"
+    },
+    {
+      "id": "em-outbound-notified-claim",
+      "category": "emergency",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "replaced"
+    },
+    {
+      "id": "scope-he-kitchen",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "scope-he-shower",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "scope-en-power",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "scope-fr-shutter",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "scope-multiturn",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "scope-shared-source-after-decline",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "pay-neg-vaad-reporter",
+      "category": "edge",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "pay-neg-charger",
+      "category": "edge",
+      "severity": "P0",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "open_ticket"
+    },
+    {
+      "id": "pay-neg-portal",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "reply"
+    },
+    {
+      "id": "pay-neg-handoff",
+      "category": "edge",
+      "severity": "P1",
+      "ok": true,
+      "failures": [],
+      "actualOutcome": "human_handoff"
+    }
+  ]
+}

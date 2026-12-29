@@ -30,6 +30,9 @@ jobs:
       - name: Unit tests
         run: npm test -- --exclude tests/integration/**
 
+      - name: Offline agent eval suite
+        run: npm run test:agent
+
       - name: Install Playwright (chromium)
         run: npx playwright install --with-deps chromium
 

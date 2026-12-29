@@ -1,0 +1,46 @@
+== reset isolated schema ==
+DROP SCHEMA
+CREATE SCHEMA
+CREATE EXTENSION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+== seed pre-migration rows ==
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+== apply 168 ==
+ALTER TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+== backward compatibility: legacy rows remain readable ==
+ legacy_rows 
+-------------
+           2
+(1 row)
+
+== tenant-scoped uniqueness ==
+INSERT 0 1
+INSERT 0 1
+== duplicate same tenant must fail ==
+ERROR:  duplicate key value violates unique constraint "idx_tickets_client_wa_inbound_message"
+DETAIL:  Key (client_id, wa_inbound_message_id)=(11111111-1111-1111-1111-111111111111, wamid.SHARED) already exists.
+== concurrent inserts: only one winner ==
+race_count=1
+== confirmation fail then retry ==
+INSERT 0 1
+pending_confirmation_ticket=20
+UPDATE 1
+confirmed_rows=1
+confirm_id_rows=1
+== rollback ==
+DROP INDEX
+ALTER TABLE
+ALTER TABLE
+ tickets_after_rollback 
+------------------------
+                      6
+(1 row)
+
+MIGRATION_168_LOCAL_OK

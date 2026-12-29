@@ -12,6 +12,10 @@ const OPEN_CLAIM =
 const PHOTO_ATTACHED_CLAIM =
   /צורפה לתקלה|attached to (?:the |your )?ticket|photo (?:was |has been )?attached/i
 
+/** Model text must not say that anyone was alerted or sent. */
+const NOTIFIED_CLAIM =
+  /(?:עדכנתי|עדכנו|הודעתי|הודענו|הזעקתי|הזעקנו|הזמנתי|שלחתי|דיווחתי|התרעתי|העברתי|אעדכן|אודיע|אזעיק|אעביר|מעדכן|מעדכנת|מודיע|מודיעה|מעביר|מעבירה)\s+(?:את\s+|ל|על\s+זה\s+ל|זאת\s+ל|את\s+זה\s+ל)?(?:ה)?(?:מנהל|הנהלה|נציג|צוות|טכנאי|ועד|וועד|חברת|משטרה|כבא|מכבי|מד"א|שירותי|כוחות|עזרה|אמבולנס)|(?:ה)?(?:מנהל|מנהלת|הנהלה|צוות|טכנאי)\s+(?:עודכן|עודכנה|קיבל|קיבלה|בדרך)|(?:עזרה|סיוע)\s+בדרך|\b(?:i(?:'ve| have| will|'ll)?|we(?:'ve| have| will|'ll)?|i'm|i am)\s+(?:just\s+|already\s+)?(?:notified|notify|notifying|alerted|alert|alerting|informed|inform|informing|contacted|called|dispatched|escalated|told|let)\s+(?:the\s+|your\s+|a\s+)?(?:building\s+)?(?:manager|management|team|technician|police|fire|emergency|ambulance|someone|help)|\b(?:manager|management|team|technician|police|firefighters|emergency services?)\s+(?:has been|have been|was|were|is being|are being|will be)\s+(?:notified|alerted|informed|contacted|called|dispatched)|\b(?:help|assistance|a technician|the technician|emergency services?)\s+(?:is|are)\s+on\s+(?:the|its|their)\s+way|\bj['’]ai\s+(?:pr[eé]venu|alert[eé]|inform[eé]|contact[eé]|appel[eé]|transmis|averti)|\bje\s+(?:pr[eé]viens|vais\s+pr[eé]venir|transmets|contacte)\b|(?<!n['’])\b(?:a|ont)\s+[eé]t[eé]\s+(?:pr[eé]venue?s?|alert[eé]e?s?|inform[eé]e?s?|contact[eé]e?s?)\b|\b(?:secours|aide|technicien)\s+(?:est|sont)\s+en\s+route/i
+
 const INVENTED_TICKET_NUMBER = /(?:#|מספר[:\s*]*)\s*\d{2,}/i
 
 export type OutboundTruthContext = {
@@ -29,6 +33,10 @@ export function claimsTicketOpened(text: string): boolean {
 
 export function claimsPhotoAttached(text: string): boolean {
   return PHOTO_ATTACHED_CLAIM.test(text)
+}
+
+export function claimsSomeoneNotified(text: string): boolean {
+  return NOTIFIED_CLAIM.test(text)
 }
 
 export function sanitizeResidentFacingAiText(
@@ -49,6 +57,13 @@ export function sanitizeResidentFacingAiText(
     typeof ctx.attachedTicketNumber === 'number' && ctx.attachedTicketNumber > 0
 
   if (claimsTicketOpened(raw) && !openedOk) {
+    return {
+      text: (ctx.fallbackText || needBuildingReply(ctx.language)).trim(),
+      replaced: true,
+    }
+  }
+
+  if (claimsSomeoneNotified(raw)) {
     return {
       text: (ctx.fallbackText || needBuildingReply(ctx.language)).trim(),
       replaced: true,
