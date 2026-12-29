@@ -8,12 +8,10 @@ import { useChatSheetScrollLock, useVisualViewportFrame } from '@/lib/hooks/use-
 import { whatsappUiFetch, whatsappUiMutate } from '@/lib/whatsapp/whatsapp-ui-fetch'
 import { toast } from '@/lib/errors/error-handler'
 import { formatPhoneLocalIl } from '@/lib/sales-leads/phone'
-import { Button, theme } from '../ui'
-import {
-  threadHasUnrecoveredMedia,
-  unrecoveredMediaLabel,
-  type TicketAttachmentSummary,
-} from '@/lib/whatsapp/whatsapp-thread-media-status'
+import { theme } from '../ui'
+import { TicketWhatsAppMedia } from './TicketWhatsAppMedia'
+import { isWhatsAppMediaPlaceholder } from '@/lib/whatsapp/whatsapp-thread-media'
+import { type TicketAttachmentSummary } from '@/lib/whatsapp/whatsapp-thread-media-status'
 
 type Message = {
   id: string
@@ -21,6 +19,8 @@ type Message = {
   body: string | null
   message_type?: string | null
   interactive_payload?: Record<string, unknown> | null
+  media_url?: string | null
+  media_mime?: string | null
   created_at: string
 }
 
@@ -46,6 +46,31 @@ function displayWhatsAppBody(m: Message): string {
   return '—'
 }
 
+function isThreadMediaMessage(m: Message): boolean {
+  return m.message_type === 'image' || m.message_type === 'video'
+}
+
+function ThreadMessageBody({
+  message,
+  allowMetaFallback,
+}: {
+  message: Message
+  allowMetaFallback: boolean
+}) {
+  const fallback = displayWhatsAppBody(message)
+  if (!isThreadMediaMessage(message)) {
+    return <span style={workerStyles.body}>{fallback}</span>
+  }
+  const caption =
+    message.body && !isWhatsAppMediaPlaceholder(message.body, message.message_type) ? message.body : null
+  return (
+    <span style={{ ...workerStyles.body, display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+      <TicketWhatsAppMedia message={message} fallbackText={fallback} allowMetaFallback={allowMetaFallback} />
+      {caption ? <span>{caption}</span> : null}
+    </span>
+  )
+}
+
 type Props = {
   reporterPhone: string
   reporterName?: string | null
@@ -69,9 +94,6 @@ export function TicketWhatsAppThread({
   mode = 'manager',
   workerToken,
   onClose,
-  attachments = [],
-  onRecoverMedia,
-  recoveringMedia = false,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -273,11 +295,6 @@ export function TicketWhatsAppThread({
 
   const isWorker = mode === 'worker'
   const phoneLabel = formatPhoneLocalIl(reporterPhone) ?? reporterPhone
-  const needsMediaRecover =
-    !isWorker &&
-    !!onRecoverMedia &&
-    threadHasUnrecoveredMedia(messages, attachments)
-
   const showEmptyThread = !loading && !loadError && messages.length === 0
 
   if (isWorker) {
@@ -336,7 +353,7 @@ export function TicketWhatsAppThread({
                 <div key={m.id} style={workerStyles.block}>
                   {showDay ? <div style={workerStyles.chip}>{day}</div> : null}
                   <div style={{ ...workerStyles.bubble, ...(outgoing ? workerStyles.out : workerStyles.in) }}>
-                    <span style={workerStyles.body}>{displayWhatsAppBody(m)}</span>
+                    <ThreadMessageBody message={m} allowMetaFallback={false} />
                     <span style={workerStyles.time}>{waClock(m.created_at)}</span>
                   </div>
                 </div>
@@ -420,23 +437,6 @@ export function TicketWhatsAppThread({
         </a>
       </header>
 
-      {needsMediaRecover && (
-        <div style={styles.recoverBar}>
-          <span style={styles.recoverText}>
-            {unrecoveredMediaLabel(messages)} מהשיחה לא צורף לתקלה
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            type="button"
-            loading={recoveringMedia}
-            onClick={() => void onRecoverMedia?.()}
-          >
-            שחזר מ-WhatsApp
-          </Button>
-        </div>
-      )}
-
       {loadError ? (
         <div style={{ ...styles.loadErrorBar, margin: 10 }}>
           <span style={styles.loadErrorText}>{loadError}</span>
@@ -476,7 +476,7 @@ export function TicketWhatsAppThread({
               <div key={m.id} style={workerStyles.block}>
                 {showDay ? <div style={workerStyles.chip}>{day}</div> : null}
                 <div style={{ ...workerStyles.bubble, ...(outgoing ? workerStyles.out : workerStyles.in) }}>
-                  <span style={{ ...workerStyles.body, overflowWrap: 'anywhere' }}>{displayWhatsAppBody(m)}</span>
+                  <ThreadMessageBody message={m} allowMetaFallback />
                   <span style={workerStyles.time}>{waClock(m.created_at)}</span>
                 </div>
               </div>
@@ -655,20 +655,6 @@ const styles: Record<string, CSSProperties> = {
     outline: 'none',
   },
   sendOff: { background: '#b5c0c6', cursor: 'default' },
-  recoverBar: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    margin: 10,
-    padding: '8px 12px',
-    borderRadius: theme.radius.md,
-    background: theme.colors.warningMuted,
-    border: `1px solid ${theme.colors.warning}`,
-    flexShrink: 0,
-  },
-  recoverText: { fontSize: 13, color: theme.colors.textPrimary, fontWeight: 500 },
 }
 
 const workerStyles: Record<string, CSSProperties> = {

@@ -17,6 +17,7 @@ import {
   sendWhatsAppImageTemplateMessageWithCredentials,
   type WhatsAppMetaError,
 } from '@/lib/whatsapp/whatsapp-send'
+import { attachStoredThreadMedia } from '@/lib/whatsapp/whatsapp-thread-media-urls'
 import { insertWhatsAppSendFailure } from '@/lib/errors/error-logs-db'
 import { metaTemplateNameWorkerCompletionPhoto } from '@/lib/whatsapp/meta-whatsapp-pending-actions'
 import { getLogger } from '@/lib/shared/logging'
@@ -328,5 +329,9 @@ export async function listTicketWhatsAppMessages(
 ): Promise<WhatsAppThreadLoadResult> {
   const reporterPhone = await fetchTicketReporterPhone(admin, ticketId, clientId)
   if (!reporterPhone) return { conversation_id: null, messages: [] }
-  return loadWhatsAppThreadForPhone(admin, clientId, reporterPhone)
+  const thread = await loadWhatsAppThreadForPhone(admin, clientId, reporterPhone)
+  return {
+    conversation_id: thread.conversation_id,
+    messages: await attachStoredThreadMedia(admin, clientId, thread.messages),
+  }
 }

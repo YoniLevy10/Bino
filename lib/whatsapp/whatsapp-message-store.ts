@@ -31,7 +31,12 @@ async function findConversationIdByPhone(
 
 export type WhatsAppThreadLoadResult = {
   conversation_id: string | null
-  messages: Awaited<ReturnType<typeof listWhatsAppMessagesForConversation>>
+  messages: Array<
+    Awaited<ReturnType<typeof listWhatsAppMessagesForConversation>>[number] & {
+      media_url?: string | null
+      media_mime?: string | null
+    }
+  >
 }
 import {
   hasDisplayableResidentJoin,
