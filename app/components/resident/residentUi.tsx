@@ -181,8 +181,11 @@ export function ResidentAuthFrame({
   logoUrl?: string | null
   children: ReactNode
 }) {
-  const brand = brandName?.trim() || 'BINO'
+  const brand = brandName?.trim() || 'Bino'
   const building = buildingName?.trim() || null
+  const clientLogo = logoUrl?.trim() || null
+  const subtitle =
+    [brand !== 'Bino' ? brand : null, building].filter(Boolean).join(' · ') || 'אזור הדיירים'
 
   return (
     <div
@@ -193,18 +196,22 @@ export function ResidentAuthFrame({
       <ResidentAmbientWash />
       <div className="resident-auth-stage">
         <header className="resident-auth-brand">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" className="resident-auth-logo" width={56} height={56} />
-          ) : (
-            <div className="resident-auth-mark" aria-hidden>
-              {brand.slice(0, 1).toUpperCase()}
-            </div>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/bino-mark.png"
+            alt="Bino"
+            className="resident-auth-logo"
+            width={120}
+            height={120}
+          />
           <div className="resident-auth-brand-text">
-            <p className="resident-auth-brand-name">{brand}</p>
-            {building ? <p className="resident-auth-building">{building}</p> : null}
+            <p className="resident-auth-brand-name">Bino</p>
+            <p className="resident-auth-building">{subtitle}</p>
           </div>
+          {clientLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={clientLogo} alt={brand} className="resident-auth-client-logo" width={56} height={56} />
+          ) : null}
         </header>
         <ResidentCard className="resident-auth-panel" style={{ padding: '28px 24px' }}>
           {children}
@@ -324,10 +331,10 @@ export function ResidentNavIcon({
   name,
   active,
 }: {
-  name: 'home' | 'payments' | 'tickets' | 'info'
+  name: 'home' | 'payments' | 'tickets' | 'info' | 'chat'
   active?: boolean
 }) {
-  const color = active ? theme.colors.primary : theme.colors.textMuted
+  const color = active ? '#7dd3fc' : '#bfdbfe'
   const common = {
     width: 22,
     height: 22,
@@ -367,6 +374,12 @@ export function ResidentNavIcon({
           <circle cx="12" cy="12" r="8.5" />
           <path d="M12 11v5" />
           <path d="M12 8h.01" />
+        </svg>
+      )
+    case 'chat':
+      return (
+        <svg {...common}>
+          <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H10l-4 3.5V15H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" />
         </svg>
       )
   }
@@ -495,10 +508,10 @@ const residentPrimaryBtnStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   width: '100%',
-  minHeight: 52,
-  padding: '0 16px',
+  minHeight: 56,
+  padding: '0 18px',
   borderRadius: theme.radius.md,
-  fontSize: theme.typography.fontSize.base,
+  fontSize: '1.05rem',
   fontWeight: theme.typography.fontWeight.semibold,
   textDecoration: 'none',
   cursor: 'pointer',
@@ -509,8 +522,8 @@ const residentPrimaryBtnStyle: CSSProperties = {
 const residentFieldStyle: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',
-  minHeight: 52,
-  fontSize: 16,
+  minHeight: 56,
+  fontSize: 17,
   padding: '14px 16px',
   color: theme.colors.textPrimary,
   fontFamily: 'inherit',
@@ -518,7 +531,7 @@ const residentFieldStyle: CSSProperties = {
 
 const residentPageTitleStyle: CSSProperties = {
   margin: 0,
-  fontSize: '1.65rem',
+  fontSize: '1.9rem',
   fontWeight: 700,
   color: theme.colors.textPrimary,
   letterSpacing: '-0.03em',
@@ -554,8 +567,9 @@ export const residentShellStyles = {
     position: 'sticky',
     top: 0,
     zIndex: 20,
-    padding: '12px 16px',
-    paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))',
+    paddingInline: 16,
+    paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))',
+    paddingBottom: 14,
     display: 'flex',
     alignItems: 'center',
     gap: 12,
@@ -613,7 +627,8 @@ export const residentShellStyles = {
   } satisfies CSSProperties,
   main: {
     flex: 1,
-    padding: '16px 16px 0',
+    paddingTop: 16,
+    paddingInline: 16,
     paddingBottom: RESIDENT_TABBAR_CLEARANCE,
     maxWidth: 560,
     width: '100%',
@@ -636,23 +651,23 @@ export const residentShellStyles = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    minHeight: 52,
-    padding: '6px 4px',
+    minHeight: 60,
+    padding: '8px 4px',
     border: 'none',
     background: 'transparent',
     textDecoration: 'none',
     borderRadius: theme.radius.md,
-    color: theme.colors.textMuted,
-    fontSize: 11,
-    fontWeight: 600,
+    color: '#bfdbfe',
+    fontSize: 13,
+    fontWeight: 700,
     cursor: 'pointer',
     fontFamily: 'inherit',
   } satisfies CSSProperties,
   tabItemActive: {
-    color: theme.colors.primary,
+    color: '#7dd3fc',
   } satisfies CSSProperties,
   balanceValue: {
-    fontSize: '2.35rem',
+    fontSize: '2.7rem',
     fontWeight: 700,
     letterSpacing: '-0.03em',
     color: theme.colors.textPrimary,

@@ -21,9 +21,7 @@ export async function GET(req: Request) {
 
   const { data: project, error } = await admin
     .from('projects')
-    .select(
-      'id, name, city, resident_portal_enabled, clients ( id, name, display_name, logo_url )'
-    )
+    .select('id, name, city, client_id, resident_portal_enabled')
     .eq('id', projectId)
     .maybeSingle()
 
@@ -37,12 +35,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'פורטל הדיירים אינו פעיל בבניין זה' }, { status: 403 })
   }
 
-  const client = Array.isArray(project.clients) ? project.clients[0] : project.clients
-  const clientRow = client as {
-    name?: string | null
-    display_name?: string | null
-    logo_url?: string | null
-  } | null
+  const { data: clientRow } = project.client_id
+    ? await admin
+        .from('clients')
+        .select('name, display_name, logo_url')
+        .eq('id', project.client_id)
+        .maybeSingle()
+    : { data: null }
 
   return NextResponse.json({
     project: {
@@ -51,7 +50,7 @@ export async function GET(req: Request) {
       city: project.city,
     },
     client: {
-      name: clientRow?.display_name?.trim() || clientRow?.name?.trim() || 'BINO',
+      name: clientRow?.display_name?.trim() || clientRow?.name?.trim() || 'Bino',
       logo_url: clientRow?.logo_url || null,
     },
   })

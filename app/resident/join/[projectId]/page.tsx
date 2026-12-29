@@ -3,6 +3,7 @@
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
+import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import {
   ResidentAlert,
   ResidentAuthFrame,
@@ -55,7 +56,7 @@ function ResidentJoinInner() {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `/api/public/resident-portal/join-meta?project_id=${encodeURIComponent(projectId)}`
         )
         const json = (await res.json()) as JoinMeta & { error?: string }

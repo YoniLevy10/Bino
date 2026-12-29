@@ -8,6 +8,7 @@ import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
 import {
   ResidentAlert,
   ResidentMuted,
+  ResidentNavIcon,
   ResidentPrimaryButton,
   residentShellStyles,
 } from '@/app/components/resident/residentUi'
@@ -53,10 +54,10 @@ type HomePayload = {
 }
 
 const QUICK_ACTIONS = [
-  { href: '/resident/tickets', label: 'תקלות', hint: 'פתיחה ומעקב', badgeKey: 'tickets' as const },
-  { href: '/resident/decisions', label: 'אישורים', hint: 'חתימות והצבעה', badgeKey: 'approvals' as const },
-  { href: '/resident/information', label: 'מידע', hint: 'הודעות ומסמכים', badgeKey: null },
-  { href: '/resident/chat', label: 'צ׳אט', hint: 'שאלה לוועד', badgeKey: null },
+  { href: '/resident/tickets', label: 'תקלות', hint: 'פתיחה ומעקב', badgeKey: 'tickets' as const, tone: 'tickets', icon: 'tickets' as const },
+  { href: '/resident/decisions', label: 'אישורים', hint: 'חתימות והצבעה', badgeKey: 'approvals' as const, tone: 'approvals', icon: 'info' as const },
+  { href: '/resident/information', label: 'מידע', hint: 'הודעות ומסמכים', badgeKey: null, tone: 'info', icon: 'info' as const },
+  { href: '/resident/chat', label: 'צ׳אט', hint: 'שאלה לוועד', badgeKey: null, tone: 'chat', icon: 'chat' as const },
 ] as const
 
 function amenityHours(a: HomePayload['amenitiesToday'][number]): string {
@@ -128,7 +129,10 @@ export default function ResidentHomePage() {
             <div id="resident-home-balance-label" className="resident-home-balance-label">
               יתרה לתשלום
             </div>
-            <div className="resident-home-balance-value" style={residentShellStyles.balanceValue}>
+            <div
+              className="resident-home-balance-value"
+              style={{ ...residentShellStyles.balanceValue, color: '#fff' }}
+            >
               ₪{balance.toLocaleString('he-IL')}
             </div>
             {data.nextCharge ? (
@@ -148,7 +152,10 @@ export default function ResidentHomePage() {
             <div id="resident-home-ops-label" className="resident-home-balance-label">
               תקלות פתוחות
             </div>
-            <div className="resident-home-ops-value" style={residentShellStyles.balanceValue}>
+            <div
+              className="resident-home-ops-value"
+              style={{ ...residentShellStyles.balanceValue, color: '#fff' }}
+            >
               {openTicketsCount}
             </div>
             {openTickets.length > 0 ? (
@@ -201,10 +208,14 @@ export default function ResidentHomePage() {
               key={action.href}
               href={action.href}
               className="resident-home-action resident-btn-press"
+              data-tone={action.tone}
               aria-label={
                 badgeCount > 0 ? `${action.label} — ${badgeCount} פעילים` : undefined
               }
             >
+              <span className="resident-home-action-icon" aria-hidden>
+                <ResidentNavIcon name={action.icon} active />
+              </span>
               <span className="resident-home-action-label-row">
                 <span className="resident-home-action-label">{action.label}</span>
                 {badgeCount > 0 ? (

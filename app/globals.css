@@ -1043,7 +1043,114 @@ body.wa-sheet-open [data-app-main] {
 }
 
 .resident-shell {
-  --resident-tabbar-height: 78px;
+  --resident-tabbar-height: 88px;
+}
+
+.resident-shell .lg-chrome.resident-shell-header {
+  background: linear-gradient(135deg, #071433 0%, #0d2a6b 58%, #123a8c 100%);
+  box-shadow: 0 12px 28px rgba(7, 20, 51, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.resident-shell .lg-tabbar {
+  background: #071433;
+  box-shadow: 0 14px 32px rgba(7, 20, 51, 0.35);
+}
+
+.resident-shell .lg-nav-active {
+  background: rgba(56, 189, 248, 0.18);
+}
+
+.resident-shell-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  object-fit: contain;
+  background: #071433;
+  flex-shrink: 0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.resident-shell-brand {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.resident-shell-place {
+  margin-top: 2px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  line-height: 1.3;
+}
+
+.resident-shell-client {
+  margin-top: 1px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #dbeafe;
+  line-height: 1.3;
+}
+
+.resident-shell-client-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.resident-shell-logout {
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.resident-shell-apartment {
+  padding: 12px 14px;
+  border-radius: 18px;
+  box-sizing: border-box;
+  border: 1px solid #93c5fd;
+  background: #fff;
+}
+
+.resident-shell-apartment-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.resident-shell-apartment-select {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+  padding: 10px 12px;
+  color: #0f172a;
+}
+
+@media (min-width: 768px) {
+  .resident-shell-logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 22px;
+  }
+
+  .resident-shell-brand {
+    font-size: 1.6rem;
+  }
 }
 
 .worker-shell-scroll {
@@ -1578,11 +1685,9 @@ body.wa-sheet-open [data-app-main] {
 /* —— Resident portal auth / ambient polish —— */
 .resident-ambient-wash {
   background:
-    radial-gradient(1180px 700px at 94% -12%, rgba(37, 99, 235, 0.44), transparent 60%),
-    radial-gradient(960px 600px at -12% 110%, rgba(90, 200, 250, 0.4), transparent 56%),
-    radial-gradient(720px 480px at 48% 20%, rgba(64, 156, 255, 0.2), transparent 62%),
-    radial-gradient(640px 420px at 48% 22%, rgba(255, 255, 255, 0.55), transparent 64%),
-    linear-gradient(165deg, #d5e4f6 0%, #e8eef7 48%, #dfe7f2 100%);
+    radial-gradient(900px 420px at 100% -8%, rgba(34, 211, 238, 0.28), transparent 58%),
+    radial-gradient(820px 480px at -10% 108%, rgba(37, 99, 235, 0.22), transparent 55%),
+    linear-gradient(180deg, #dbeafe 0%, #eff6ff 36%, #f8fbff 100%);
 }
 
 .resident-ambient-grain {
@@ -1597,32 +1702,60 @@ body.wa-sheet-open [data-app-main] {
 .resident-auth-shell {
   padding: calc(28px + env(safe-area-inset-top, 0px)) 20px
     calc(28px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(900px 380px at 50% -60px, rgba(34, 211, 238, 0.28), transparent 68%),
+    linear-gradient(180deg, #0b1f4a 0%, #123a8c 28%, #dbeafe 28.1%, #eff6ff 100%);
+}
+
+.resident-auth-shell .resident-ambient-wash {
+  background:
+    radial-gradient(820px 360px at 50% -80px, rgba(34, 211, 238, 0.22), transparent 60%),
+    linear-gradient(180deg, #dbeafe 0%, #eff6ff 42%, #f8fbff 100%);
 }
 
 .resident-auth-stage {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   margin: 0 auto;
   animation: resident-auth-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .resident-auth-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 14px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
+  padding: 28px 20px 22px;
+  border-radius: 28px;
+  background:
+    radial-gradient(280px 120px at 80% 0%, rgba(34, 211, 238, 0.28), transparent 62%),
+    linear-gradient(145deg, #071433 0%, #123a8c 100%);
+  box-shadow: 0 18px 40px rgba(7, 20, 51, 0.28);
   animation: resident-auth-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
 .resident-auth-logo,
 .resident-auth-mark {
+  width: 120px;
+  height: 120px;
+  border-radius: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: #071433;
+  box-shadow: 0 18px 40px rgba(7, 20, 51, 0.35);
+}
+
+.resident-auth-client-logo {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  flex-shrink: 0;
   object-fit: contain;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .resident-auth-mark {
@@ -1630,7 +1763,7 @@ body.wa-sheet-open [data-app-main] {
   place-items: center;
   color: #fff;
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: 2.2rem;
   letter-spacing: -0.02em;
   background: linear-gradient(180deg, #3b9bff 0%, #007aff 46%, #0071eb 100%);
   box-shadow:
@@ -1641,32 +1774,121 @@ body.wa-sheet-open [data-app-main] {
 
 .resident-auth-brand-name {
   margin: 0;
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-size: 2rem;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  color: #1a1a2e;
+  color: #fff;
   line-height: 1.15;
 }
 
 .resident-auth-building {
-  margin: 4px 0 0;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: #5c5c66;
+  margin: 6px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #7dd3fc;
   line-height: 1.3;
 }
 
 .resident-auth-panel {
   animation: resident-auth-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  background: #fff !important;
+  border: 1px solid #93c5fd;
+  box-shadow: 0 18px 40px rgba(7, 20, 51, 0.16);
 }
 
 .resident-auth-foot {
   margin: 18px 0 0;
   text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(60, 60, 67, 0.55);
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e3a8a;
   letter-spacing: 0.01em;
+}
+
+.resident-public-page {
+  min-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 16px
+    calc(32px + env(safe-area-inset-bottom, 0px));
+  color: #0f172a;
+  font-family: var(--font-heebo), Heebo, sans-serif;
+  background:
+    radial-gradient(1100px 380px at 50% -60px, rgba(37, 99, 235, 0.32), transparent 68%),
+    linear-gradient(180deg, #dbeafe 0%, #eff6ff 34%, #f8fafc 100%);
+}
+
+.resident-public-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.resident-public-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.resident-public-logo {
+  width: 104px;
+  height: 104px;
+  border-radius: 28px;
+  object-fit: contain;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.22);
+}
+
+.resident-public-brand-name {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.resident-public-kicker {
+  margin: 6px 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.resident-public-card {
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  border-radius: 28px;
+  padding: 28px 24px;
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.12);
+}
+
+.resident-public-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 2px dashed #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resident-public-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
 }
 
 .resident-btn-press:active:not(:disabled) {
@@ -1684,12 +1906,12 @@ body.wa-sheet-open [data-app-main] {
 .resident-otp-cell {
   display: grid;
   place-items: center;
-  min-height: 52px;
-  border-radius: 14px;
+  min-height: 60px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.68);
   border: 0.5px solid rgba(0, 60, 140, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  font-size: 1.35rem;
+  font-size: 1.55rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #1a1a2e;
@@ -1782,35 +2004,40 @@ body.wa-sheet-open [data-app-main] {
 
 .resident-home-hero {
   position: relative;
-  padding: 4px 2px 2px;
+  padding: 22px 20px 20px;
+  border-radius: 24px;
+  background:
+    radial-gradient(420px 180px at 100% 0%, rgba(34, 211, 238, 0.28), transparent 60%),
+    linear-gradient(145deg, #071433 0%, #123a8c 100%);
+  box-shadow: 0 18px 40px rgba(7, 20, 51, 0.28);
   animation: resident-home-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .resident-home-kicker {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 600;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
   letter-spacing: 0.04em;
-  color: rgba(60, 60, 67, 0.62);
+  color: #7dd3fc;
 }
 
 .resident-home-greeting {
   margin: 0 0 18px;
-  font-size: clamp(1.55rem, 4vw, 2rem);
-  font-weight: 700;
+  font-size: clamp(1.9rem, 5vw, 2.5rem);
+  font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: #1a1a2e;
+  line-height: 1.12;
+  color: #fff;
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .resident-home-greeting-sub {
   display: block;
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: 1.15rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
-  color: #5c5c66;
+  color: #7dd3fc;
 }
 
 .resident-home-balance,
@@ -1835,26 +2062,31 @@ body.wa-sheet-open [data-app-main] {
   gap: 2px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 0.5px solid rgba(0, 60, 140, 0.1);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(125, 211, 252, 0.28);
 }
 
 .resident-home-ops-ticket {
   font-size: 13px;
   font-weight: 650;
-  color: #1a1a2e;
+  color: #fff;
 }
 
 .resident-home-ops-desc {
   font-size: 13px;
   line-height: 1.4;
-  color: rgba(60, 60, 67, 0.72);
+  color: #dbeafe;
 }
 
 .resident-home-balance-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(60, 60, 67, 0.7);
+  font-size: 15px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.resident-home-hero .resident-home-balance-value,
+.resident-home-hero .resident-home-ops-value {
+  color: #fff;
 }
 
 .resident-home-balance-value {
@@ -1865,11 +2097,11 @@ body.wa-sheet-open [data-app-main] {
   margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.45;
-  color: #3c3c43;
+  color: #dbeafe;
 }
 
 .resident-home-balance-meta.muted {
-  color: rgba(60, 60, 67, 0.55);
+  color: #bfdbfe;
 }
 
 .resident-home-balance-cta {
@@ -1886,16 +2118,38 @@ body.wa-sheet-open [data-app-main] {
 
 .resident-home-action {
   display: grid;
-  gap: 4px;
-  padding: 14px 14px 13px;
+  gap: 8px;
+  padding: 18px 16px 16px;
   text-decoration: none;
   color: inherit;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 0.5px solid rgba(0, 60, 140, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #93c5fd;
+  box-shadow: 0 12px 28px rgba(7, 20, 51, 0.1);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-  min-height: 72px;
+  min-height: 108px;
+}
+
+.resident-home-action-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #2563eb;
+}
+
+.resident-home-action[data-tone='approvals'] .resident-home-action-icon {
+  background: #0f766e;
+}
+
+.resident-home-action[data-tone='info'] .resident-home-action-icon {
+  background: #0369a1;
+}
+
+.resident-home-action[data-tone='chat'] .resident-home-action-icon {
+  background: #1e3a8a;
 }
 
 .resident-home-action-label-row {
@@ -1907,9 +2161,9 @@ body.wa-sheet-open [data-app-main] {
 }
 
 .resident-home-action-label {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1a1a2e;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
   line-height: 1.25;
 }
 
@@ -1930,9 +2184,9 @@ body.wa-sheet-open [data-app-main] {
 }
 
 .resident-home-action-hint {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(60, 60, 67, 0.58);
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
   line-height: 1.3;
 }
 
@@ -2002,15 +2256,18 @@ body.wa-sheet-open [data-app-main] {
 }
 
 .resident-home-section {
-  padding-top: 4px;
-  border-top: 1px solid rgba(26, 26, 46, 0.08);
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #93c5fd;
+  box-shadow: 0 12px 28px rgba(7, 20, 51, 0.08);
 }
 
 .resident-home-section-title {
   margin: 0 0 10px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #1a1a2e;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
   letter-spacing: -0.01em;
 }
 
@@ -2069,12 +2326,7 @@ body.wa-sheet-open [data-app-main] {
 }
 
 .resident-home.is-desktop .resident-home-section {
-  border-top: none;
-  padding: 18px 18px 16px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 0.5px solid rgba(0, 60, 140, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  padding: 20px 20px 18px;
 }
 
 .resident-home.is-desktop .resident-home-balance-cta {
@@ -2084,8 +2336,8 @@ body.wa-sheet-open [data-app-main] {
 @media (hover: hover) {
   .resident-home-action:hover {
     transform: translateY(-1px);
-    background: rgba(255, 255, 255, 0.78);
-    border-color: rgba(0, 90, 200, 0.22);
+    background: #eff6ff;
+    border-color: #2563eb;
   }
 }
 

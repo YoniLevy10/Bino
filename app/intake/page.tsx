@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { toast, asyncHandler, validateResponse } from '@/lib/errors/error-handler'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { LoadingSpinner } from '../components/ui'
+import { ResidentPublicPage } from '@/app/components/resident/ResidentPublicPage'
 
 type ProjectRow = {
   id: string
@@ -148,23 +149,12 @@ function IntakePageContent() {
   }
 
   return (
-    <main style={styles.page} dir="rtl">
-      <div style={styles.wrapper}>
-        <div style={styles.brandRow}>
-          {/* Prefer clients.logo_url; otherwise same app icon as dashboard sidebar (not red B). */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={branding?.logo_url || '/bino-mark.png'}
-            alt={branding?.name?.trim() || 'Bino'}
-            style={styles.logoImage}
-          />
-          <div>
-            <div style={styles.brandTitle}>{branding?.name?.trim() || 'Bino'}</div>
-            <div style={styles.brandSubtitle}>רישום דייר לבניין</div>
-          </div>
-        </div>
-
-        <div style={styles.card}>
+    <ResidentPublicPage
+      brandName={branding?.name?.trim() || 'Bino'}
+      logoUrl={branding?.logo_url}
+      kicker="רישום דייר לבניין"
+    >
+        <div className="resident-public-card" style={styles.card}>
           <div style={styles.headerBlock}>
             <h1 style={styles.title}>רישום דייר — טופס קצר</h1>
             <p style={styles.subtitle}>
@@ -298,8 +288,7 @@ function IntakePageContent() {
             הפרטים ישמשו את הנהלת הבניין לעדכונים ותיאום תחזוקה בלבד.
           </div>
         </div>
-      </div>
-    </main>
+    </ResidentPublicPage>
   )
 }
 
@@ -318,64 +307,25 @@ export default function IntakePage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: {
-    height: '100dvh',
-    overflow: 'auto',
-    overscrollBehavior: 'contain',
-    WebkitOverflowScrolling: 'touch',
-    background: 'linear-gradient(180deg, #F5F6F8 0%, #EEF1F4 100%)',
-    fontFamily: 'Heebo, Assistant, Arial, Helvetica, sans-serif',
-    padding: '32px 16px',
-    paddingTop: 'calc(32px + env(safe-area-inset-top))',
-    color: '#111827',
-  },
-  wrapper: {
-    maxWidth: '560px',
-    margin: '0 auto',
-  },
-  brandRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    marginBottom: '20px',
-  },
-  logoImage: {
-    width: '48px',
-    height: '48px',
-    borderRadius: '12px',
-    objectFit: 'contain',
-    background: '#FFFFFF',
-    border: '1px solid #E5E7EB',
-    flexShrink: 0,
-  },
-  brandTitle: {
-    fontSize: '20px',
-    fontWeight: 800,
-  },
-  brandSubtitle: {
-    fontSize: '13px',
-    color: '#6B7280',
-  },
   card: {
-    background: '#FFFFFF',
-    border: '1px solid #E5E7EB',
-    borderRadius: '24px',
-    padding: '24px',
-    boxShadow: '0 12px 30px rgba(17, 24, 39, 0.06)',
+    background: 'transparent',
+    border: 'none',
+    boxShadow: 'none',
+    padding: 0,
   },
   headerBlock: {
     marginBottom: '20px',
   },
   title: {
     margin: 0,
-    fontSize: '28px',
+    fontSize: '2.05rem',
     fontWeight: 800,
     lineHeight: 1.15,
   },
   subtitle: {
     margin: '10px 0 0 0',
     color: '#6B7280',
-    fontSize: '15px',
+    fontSize: '17px',
     lineHeight: 1.6,
   },
   projectInfo: {
@@ -383,10 +333,10 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: '12px',
-    padding: '14px 16px',
-    borderRadius: '14px',
-    background: '#F9FAFB',
-    border: '1px solid #E5E7EB',
+    padding: '16px 18px',
+    borderRadius: '16px',
+    background: '#EFF6FF',
+    border: '1px solid #BFDBFE',
     marginBottom: '18px',
     flexWrap: 'wrap',
   },
@@ -409,21 +359,21 @@ const styles: Record<string, React.CSSProperties> = {
     gap: '8px',
   },
   label: {
-    fontSize: '14px',
+    fontSize: '16px',
     fontWeight: 700,
-    color: '#374151',
+    color: '#1E3A8A',
   },
   input: {
     width: '100%',
-    padding: '14px 16px',
-    borderRadius: '12px',
-    border: '1px solid #D1D5DB',
+    padding: '16px 18px',
+    borderRadius: '16px',
+    border: '1px solid #93C5FD',
     background: '#FFFFFF',
-    fontSize: '15px',
-    color: '#111827',
+    fontSize: '17px',
+    color: '#0F172A',
     outline: 'none',
     boxSizing: 'border-box',
-    minHeight: '44px',
+    minHeight: '56px',
   },
   radioRow: {
     display: 'flex',
@@ -440,14 +390,14 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
   submitButton: {
-    background: '#111827',
+    background: '#2563EB',
     color: '#FFFFFF',
-    border: '1px solid #111827',
-    borderRadius: '12px',
-    padding: '14px 18px',
-    fontSize: '15px',
+    border: '1px solid #2563EB',
+    borderRadius: '16px',
+    padding: '16px 18px',
+    fontSize: '18px',
     fontWeight: 800,
-    minHeight: '44px',
+    minHeight: '56px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

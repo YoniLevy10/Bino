@@ -15,7 +15,7 @@ function ResidentLoginNotice() {
   const noAccess = searchParams.get('error') === 'no_access'
 
   return (
-    <ResidentAuthFrame brandName="BINO">
+    <ResidentAuthFrame brandName="Bino">
       <ResidentPageTitle>כניסה לפורטל הדיירים</ResidentPageTitle>
       <ResidentMuted style={{ margin: '10px 0 0' }}>
         הכניסה אפשרית רק דרך הקישור הייעודי לבניין. חברת הניהול שולחת את הקישור, ובתוכו מזינים

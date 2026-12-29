@@ -87,7 +87,7 @@ export default function ResidentDemoLoginPage() {
   }
 
   return (
-    <ResidentAuthFrame brandName="BINO">
+    <ResidentAuthFrame brandName="Bino">
       <ResidentPageTitle>כניסת QA לפורטל דיירים</ResidentPageTitle>
       <ResidentMuted style={{ margin: '10px 0 18px' }}>
         נתיב פרטי לשרת פיתוח בלבד — יוצר סשן לדייר DEMO בבניין QA Hub (סביון) בלי SMS. לא פעיל

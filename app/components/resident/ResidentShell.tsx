@@ -13,7 +13,6 @@ import {
   ResidentMuted,
   ResidentNavIcon,
   residentShellStyles,
-  residentTheme,
 } from '@/app/components/resident/residentUi'
 import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
 
@@ -211,7 +210,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
         className="lg-chrome resident-shell-header"
         style={{
           ...residentShellStyles.header,
-          ...(isMobile ? null : { paddingInline: 28, paddingBlock: 16 }),
+          ...(isMobile ? null : { paddingInline: 28, paddingTop: 16, paddingBottom: 16 }),
         }}
       >
         <div
@@ -224,41 +223,35 @@ export function ResidentShell({ children }: { children: ReactNode }) {
             ...(isMobile ? null : residentShellStyles.headerInnerWide),
           }}
         >
-          {active?.client_logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={active.client_logo_url}
-              alt=""
-              width={isMobile ? 36 : 44}
-              height={isMobile ? 36 : 44}
-              style={{
-                borderRadius: residentTheme.radius.md,
-                objectFit: 'contain',
-                width: isMobile ? 36 : 44,
-                height: isMobile ? 36 : 44,
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                ...residentShellStyles.logoMark,
-                ...(isMobile ? null : { width: 44, height: 44, fontSize: 17 }),
-              }}
-            >
-              B
-            </div>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/bino-mark.png"
+            alt="Bino"
+            className="resident-shell-logo"
+            width={80}
+            height={80}
+          />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={residentShellStyles.eyebrow}>אזור אישי לדייר</div>
-            <div style={{ ...residentShellStyles.title, ...(isMobile ? null : { fontSize: '1.15rem' }) }}>
-              {active?.client_name || 'פורטל דיירים'}
-            </div>
-            <div style={residentShellStyles.subtitle}>
-              {active?.project_name || '—'}
+            <div className="resident-shell-brand">Bino</div>
+            <div className="resident-shell-place">
+              {active?.project_name || 'אזור הדיירים'}
               {active?.apartment_number ? ` · דירה ${active.apartment_number}` : ''}
             </div>
+            {active?.client_name ? (
+              <div className="resident-shell-client">{active.client_name}</div>
+            ) : null}
           </div>
-          <button type="button" onClick={() => void signOut()} style={residentShellStyles.headerAction}>
+          {active?.client_logo_url?.trim() ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={active.client_logo_url.trim()}
+              alt={active.client_name || 'חברת הניהול'}
+              className="resident-shell-client-logo"
+              width={44}
+              height={44}
+            />
+          ) : null}
+          <button type="button" onClick={() => void signOut()} className="resident-shell-logout">
             יציאה
           </button>
         </div>
@@ -266,30 +259,18 @@ export function ResidentShell({ children }: { children: ReactNode }) {
 
       {memberships.length > 1 ? (
         <div
-          className="lg-glass"
+          className="lg-glass resident-shell-apartment"
           style={{
-            margin: isMobile ? '8px 16px 0' : '12px auto 0',
+            margin: isMobile ? '10px 16px 0' : '14px auto 0',
             maxWidth: isMobile ? undefined : 880,
             width: isMobile ? undefined : 'calc(100% - 56px)',
-            padding: '10px 12px',
-            borderRadius: residentTheme.radius.lg,
-            boxSizing: 'border-box',
           }}
         >
-          <label style={{ fontSize: 12, color: residentTheme.colors.textMuted, display: 'block', marginBottom: 4 }}>
-            בחירת דירה
-          </label>
+          <label className="resident-shell-apartment-label">בחירת דירה</label>
           <select
-            className="lg-field"
+            className="lg-field resident-shell-apartment-select"
             value={active?.id || ''}
             onChange={(e) => void selectMembership(e.target.value)}
-            style={{
-              width: '100%',
-              minHeight: 44,
-              fontSize: 16,
-              padding: '8px 12px',
-              color: residentTheme.colors.textPrimary,
-            }}
           >
             {memberships.map((m) => (
               <option key={m.id} value={m.id}>

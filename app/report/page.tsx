@@ -15,6 +15,7 @@ import {
   REPORTER_PHONE_ERROR,
 } from '@/lib/residents/report-reporter-contact'
 import { LoadingSpinner } from '../components/ui'
+import { ResidentPublicPage } from '@/app/components/resident/ResidentPublicPage'
 
 type ProjectRow = {
   id: string
@@ -305,23 +306,8 @@ function ReportPageContent() {
   const brandName = branding?.name?.trim() || 'Bino'
 
   return (
-    <main style={styles.page} dir="rtl">
-      <div style={styles.wrapper}>
-        <div style={styles.brandRow}>
-          {/* Prefer clients.logo_url; otherwise platform Bino icon. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={branding?.logo_url || '/bino-mark.png'}
-            alt={brandName}
-            style={styles.logoImage}
-          />
-          <div>
-            <div style={styles.brandTitle}>{brandName}</div>
-            <div style={styles.brandSubtitle}>דיווח תקלה</div>
-          </div>
-        </div>
-
-        <div style={styles.card}>
+    <ResidentPublicPage brandName={brandName} logoUrl={branding?.logo_url} kicker="דיווח תקלה">
+        <div className="resident-public-card" style={styles.card}>
           <div style={styles.headerBlock}>
             <h1 style={styles.title}>דיווח תקלה</h1>
             <p style={styles.subtitle}>
@@ -497,14 +483,17 @@ function ReportPageContent() {
               <p style={styles.fieldHint}>
                 עד {MAX_FILES} קבצים. תמונה עד 5MB, סרטון עד 15MB.
               </p>
-              <input
-                id="images"
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-                onChange={handleFileSelect}
-                style={styles.fileInput}
-              />
+              <label className="resident-public-file">
+                בחירת תמונות או סרטונים
+                <input
+                  id="images"
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                  onChange={handleFileSelect}
+                  aria-label="בחירת תמונות או סרטונים"
+                />
+              </label>
               {imageUploadError && <div style={styles.errorBox}>{imageUploadError}</div>}
               {selectedFiles.length > 0 && (
                 <div style={styles.filePreviewContainer}>
@@ -561,8 +550,7 @@ function ReportPageContent() {
             </Link>
           </div>
         </div>
-      </div>
-    </main>
+    </ResidentPublicPage>
   )
 }
 
@@ -575,63 +563,25 @@ export default function ReportPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: {
-    height: '100dvh',
-    overflow: 'auto',
-    overscrollBehavior: 'contain',
-    WebkitOverflowScrolling: 'touch',
-    background: 'linear-gradient(180deg, #F5F6F8 0%, #EEF1F4 100%)',
-    fontFamily: 'Inter, Arial, Helvetica, sans-serif',
-    padding: '32px 16px',
-    paddingTop: 'calc(32px + env(safe-area-inset-top))',
-    color: '#111827',
-  },
-  wrapper: {
-    maxWidth: '720px',
-    margin: '0 auto',
-  },
-  brandRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    marginBottom: '20px',
-  },
-  logoImage: {
-    width: '44px',
-    height: '44px',
-    borderRadius: '12px',
-    objectFit: 'contain',
-    background: '#FFFFFF',
-    border: '1px solid #E5E7EB',
-  },
-  brandTitle: {
-    fontSize: '20px',
-    fontWeight: 800,
-  },
-  brandSubtitle: {
-    fontSize: '13px',
-    color: '#6B7280',
-  },
   card: {
-    background: '#FFFFFF',
-    border: '1px solid #E5E7EB',
-    borderRadius: '24px',
-    padding: '24px',
-    boxShadow: '0 12px 30px rgba(17, 24, 39, 0.06)',
+    background: 'transparent',
+    border: 'none',
+    boxShadow: 'none',
+    padding: 0,
   },
   headerBlock: {
     marginBottom: '20px',
   },
   title: {
     margin: 0,
-    fontSize: '32px',
+    fontSize: '2.15rem',
     fontWeight: 800,
     lineHeight: 1.1,
   },
   subtitle: {
     margin: '10px 0 0 0',
     color: '#6B7280',
-    fontSize: '15px',
+    fontSize: '17px',
     lineHeight: 1.6,
   },
   projectInfo: {
@@ -639,10 +589,10 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: '12px',
-    padding: '14px 16px',
-    borderRadius: '14px',
-    background: '#F9FAFB',
-    border: '1px solid #E5E7EB',
+    padding: '16px 18px',
+    borderRadius: '16px',
+    background: '#EFF6FF',
+    border: '1px solid #BFDBFE',
     marginBottom: '18px',
     flexWrap: 'wrap',
   },
@@ -654,9 +604,9 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: '0.04em',
   },
   projectValue: {
-    fontSize: '16px',
+    fontSize: '18px',
     fontWeight: 800,
-    color: '#111827',
+    color: '#1E3A8A',
   },
   form: {
     display: 'grid',
@@ -684,9 +634,9 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#B91C3C',
   },
   label: {
-    fontSize: '14px',
+    fontSize: '16px',
     fontWeight: 700,
-    color: '#374151',
+    color: '#1E3A8A',
   },
   searchContainer: {
     position: 'relative',
@@ -694,15 +644,15 @@ const styles: Record<string, React.CSSProperties> = {
   },
   input: {
     width: '100%',
-    padding: '14px 16px',
-    borderRadius: '12px',
-    border: '1px solid #D1D5DB',
+    padding: '16px 18px',
+    borderRadius: '16px',
+    border: '1px solid #93C5FD',
     background: '#FFFFFF',
-    fontSize: '15px',
-    color: '#111827',
+    fontSize: '17px',
+    color: '#0F172A',
     outline: 'none',
     boxSizing: 'border-box',
-    minHeight: '44px',
+    minHeight: '56px',
     display: 'flex',
     alignItems: 'center',
   },
@@ -756,9 +706,9 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '8px',
   },
   infoBox: {
-    background: '#F0F9FF',
-    color: '#0369A1',
-    border: '1px solid #BAE6FD',
+    background: '#DBEAFE',
+    color: '#1D4ED8',
+    border: '1px solid #93C5FD',
     borderRadius: '12px',
     padding: '14px 16px',
     marginBottom: '16px',
@@ -766,27 +716,27 @@ const styles: Record<string, React.CSSProperties> = {
   },
   textarea: {
     width: '100%',
-    padding: '14px 16px',
-    borderRadius: '12px',
-    border: '1px solid #D1D5DB',
+    padding: '16px 18px',
+    borderRadius: '16px',
+    border: '1px solid #93C5FD',
     background: '#FFFFFF',
-    fontSize: '15px',
-    color: '#111827',
+    fontSize: '17px',
+    color: '#0F172A',
     outline: 'none',
     resize: 'vertical',
     boxSizing: 'border-box',
-    fontFamily: 'Inter, Arial, Helvetica, sans-serif',
-    minHeight: '120px',
+    fontFamily: 'inherit',
+    minHeight: '140px',
   },
   submitButton: {
-    background: '#111827',
+    background: '#2563EB',
     color: '#FFFFFF',
-    border: '1px solid #111827',
-    borderRadius: '12px',
-    padding: '14px 18px',
-    fontSize: '15px',
+    border: '1px solid #2563EB',
+    borderRadius: '16px',
+    padding: '16px 18px',
+    fontSize: '18px',
     fontWeight: 800,
-    minHeight: '44px',
+    minHeight: '56px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -820,9 +770,10 @@ const styles: Record<string, React.CSSProperties> = {
     marginTop: '18px',
   },
   backLink: {
-    color: '#111827',
+    color: '#1D4ED8',
     fontWeight: 700,
     textDecoration: 'none',
+    fontSize: '16px',
   },
   fieldHint: {
     fontSize: '13px',

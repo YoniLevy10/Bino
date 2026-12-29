@@ -59,7 +59,7 @@ function AcceptInviteInner() {
   }, [token, router])
 
   return (
-    <ResidentAuthFrame brandName="BINO">
+    <ResidentAuthFrame brandName="Bino">
       <ResidentPageTitle>אישור הזמנה</ResidentPageTitle>
       {status === 'working' ? (
         <ResidentMuted style={{ marginTop: 12 }}>מאמתים הזמנה…</ResidentMuted>
