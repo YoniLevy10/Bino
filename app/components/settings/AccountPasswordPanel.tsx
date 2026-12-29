@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type FormEvent } from 'react'
 import { Button, theme } from '@/app/components/ui'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -10,7 +10,13 @@ import {
 } from '@/lib/account/login-link'
 
 /** Lets the signed-in user set or replace their own password. */
-export function AccountPasswordPanel() {
+export function AccountPasswordPanel({
+  onDone,
+}: {
+  /** Set when shown as the first-login prompt. */
+  onDone?: (saved: boolean) => void
+} = {}) {
+  const titleId = useId()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -32,7 +38,7 @@ export function AccountPasswordPanel() {
     if (invalid) return
     setBusy(true)
     try {
-      const { error: updateError } = await createClient().auth.updateUser({ password })
+      const { error: updateError } = await createClient().auth.updateUser({ password, data: { password_set: true } })
       if (updateError) {
         setError(passwordUpdateErrorHe(updateError))
         return
@@ -40,6 +46,7 @@ export function AccountPasswordPanel() {
       setPassword('')
       setConfirm('')
       setSaved(true)
+      onDone?.(true)
     } catch {
       setError(passwordUpdateErrorHe({}))
     } finally {
@@ -48,16 +55,19 @@ export function AccountPasswordPanel() {
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} style={styles.card}>
+    <form onSubmit={(e) => void save(e)} style={onDone ? styles.prompt : styles.card} aria-labelledby={titleId}>
       <div>
-        <h2 style={styles.title}>סיסמת כניסה</h2>
+        <h2 id={titleId} style={onDone ? { ...styles.title, fontSize: 20 } : styles.title}>
+          {onDone ? 'בחרו סיסמה לחשבון' : 'סיסמת כניסה'}
+        </h2>
         <p style={styles.hint}>
           {email ? (
             <>
               מחוברים בתור <bdi dir="ltr">{email}</bdi>.{' '}
             </>
           ) : null}
-          קבעו סיסמה כדי להיכנס בלי לחכות למייל. אם כבר יש לכם סיסמה, היא תוחלף.
+          קבעו סיסמה כדי להיכנס בפעם הבאה בלי לחכות למייל.
+          {onDone ? null : ' אם כבר יש לכם סיסמה, היא תוחלף.'}
         </p>
       </div>
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
@@ -96,10 +106,15 @@ export function AccountPasswordPanel() {
           הסיסמה נשמרה. מעכשיו אפשר להיכנס איתה.
         </p>
       ) : null}
-      <div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <Button type="submit" variant="primary" loading={busy} disabled={busy}>
           שמירת סיסמה
         </Button>
+        {onDone ? (
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(false)}>
+            אחר כך
+          </Button>
+        ) : null}
       </div>
     </form>
   )
@@ -116,6 +131,7 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: theme.radius.md,
     background: theme.colors.surfaceElevated,
   },
+  prompt: { display: 'flex', flexDirection: 'column', gap: 14, padding: 24 },
   title: { margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: theme.colors.textPrimary },
   hint: { margin: 0, fontSize: 13, lineHeight: 1.55, color: theme.colors.textMuted },
   field: { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 650 },

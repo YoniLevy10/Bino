@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
-import { safeNextPath } from '@/lib/account/login-link'
+import { queuePasswordPrompt, safeNextPath } from '@/lib/account/login-link'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 
 const EXPIRED = 'הקישור פג או שכבר נוצל. בקשו קישור חדש.'
@@ -35,7 +35,7 @@ export function MagicLinkClient() {
       }
 
       if (access_token && refresh_token) {
-        const { error: sessionError } = await supabase.auth.setSession({
+        const { data: signedIn, error: sessionError } = await supabase.auth.setSession({
           access_token,
           refresh_token,
         })
@@ -43,6 +43,7 @@ export function MagicLinkClient() {
           if (!cancelled) setError(EXPIRED)
           return
         }
+        queuePasswordPrompt(signedIn.user?.user_metadata)
       } else {
         const { data } = await supabase.auth.getSession()
         if (!data.session) {
@@ -66,7 +67,7 @@ export function MagicLinkClient() {
   async function confirm() {
     setBusy(true)
     const supabase = createClient()
-    const { error: otpError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
+    const { data: signedIn, error: otpError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     setTokenHash('')
     if (otpError) {
@@ -74,6 +75,7 @@ export function MagicLinkClient() {
       return
     }
     clearTenantBrowserCaches()
+    queuePasswordPrompt(signedIn.user?.user_metadata)
     window.location.replace(next)
   }
 

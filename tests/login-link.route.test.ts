@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildLoginLink, safeNextPath, validateNewPassword } from '@/lib/account/login-link'
+import { buildLoginLink, needsPasswordPrompt, safeNextPath, validateNewPassword } from '@/lib/account/login-link'
 
 const m = vi.hoisted(() => ({
   limit: vi.fn(),
@@ -70,5 +70,14 @@ describe('login link helpers', () => {
     expect(validateNewPassword('short', 'short')).toBeTruthy()
     expect(validateNewPassword('longenough', 'different1')).toBeTruthy()
     expect(validateNewPassword('longenough', 'longenough')).toBeNull()
+  })
+})
+
+describe('password prompt', () => {
+  it('targets only self-serve users without a password', () => {
+    expect(needsPasswordPrompt({ signup_flow: 'self_serve' })).toBe(true)
+    expect(needsPasswordPrompt({ signup_flow: 'self_serve', password_set: true })).toBe(false)
+    expect(needsPasswordPrompt({})).toBe(false)
+    expect(needsPasswordPrompt(undefined)).toBe(false)
   })
 })

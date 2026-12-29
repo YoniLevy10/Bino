@@ -55,7 +55,8 @@ export async function ensureOrganizationUserWithPassword(
   }
 
   const orgId = orgRows[0].id as string
-  const userMetadata: Record<string, string> = {
+  const userMetadata: Record<string, string | boolean> = {
+    password_set: true,
     client_id: opts.clientId,
     organization_id: orgId,
   }

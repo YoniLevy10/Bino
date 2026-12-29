@@ -35,3 +35,33 @@ export function passwordUpdateErrorHe(error: { code?: string; message?: string }
   }
   return 'לא הצלחנו לשמור את הסיסמה. נסו שוב.'
 }
+
+const PROMPT_KEY = 'bino:password-prompt'
+export const PASSWORD_PROMPT_EVENT = 'bino:password-prompt-done'
+
+/** Self-serve signups start without a password; other managers were given one or use Google/Apple. */
+export function needsPasswordPrompt(metadata: Record<string, unknown> | null | undefined): boolean {
+  return metadata?.signup_flow === 'self_serve' && metadata.password_set !== true
+}
+
+export function queuePasswordPrompt(metadata: Record<string, unknown> | null | undefined): void {
+  try {
+    if (needsPasswordPrompt(metadata)) window.sessionStorage.setItem(PROMPT_KEY, '1')
+    else window.sessionStorage.removeItem(PROMPT_KEY)
+  } catch { /* storage unavailable */ }
+}
+
+export function isPasswordPromptQueued(): boolean {
+  try {
+    return window.sessionStorage.getItem(PROMPT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function clearPasswordPrompt(): void {
+  try {
+    window.sessionStorage.removeItem(PROMPT_KEY)
+  } catch { /* storage unavailable */ }
+  window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT))
+}

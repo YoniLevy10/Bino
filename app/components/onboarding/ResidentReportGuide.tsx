@@ -1,5 +1,6 @@
 'use client'
 
+import { isPasswordPromptQueued, PASSWORD_PROMPT_EVENT } from '@/lib/account/login-link'
 import { MARKETING_WA_DEMO_PHONE_DEFAULT } from '@/lib/marketing/marketing-copy'
 import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -63,8 +64,16 @@ export function ResidentReportGuide({
 
   useEffect(() => {
     const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => dialog?.close()
+    const open = () => {
+      if (dialog && !dialog.open) dialog.showModal()
+    }
+    // Let the first-login password prompt finish before the guide appears.
+    if (isPasswordPromptQueued()) window.addEventListener(PASSWORD_PROMPT_EVENT, open, { once: true })
+    else open()
+    return () => {
+      window.removeEventListener(PASSWORD_PROMPT_EVENT, open)
+      dialog?.close()
+    }
   }, [])
 
   const close = () => {

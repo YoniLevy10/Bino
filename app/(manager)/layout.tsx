@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { AppShell } from '@/app/components/ui'
+import { PasswordPrompt } from '@/app/components/settings/PasswordPrompt'
 import { useIsMobile } from '@/lib/hooks/use-is-mobile'
 
 /**
@@ -18,5 +19,10 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return <AppShell isMobile={isMobile} calmSurface>{children}</AppShell>
+  return (
+    <AppShell isMobile={isMobile} calmSurface>
+      {children}
+      <PasswordPrompt />
+    </AppShell>
+  )
 }

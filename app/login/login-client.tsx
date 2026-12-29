@@ -14,6 +14,7 @@ import {
   postOAuthURLToNativeShell,
 } from '@/lib/native-shell'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
+import { queuePasswordPrompt } from '@/lib/account/login-link'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 import { unsubscribeManagerPushBestEffort } from '@/lib/manager-push-client'
 import { TENANT_ACCESS_DENIED_HE, TENANT_MULTI_CLIENT_DENIED_HE } from '@/lib/tenant/tenant-access'
@@ -240,12 +241,13 @@ export function LoginClient() {
     const supabase = createClient()
     await unsubscribeManagerPushBestEffort()
     clearTenantBrowserCaches()
-    const { error: otpError } = await supabase.auth.verifyOtp({ email: linkSentTo, token, type: 'email' })
+    const { data: signedIn, error: otpError } = await supabase.auth.verifyOtp({ email: linkSentTo, token, type: 'email' })
     if (otpError) {
       setError('הקוד שגוי או שפג תוקפו. נסו שוב או בקשו קוד חדש.')
       setLoading(false)
       return
     }
+    queuePasswordPrompt(signedIn.user?.user_metadata)
     const next =
       redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
     router.replace(next)
