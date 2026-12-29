@@ -7,6 +7,7 @@ import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-
 import { resolveBinoClientIdForBrowser } from '@/lib/bamakor-client'
 import { getClientPublicOrigin } from '@/lib/shared/public-origin'
 import { toast } from '@/lib/errors/error-handler'
+import { ResidentReportGuide, shareReportHref, wasResidentGuideSeen } from '@/app/components/onboarding/ResidentReportGuide'
 import { Button, Card, PageHeader, theme } from '@/app/components/ui'
 import { useTenantProjectsList } from '@/lib/hooks/use-projects-list'
 
@@ -25,6 +26,7 @@ export function FirstBuildingSetupClient() {
   const [error, setError] = useState('')
   const [created, setCreated] = useState<CreatedProject | null>(null)
   const [clientId, setClientId] = useState('')
+  const [guide, setGuide] = useState<'auto' | 'open' | 'closed'>('auto')
 
   useEffect(() => {
     void resolveBinoClientIdForBrowser().then(setClientId).catch(() => setClientId(''))
@@ -150,10 +152,46 @@ export function FirstBuildingSetupClient() {
               <Button type="button" onClick={() => void copyLink()}>
                 העתקת קישור
               </Button>
+              {reportLink ? (
+                <a
+                  href={shareReportHref(reportLink, activeProject.name)}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minHeight: 40,
+                    padding: '0 14px',
+                    borderRadius: 10,
+                    border: `1px solid ${theme.colors.border}`,
+                    color: theme.colors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  שליחה לקבוצת וואטסאפ
+                </a>
+              ) : null}
               <Button type="button" variant="secondary" onClick={() => router.push('/dashboard')}>
                 ללוח הבקרה
               </Button>
             </div>
+            <button
+              type="button"
+              onClick={() => setGuide('open')}
+              style={{ border: 0, background: 'none', color: theme.colors.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+            >
+              איך הדיירים מדווחים?
+            </button>
+            {guide === 'open' || (guide === 'auto' && !wasResidentGuideSeen(activeProject.client_id)) ? (
+              <ResidentReportGuide
+                reportLink={reportLink}
+                buildingName={activeProject.name}
+                scope={activeProject.client_id}
+                onClose={() => setGuide('closed')}
+              />
+            ) : null}
           </div>
         </Card>
       )}
