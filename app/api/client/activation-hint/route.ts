@@ -37,12 +37,20 @@ export async function GET() {
     Date.now() - activatedAt < RECENT_ACTIVATION_MS
   const whatsappBound = Boolean(row?.whatsapp_phone_number_id?.trim())
 
-  const showBanner = activationStatus === 'active' && (recentlyActivated || !whatsappBound)
+  const { count: projectCount } = await admin
+    .from('projects')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', clientId)
+    .eq('is_active', true)
+
+  const hasProjects = (projectCount ?? 0) > 0
+  const showBanner = activationStatus === 'active' && (recentlyActivated || !hasProjects)
 
   return NextResponse.json({
     showBanner,
     recentlyActivated,
     whatsappBound,
+    hasProjects,
     activationStatus,
   })
 }

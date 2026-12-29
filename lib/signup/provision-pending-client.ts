@@ -1,6 +1,6 @@
 /**
- * Self-serve signup skeleton: pending client + org + organization_users (no projects/workers).
- * Uses service role; activation_status=pending, is_active=true (middleware gate is activation_status).
+ * Self-serve signup skeleton: active client + org + organization_users (no projects/workers).
+ * Uses service role. Email ownership is proven by the magic link; documents stay optional.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizeTier, type PlanTier } from '@/lib/plans/plan-limits'
@@ -44,7 +44,8 @@ export async function provisionPendingClient(
     .insert({
       name: companyName,
       plan_tier: normalizeTier(input.planTier ?? 'starter'),
-      activation_status: 'pending',
+      activation_status: 'active',
+      activated_at: new Date().toISOString(),
       is_active: true,
       signup_intent: input.signupIntent?.trim() || null,
       enabled_nav_features: null,

@@ -68,12 +68,12 @@ export async function POST(req: Request) {
       .then(({ notifyPlatformOps }) =>
         notifyPlatformOps({
           kind: 'operational_error',
-          title: 'Self-serve signup (pending)',
+          title: 'Self-serve signup',
           message: `חברה: ${parsed.data.companyName} | ${parsed.data.adminEmail} | ${parsed.data.signupIntent}`,
           clientId,
           clientName: parsed.data.companyName,
           details: {
-            reason: 'new_pending_signup',
+            reason: 'new_self_serve_signup',
             adminEmail: parsed.data.adminEmail,
             signupIntent: parsed.data.signupIntent,
           },
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
       ok: true,
       clientId,
       requestId,
-      message: 'נשלחה הזמנה לאימייל. לאחר ההתחברות תועברו להשלמת הרישום.',
+      message: 'נשלח קישור כניסה לאימייל. אחרי הלחיצה תוכלו להוסיף את הבניין הראשון.',
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'שגיאה ביצירת חשבון'

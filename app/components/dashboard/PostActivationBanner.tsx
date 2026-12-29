@@ -9,6 +9,7 @@ type Hint = {
   showBanner: boolean
   recentlyActivated: boolean
   whatsappBound: boolean
+  hasProjects?: boolean
 }
 
 export function PostActivationBanner() {
@@ -30,9 +31,12 @@ export function PostActivationBanner() {
 
   if (!hint?.showBanner || dismissed) return null
 
-  const message = hint.recentlyActivated
-    ? 'החשבון הופעל לאחרונה — השלימו חיבור WhatsApp והגדרות כדי להתחיל לעבוד.'
-    : 'מומלץ לחבר WhatsApp ולהשלים את צ׳קליסט ההקמה.'
+  const needsBuilding = hint.hasProjects === false
+  const message = needsBuilding
+    ? 'הוסיפו כתובת בניין כדי לקבל קישור דיווח לדיירים.'
+    : 'העתיקו את קישור הדיווח ושלחו אותו לדיירים. אפשר להתחיל בלי עובדים ובלי WhatsApp.'
+  const href = needsBuilding ? '/setup' : '/qr'
+  const cta = needsBuilding ? 'הוספת בניין' : 'קישורי דיווח'
 
   return (
     <aside
@@ -60,10 +64,10 @@ export function PostActivationBanner() {
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>{message}</p>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <Link
-            href="/settings"
+            href={href}
             style={{ fontSize: 14, fontWeight: 600, color: theme.colors.primary }}
           >
-            הגדרות ו-WhatsApp
+            {cta}
           </Link>
           <button
             type="button"

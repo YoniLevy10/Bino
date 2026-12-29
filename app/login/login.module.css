@@ -578,6 +578,23 @@
   }
 }
 
+.signupHint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #475569;
+  text-align: center;
+}
+
+.signupLink {
+  color: #007AFF;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.signupLink:hover {
+  text-decoration: underline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .submitButton,
   .googleButton,

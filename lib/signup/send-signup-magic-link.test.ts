@@ -36,14 +36,14 @@ describe('sendSignupMagicLink', () => {
         type: 'magiclink',
         email: 'admin@example.com',
         options: {
-          redirectTo: 'https://bino.casa/auth/callback?next=/onboarding',
+          redirectTo: 'https://bino.casa/auth/magic?next=/setup',
         },
       })
     )
     expect(sendResendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'admin@example.com',
-        subject: 'השלמת הרשמה ל-BINO',
+        subject: 'כניסה ל-BINO',
         body: expect.stringContaining('https://auth.example/magic'),
       })
     )

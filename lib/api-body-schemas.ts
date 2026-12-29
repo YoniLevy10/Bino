@@ -203,16 +203,21 @@ export const translateTicketBodySchema = z.object({
   target_lang: z.string().min(2).max(12).optional(),
 })
 
-export const createProjectBodySchema = z.object({
-  organization_id: z.string().uuid().optional(),
-  name: z.string().min(1).max(200),
-  project_code: z.string().max(40).optional(),
-  address: z.string().max(500).nullable().optional(),
-  address_en: z.string().max(500).nullable().optional(),
-  qr_identifier: z.string().max(200).nullable().optional(),
-  is_active: z.boolean().optional(),
-  assigned_worker_id: z.union([z.string().uuid(), z.literal(''), z.null()]).optional(),
-})
+export const createProjectBodySchema = z
+  .object({
+    organization_id: z.string().uuid().optional(),
+    name: z.string().max(200).optional(),
+    project_code: z.string().max(40).optional(),
+    address: z.string().max(500).nullable().optional(),
+    address_en: z.string().max(500).nullable().optional(),
+    qr_identifier: z.string().max(200).nullable().optional(),
+    is_active: z.boolean().optional(),
+    assigned_worker_id: z.union([z.string().uuid(), z.literal(''), z.null()]).optional(),
+  })
+  .refine(
+    (v) => Boolean(v.name?.trim() || v.address?.trim()),
+    { message: 'נדרשת כתובת הבניין' }
+  )
 
 export const deleteProjectBodySchema = z.object({
   project_id: z.string().uuid(),

@@ -1,11 +1,11 @@
 'use client'
 
 /**
- * דף קודי QR – קישור רישום דיירים לכל בניין.
+ * דף קודי QR – קישור דיווח תקלות לכל בניין.
  *
- * הקוד הסרוק פותח את דף הרישום:
- *  - Intake: {APP_URL}/intake?project={code}&client={clientId}
- * קישור וואטסאפ (START_) ודף דיווח נשארים כפעולות משניות במגירה.
+ * הקוד הסרוק פותח את טופס הדיווח:
+ *  - Report: {APP_URL}/report?project={code}&client={clientId}
+ * קישור רישום דיירים ו-WhatsApp נשארים כפעולות משניות במגירה.
  *
  * מציג: גריד קארדים עם QR גרפי (qrcode.react), כפתורי הורדת PNG, ועמוד הדפסה.
  *
@@ -100,21 +100,15 @@ export default function QrPage() {
         const clientId = tenantClientId || (await resolveBinoClientIdForBrowser())
         const { data, error } = await supabase
           .from('clients')
-          .select('whatsapp_business_phone, manager_phone, default_worker_phone')
+          .select('whatsapp_business_phone')
           .eq('id', clientId)
           .maybeSingle()
 
         if (error) throw error
         const row = data as {
           whatsapp_business_phone?: string | null
-          manager_phone?: string | null
-          default_worker_phone?: string | null
         } | null
-        const raw =
-          row?.whatsapp_business_phone?.trim() ||
-          row?.manager_phone?.trim() ||
-          row?.default_worker_phone?.trim() ||
-          null
+        const raw = row?.whatsapp_business_phone?.trim() || null
         setWaMeDigits(digitsForWaMeLink(raw))
       } catch {
         setWaMeDigits(null)
@@ -221,7 +215,7 @@ export default function QrPage() {
         {!isMobile && (
           <PageHeader
             title="קודי QR"
-            subtitle="קודי QR לרישום דיירים בכל בניין"
+            subtitle="קודי QR לדיווח תקלות בכל בניין"
           />
         )}
 
@@ -243,7 +237,7 @@ export default function QrPage() {
           <div>
             <div style={styles.infoBannerTitle}>איך זה עובד</div>
             <div style={styles.infoBannerText}>
-              כל קוד QR פותח את דף רישום הדיירים של הבניין. הדפיסו את הקודים והציבו בכל נכס כדי שהדיירים יוכלו להירשם.
+              כל קוד QR פותח את טופס הדיווח של הבניין. הדפיסו את הקודים והציבו בכל נכס כדי שהדיירים יוכלו לדווח על תקלה.
             </div>
           </div>
         </div>
@@ -272,7 +266,7 @@ export default function QrPage() {
               gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(300px, 1fr))',
             }}>
               {filteredProjects.map((project) => {
-                const intakeLink = buildIntakeLink(project)
+                const reportLink = buildReportLink(project)
                 const inactive = project.is_active === false
 
                 return (
@@ -301,7 +295,7 @@ export default function QrPage() {
                         }}
                       >
                         <QRCodeCanvas
-                          value={intakeLink}
+                          value={reportLink}
                           size={140}
                           bgColor="#FFFFFF"
                           fgColor={theme.colors.textPrimary}
@@ -326,10 +320,10 @@ export default function QrPage() {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => copyText(intakeLink, 'קישור הרישום הועתק')}
+                        onClick={() => copyText(reportLink, 'קישור הדיווח הועתק')}
                         disabled={inactive}
                       >
-                        העתקת קישור
+                        העתקת קישור דיווח
                       </Button>
                       <Button
                         variant="secondary"
@@ -340,7 +334,7 @@ export default function QrPage() {
                         הורדה
                       </Button>
                       <a
-                        href={inactive ? '#' : intakeLink}
+                        href={inactive ? '#' : reportLink}
                         target="_blank"
                         rel="noreferrer"
                         style={{
@@ -352,7 +346,7 @@ export default function QrPage() {
                           if (inactive) e.preventDefault()
                         }}
                       >
-                        פתיחת רישום
+                        פתיחת דיווח
                       </a>
                     </div>
                   </div>
@@ -384,7 +378,7 @@ export default function QrPage() {
                 }}
               >
                 <QRCodeCanvas
-                  value={buildIntakeLink(selectedProject)}
+                  value={buildReportLink(selectedProject)}
                   size={isMobile ? 200 : 240}
                   level="H"
                   includeMargin
@@ -416,13 +410,15 @@ export default function QrPage() {
               >
                 העתקת קישור רישום
               </Button>
+              {waMeDigits ? (
               <Button
                 variant="secondary"
                 onClick={() => copyText(buildWhatsAppLink(selectedProject), 'קישור וואטסאפ הועתק')}
                 style={{ flex: 1 }}
               >
-                העתקת קישור
+                העתקת קישור וואטסאפ
               </Button>
+              ) : null}
             </div>
 
             <div style={styles.actionButtons}>
@@ -462,7 +458,7 @@ export default function QrPage() {
 
             <div style={styles.primaryActions}>
               <a
-                href={drawerInactive ? '#' : buildIntakeLink(selectedProject)}
+                href={drawerInactive ? '#' : buildReportLink(selectedProject)}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -473,7 +469,7 @@ export default function QrPage() {
                   if (drawerInactive) e.preventDefault()
                 }}
               >
-                פתיחת דף רישום
+                פתיחת דף דיווח
               </a>
               <a
                 href={buildReportLink(selectedProject)}

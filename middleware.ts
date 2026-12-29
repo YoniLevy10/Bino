@@ -240,6 +240,7 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/api/resident/auth/request-otp/') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/auth/callback') ||
+    pathname.startsWith('/auth/magic') ||
     pathname.startsWith('/api/cron/') ||
     pathname.startsWith('/report') ||
     pathname.startsWith('/asset') ||
@@ -358,6 +359,22 @@ export async function middleware(req: NextRequest) {
     clientId = cachedTenant.clientId
     enabledNavFeatures = cachedTenant.enabledNavFeatures
     activationStatus = normalizeClientActivationStatus(cachedTenant.activationStatus)
+    // Pending cookies can outlive a later activation for up to TTL. Re-read so
+    // a newly activated manager is not stuck on /onboarding for 5 minutes.
+    if (isActivationGateActive(activationStatus)) {
+      try {
+        const admin = getSupabaseAdmin()
+        activationStatus = await fetchClientActivationStatus(admin, clientId)
+        await writeMiddlewareTenantCache(pending.response, {
+          uid: user.id,
+          clientId,
+          enabledNavFeatures: enabledNavFeatures ?? null,
+          activationStatus,
+        })
+      } catch {
+        // Transient — keep cached gated status; do not sign out.
+      }
+    }
   } else {
     try {
       // Service role: full clients/orgs read. Session JWT cannot use clients.is_active

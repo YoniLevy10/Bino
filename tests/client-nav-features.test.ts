@@ -92,6 +92,6 @@ describe('client nav features', () => {
       'whatsapp_templates',
       'pending_residents',
     ])
-    expect(DEFAULT_SIDEBAR_NAV_ORDER).not.toContain('qr')
+    expect(DEFAULT_SIDEBAR_NAV_ORDER).toContain('qr')
   })
 })

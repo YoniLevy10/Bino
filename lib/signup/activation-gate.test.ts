@@ -27,6 +27,7 @@ describe('activation-gate', () => {
     expect(isPathAllowedDuringClientActivation('/api/onboarding')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/api/onboarding/status')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/login')).toBe(true)
+    expect(isPathAllowedDuringClientActivation('/auth/magic')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/api/auth/session')).toBe(true)
     expect(isPathAllowedDuringClientActivation('/dashboard')).toBe(false)
     expect(isPathAllowedDuringClientActivation('/api/tickets')).toBe(false)

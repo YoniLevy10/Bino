@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import styles from './login.module.css'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
@@ -88,15 +89,22 @@ export function LoginClient() {
 
     let cancelled = false
     const supabase = createClient()
-    void supabase.auth.getSession().then(({ data }) => {
-      if (cancelled || !data.session) return
-      const next =
-        redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
+    const next =
+      redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
+    const goIfSession = (session: unknown) => {
+      if (cancelled || !session) return
       router.replace(next)
       router.refresh()
+    }
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      goIfSession(session)
+    })
+    void supabase.auth.getSession().then(({ data }) => {
+      goIfSession(data.session)
     })
     return () => {
       cancelled = true
+      authSub.subscription.unsubscribe()
     }
   }, [authError, redirectTo, router])
 
@@ -268,6 +276,13 @@ export function LoginClient() {
                 {error}
               </p>
             ) : null}
+
+            <p className={styles.signupHint}>
+              עדיין אין לכם חשבון?{' '}
+              <Link href="/signup" className={styles.signupLink}>
+                פתיחת חשבון
+              </Link>
+            </p>
           </div>
         </section>
 

@@ -46,6 +46,12 @@ export function readTenantDashboardCache<T extends object>(
   }
 }
 
+export function invalidateTenantDashboardSecondaryCounts(uid: string, clientId: string): void {
+  const cached = readTenantDashboardCache<Record<string, unknown>>(uid, clientId)
+  if (!cached) return
+  writeTenantDashboardCache(uid, clientId, { ...cached, countsFetchedAt: 0 })
+}
+
 export function writeTenantDashboardCache<T extends object>(
   uid: string,
   clientId: string,

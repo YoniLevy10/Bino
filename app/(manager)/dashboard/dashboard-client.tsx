@@ -953,6 +953,12 @@ export default function DashboardPage({ automationEnabled = false }: { automatio
             message="נסו שוב בעוד רגע. אם הבעיה נמשכת — סגרו את האפליקציה ופתחו מחדש."
             onRetry={() => void loadData()}
           />
+        ) : projectsHasData && projects.length === 0 ? (
+          <EmptyState
+            title="הוסיפו את הבניין הראשון"
+            message="אחרי הכתובת תקבלו QR וקישור דיווח. הדייר שולח תקלה, ואתם רואים אותה כאן."
+            action={{ label: 'הוספת בניין', onClick: () => router.push('/setup') }}
+          />
         ) : (
           <>
             {automationEnabled ? <AutomationDashboardCard /> : null}

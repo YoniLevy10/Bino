@@ -135,6 +135,7 @@ describe('resolveSidebarNavItems', () => {
       'calendar',
       'tickets',
       'projects',
+      'qr',
       'residents',
       'workers',
       'site_tours',
@@ -156,6 +157,7 @@ describe('resolveSidebarNavItems', () => {
       'calendar',
       'tickets',
       'projects',
+      'qr',
       'residents',
       'workers',
       'site_tours',
@@ -167,12 +169,12 @@ describe('resolveSidebarNavItems', () => {
     ])
   })
 
-  it('strips qr/templates/pending from sidebar even if in custom order', () => {
+  it('keeps qr in the default sidebar and strips templates/pending', () => {
     const items = resolveSidebarNavItems(
       ['qr', 'whatsapp_templates', 'pending_residents', ...DEFAULT_SIDEBAR_NAV_ORDER],
       null
     )
-    expect(items.map((i) => i.id)).not.toContain('qr')
+    expect(items.map((i) => i.id)).toContain('qr')
     expect(items.map((i) => i.id)).not.toContain('whatsapp_templates')
     expect(items.map((i) => i.id)).not.toContain('pending_residents')
   })
@@ -194,6 +196,7 @@ describe('splitMobileBottomNav', () => {
     const { primary, more } = splitMobileBottomNav(items)
     expect(primary.map((i) => i.id)).toEqual(['dashboard', 'tasks', 'tickets', 'projects'])
     expect(more.some((i) => i.id === 'summary')).toBe(true)
+    expect(more.some((i) => i.id === 'qr')).toBe(true)
     expect(more.some((i) => i.id === 'dashboard')).toBe(false)
   })
 

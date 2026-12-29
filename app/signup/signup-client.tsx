@@ -65,7 +65,7 @@ export function SignupClient() {
         signup_intent: signupIntent,
       })
       setSuccess(json.message || 'נרשמתם בהצלחה. בדקו את תיבת האימייל להמשך.')
-      setTimeout(() => router.push('/login?redirectTo=/onboarding'), 2500)
+      setTimeout(() => router.push('/login?redirectTo=/setup'), 2500)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'שגיאה')
     } finally {
@@ -83,7 +83,7 @@ export function SignupClient() {
               <span>BINO</span>
             </div>
             <h1 className={styles.title}>פתיחת חשבון</h1>
-            <p className={styles.subtitle}>הרשמה לסביבת ניהול · אישור ידני לאחר בדיקת מסמכים</p>
+            <p className={styles.subtitle}>הרשמה לסביבת ניהול · כניסה עם קישור לאימייל</p>
 
             {error ? <p className={styles.errorBanner}>{error}</p> : null}
             {success ? <p className={styles.successBanner}>{success}</p> : null}
@@ -177,7 +177,7 @@ export function SignupClient() {
           <ul>
             <li>ניהול תקלות, דיירים ועובדים במקום אחד</li>
             <li>WhatsApp ו-SMS מחוברים לתהליך העבודה</li>
-            <li>הפעלה לאחר אימות מסמכים וחיוב ידני</li>
+            <li>אחרי הכניסה מוסיפים בניין ומקבלים קישור דיווח</li>
           </ul>
         </aside>
       </div>

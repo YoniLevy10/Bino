@@ -6,7 +6,9 @@ import { BINO_PUBLIC_ORIGIN } from '@/lib/shared/public-origin'
 
 export function signupAuthRedirectTo(): string {
   const appUrl = getPublicAppUrl() || BINO_PUBLIC_ORIGIN
-  return `${appUrl.replace(/\/$/, '')}/auth/callback?next=/onboarding`
+  // Admin magic links return tokens in the URL hash. /auth/callback expects a PKCE
+  // ?code= and would bounce to /login?error=auth. /auth/magic persists the session.
+  return `${appUrl.replace(/\/$/, '')}/auth/magic?next=/setup`
 }
 
 /**
@@ -40,11 +42,11 @@ export async function sendSignupMagicLink(
   const mail = await sendResendEmail({
     to: normalized,
     from: buildClientResendFrom(),
-    subject: 'השלמת הרשמה ל-BINO',
+    subject: 'כניסה ל-BINO',
     body: [
       'שלום,',
       '',
-      'לחצו על הקישור כדי להמשיך את ההרשמה ל-BINO:',
+      'לחצו על הקישור כדי להיכנס ל-BINO ולהוסיף את הבניין הראשון:',
       link,
       '',
       'הקישור חד-פעמי ותקף לזמן מוגבל.',

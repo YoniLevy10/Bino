@@ -9,6 +9,9 @@ import { getSingletonClientId } from '@/lib/tenant/singleton-client-server'
 import { userHasActiveResidentMembership } from '@/lib/resident-portal/memberships'
 import { isResidentPortalPath } from '@/lib/is-resident-portal-path'
 import { SUPABASE_AUTH_COOKIE_OPTIONS } from '@/lib/supabase-cookie-options'
+import {
+  MIDDLEWARE_TENANT_COOKIE,
+} from '@/lib/tenant/middleware-tenant-cache'
 
 function sanitizeNext(raw: string | null): string {
   if (!raw) return '/dashboard'
@@ -88,6 +91,13 @@ export async function GET(request: NextRequest) {
     for (const { name, value, options } of pendingCookies) {
       redirect.cookies.set(name, value, options)
     }
+    redirect.cookies.set(MIDDLEWARE_TENANT_COOKIE, '', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    })
     return redirect
   }
 

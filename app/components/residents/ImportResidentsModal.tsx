@@ -268,6 +268,32 @@ export function ImportResidentsModal({
           >
             <div style={styles.dropTitle}>גררו קובץ Excel/CSV לכאן</div>
             <div style={styles.dropSub}>או בחרו קובץ מהמחשב</div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                const csv = 'שם מלא,טלפון,דירה,קוד בניין\nישראל ישראלי,0501234567,12,BMK1\n'
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+                const url = URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url
+                a.download = 'bino-residents-template.csv'
+                a.click()
+                URL.revokeObjectURL(url)
+              }}
+              style={{
+                marginTop: 8,
+                border: 0,
+                background: 'transparent',
+                color: theme.colors.primary,
+                cursor: 'pointer',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              הורדת תבנית
+            </button>
             <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onFileInput} />
             {fileName && <div style={styles.fileName}>{fileName}</div>}
           </div>
@@ -497,7 +523,7 @@ export function ImportResidentsModal({
             variant="primary"
             onClick={doImport}
             loading={importing}
-            disabled={!canImport || checking}
+            disabled={!canImport || checking || (summary != null && summary.failed > 0)}
             type="button"
           >
             ייבוא

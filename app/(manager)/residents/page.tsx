@@ -27,6 +27,8 @@ import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { resolveBinoClientIdForBrowser } from '@/lib/bamakor-client'
+import { supabase } from '@/lib/supabase'
+import { invalidateTenantDashboardSecondaryCounts } from '@/lib/dashboard/dashboard-tenant-cache'
 import { toast, errorMessageFromResponseJson } from '@/lib/errors/error-handler'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { TM } from '@/lib/toast-messages'
@@ -1386,6 +1388,12 @@ function ResidentsPageInner() {
         defaultProjectId={projectFilter !== 'ALL' ? projectFilter : ''}
         onImported={(newRows) => {
           setResidents((prev) => [...(newRows as ResidentRow[]), ...prev])
+          void supabase.auth.getUser().then(({ data }) => {
+            const uid = data.user?.id
+            if (uid && tenantClientId) {
+              invalidateTenantDashboardSecondaryCounts(uid, tenantClientId)
+            }
+          })
         }}
       />
 

@@ -71,7 +71,7 @@ describe('POST /api/signup', () => {
     expect(provisionPendingClient).not.toHaveBeenCalled()
   })
 
-  it('provisions pending client on valid submit', async () => {
+  it('provisions active client on valid submit', async () => {
     const res = await POST(
       new Request('http://test/api/signup', {
         method: 'POST',
@@ -102,7 +102,7 @@ describe('POST /api/signup', () => {
         clientId: 'client-1',
         clientName: 'Acme ניהול',
         details: expect.objectContaining({
-          reason: 'new_pending_signup',
+          reason: 'new_self_serve_signup',
           adminEmail: 'admin@example.com',
         }),
       })

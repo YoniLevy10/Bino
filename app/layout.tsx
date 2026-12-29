@@ -5,6 +5,7 @@ import { ToastContainer } from "./components/ToastContainer";
 import { RegisterServiceWorker } from "./components/RegisterServiceWorker";
 import { ClearAppBadgeOnActivate } from "./components/ClearAppBadgeOnActivate";
 import { PwaSessionResume } from "./components/PwaSessionResume";
+import { MagicLinkHashCatcher } from "./components/MagicLinkHashCatcher";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { InstallPromptBanner } from "./components/InstallPromptBanner";
 import { StagingBanner } from "./components/StagingBanner";
@@ -143,6 +144,7 @@ export default function RootLayout({
         <RegisterServiceWorker />
         <ClearAppBadgeOnActivate />
         <PwaSessionResume />
+        <MagicLinkHashCatcher />
         <OfflineIndicator />
         <InstallPromptBanner />
         <AppProviders>

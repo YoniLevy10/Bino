@@ -86,9 +86,10 @@ export async function POST(req: Request) {
     }
 
     const requestedCode = sanitizeString(d.project_code || '').toUpperCase()
+    const address = d.address ? sanitizeString(d.address) || null : null
     const payload: Record<string, unknown> = {
-      name: sanitizeString(d.name),
-      address: d.address ? sanitizeString(d.address) || null : null,
+      name: sanitizeString(d.name || '') || address || '',
+      address,
       address_en: d.address_en ? sanitizeString(d.address_en) || null : null,
       qr_identifier: d.qr_identifier ? sanitizeString(d.qr_identifier) || null : null,
       is_active: d.is_active !== false,
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
 
     const projectName = String(payload.name || '')
     if (!projectName) {
-      return NextResponse.json({ error: 'שם פרויקט נדרש', requestId }, { status: 400 })
+      return NextResponse.json({ error: 'נדרשת כתובת הבניין', requestId }, { status: 400 })
     }
     if (requestedCode && !/^[A-Z0-9_]{2,20}$/.test(requestedCode)) {
       return NextResponse.json({ error: 'קוד פרויקט לא תקין', requestId }, { status: 400 })

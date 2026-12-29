@@ -94,11 +94,15 @@ export async function POST(req: Request) {
     const errors: { rowIndex: number; error: string; severity: 'error' | 'warning' }[] = []
 
     rows.forEach((r, idx) => {
-      const fullName =
-        sanitizeString(r.full_name) ||
-        normalizeString(r.full_name) ||
-        normalizeString(r.phone) ||
-        'דייר ללא שם'
+      const fullName = sanitizeString(r.full_name) || normalizeString(r.full_name)
+      if (!fullName) {
+        errors.push({
+          rowIndex: idx,
+          error: 'חסר שם דייר',
+          severity: 'error',
+        })
+        return
+      }
 
       const projectCode = normalizeProjectCode(r.project_code)
       const projectName = normalizeString(r.project_name).toLowerCase()
@@ -123,8 +127,9 @@ export async function POST(req: Request) {
         errors.push({
           rowIndex: idx,
           error: 'מספר טלפון לא תקין',
-          severity: 'warning',
+          severity: 'error',
         })
+        return
       }
 
       toInsert.push({

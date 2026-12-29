@@ -38,6 +38,7 @@ export function isPathAllowedDuringClientActivation(pathname: string): boolean {
   if (pathname === '/logout' || pathname.startsWith('/logout/')) return true
   if (pathname.startsWith('/api/auth/')) return true
   if (pathname.startsWith('/auth/callback')) return true
+  if (pathname === '/auth/magic' || pathname.startsWith('/auth/magic/')) return true
 
   if (
     pathname.startsWith('/_next') ||
