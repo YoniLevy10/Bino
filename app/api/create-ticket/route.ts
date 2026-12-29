@@ -19,6 +19,12 @@ import { autoAssignTicketFromProject } from '@/lib/assign-ticket-worker'
 import { runAfterResponse } from '@/lib/run-after-response'
 import { checkTicketsMonthlyQuota } from '@/lib/plans/plan-quota-check'
 import { createTicketShared } from '@/lib/tickets/create-ticket-service'
+import {
+  cleanReporterName,
+  normalizeReporterPhone,
+  REPORTER_NAME_ERROR,
+  REPORTER_PHONE_ERROR,
+} from '@/lib/residents/report-reporter-contact'
 
 /** Allow SMS/WhatsApp side-effects without Vercel hard-kill. */
 export const maxDuration = 60
@@ -256,14 +262,27 @@ export async function POST(req: Request) {
         resolvedAssetId = assetRow.id as string
       }
 
+      // /report sends name + phone so the reporter joins the residents list.
+      // Dashboard ('manual') and asset QR tickets keep their existing behavior.
+      const registerReporter = source === 'web_form' && Boolean(reporterPhone)
+      const contactName = registerReporter ? cleanReporterName(reporterName) : reporterName
+      const contactPhone = registerReporter ? normalizeReporterPhone(reporterPhone) : reporterPhone
+      if (registerReporter && (!contactName || !contactPhone)) {
+        return NextResponse.json(
+          { error: contactName ? REPORTER_PHONE_ERROR : REPORTER_NAME_ERROR, code: 'INVALID_REPORTER' },
+          { status: 400 }
+        )
+      }
+
       try {
         const created = await createTicketShared(supabaseAdmin, {
           clientId: project.client_id as string,
           projectId: project.id as string,
           description,
           source: source || 'web_form',
-          reporterName,
-          reporterPhone,
+          reporterName: contactName,
+          reporterPhone: contactPhone,
+          registerReporterAsResident: registerReporter,
           buildingNumber: buildingNumberFromBody,
           files,
           assetId: resolvedAssetId,

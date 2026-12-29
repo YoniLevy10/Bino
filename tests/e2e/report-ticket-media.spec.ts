@@ -52,6 +52,8 @@ test.describe('דיווח ציבורי — תקלה + תמונה + סרטון @m
     await page.waitForLoadState('domcontentloaded')
     await expect(page.getByText('Building Test')).toBeVisible({ timeout: 15_000 })
 
+    await page.locator('#reporterName').fill('Dana Test')
+    await page.locator('#reporterPhone').fill('050-1234567')
     await page.locator('textarea').fill('Water leak — E2E media test')
     await page.locator('#images').setInputFiles([
       path.join(FIXTURES, 'test-image.png'),
@@ -71,6 +73,8 @@ test.describe('דיווח ציבורי — תקלה + תמונה + סרטון @m
     expect(createTicketBody).toContain('test-image.png')
     expect(createTicketBody).toContain('test-video.mp4')
     expect(createTicketBody).toContain('Water leak')
+    expect(createTicketBody).toContain('Dana Test')
+    expect(createTicketBody).toContain('972501234567')
   })
 
   test('file input accepts video MIME types', async ({ page }) => {

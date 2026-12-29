@@ -7,6 +7,13 @@ import { toast, asyncHandler, validateResponse } from '@/lib/errors/error-handle
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { TM } from '@/lib/toast-messages'
 import { validateRequired, validateMinLength } from '@/lib/validators'
+import {
+  cleanReporterName,
+  normalizeReporterPhone,
+  REPORTER_NAME_ERROR,
+  REPORTER_NAME_MAX,
+  REPORTER_PHONE_ERROR,
+} from '@/lib/residents/report-reporter-contact'
 import { LoadingSpinner } from '../components/ui'
 
 type ProjectRow = {
@@ -36,6 +43,8 @@ function ReportPageContent() {
 
   const [description, setDescription] = useState('')
   const [reporterName, setReporterName] = useState('')
+  const [reporterPhone, setReporterPhone] = useState('')
+  const [contactError, setContactError] = useState<'name' | 'phone' | null>(null)
   const [loading, setLoading] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
@@ -202,11 +211,25 @@ function ReportPageContent() {
     setSuccessMessage('')
     setErrorMessage('')
     setImageUploadError('')
+    setContactError(null)
 
     // Validation
     const projectError = validateRequired(effectiveProjectCode || '', 'Building')
     if (projectError) {
       setErrorMessage(projectError.message)
+      return
+    }
+
+    const contactName = cleanReporterName(reporterName)
+    if (!contactName) {
+      setContactError('name')
+      document.getElementById('reporterName')?.focus()
+      return
+    }
+    const contactPhone = normalizeReporterPhone(reporterPhone)
+    if (!contactPhone) {
+      setContactError('phone')
+      document.getElementById('reporterPhone')?.focus()
       return
     }
 
@@ -229,7 +252,8 @@ function ReportPageContent() {
         formData.append('client_id', effectiveClientId)
         formData.append('project_code', effectiveProjectCode)
         formData.append('description', description.trim())
-        formData.append('reporter_name', reporterName.trim() || '')
+        formData.append('reporter_name', contactName)
+        formData.append('reporter_phone', contactPhone)
         formData.append('source', 'web_form')
 
         // Add selected image files
@@ -266,6 +290,7 @@ function ReportPageContent() {
       // Reset form
       setDescription('')
       setReporterName('')
+      setReporterPhone('')
       setSelectedProjectCode('')
       setSearchInput('')
       setSelectedFiles([])
@@ -383,17 +408,72 @@ function ReportPageContent() {
 
           <form onSubmit={handleSubmit} style={styles.form}>
             <div style={styles.field}>
-              <label htmlFor="reporterName" style={styles.label}>
-                השם שלכם (לא חובה)
-              </label>
-              <input
-                id="reporterName"
-                type="text"
-                value={reporterName}
-                onChange={(e) => setReporterName(e.target.value)}
-                placeholder="השם המלא"
-                style={styles.input}
-              />
+              <div style={styles.contactRow}>
+                <div style={styles.contactField}>
+                  <label htmlFor="reporterName" style={styles.label}>
+                    השם שלכם
+                  </label>
+                  <input
+                    id="reporterName"
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    aria-required="true"
+                    aria-invalid={contactError === 'name'}
+                    aria-describedby={contactError === 'name' ? 'reporterNameError' : 'contactHint'}
+                    maxLength={REPORTER_NAME_MAX}
+                    value={reporterName}
+                    onChange={(e) => {
+                      setReporterName(e.target.value)
+                      if (contactError === 'name') setContactError(null)
+                    }}
+                    placeholder="השם המלא"
+                    style={contactError === 'name' ? { ...styles.input, border: '1px solid #DC2626' } : styles.input}
+                  />
+                  {contactError === 'name' && (
+                    <span id="reporterNameError" role="alert" style={styles.fieldError}>
+                      {REPORTER_NAME_ERROR}
+                    </span>
+                  )}
+                </div>
+
+                <div style={styles.contactField}>
+                  <label htmlFor="reporterPhone" style={styles.label}>
+                    מספר טלפון
+                  </label>
+                  <input
+                    id="reporterPhone"
+                    type="tel"
+                    name="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    aria-required="true"
+                    aria-invalid={contactError === 'phone'}
+                    aria-describedby={contactError === 'phone' ? 'reporterPhoneError' : 'contactHint'}
+                    maxLength={25}
+                    value={reporterPhone}
+                    onChange={(e) => {
+                      setReporterPhone(e.target.value)
+                      if (contactError === 'phone') setContactError(null)
+                    }}
+                    placeholder="050-1234567"
+                    style={{
+                      ...styles.input,
+                      ...(contactError === 'phone' ? { border: '1px solid #DC2626' } : null),
+                      textAlign: 'right',
+                    }}
+                  />
+                  {contactError === 'phone' && (
+                    <span id="reporterPhoneError" role="alert" style={styles.fieldError}>
+                      {REPORTER_PHONE_ERROR}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <p id="contactHint" style={{ ...styles.fieldHint, margin: 0 }}>
+                הפרטים נשמרים אצל הנהלת הבניין לצורך טיפול בתקלה.
+              </p>
             </div>
 
             <div style={styles.field}>
@@ -585,6 +665,23 @@ const styles: Record<string, React.CSSProperties> = {
   field: {
     display: 'grid',
     gap: '8px',
+  },
+  contactRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '14px',
+  },
+  contactField: {
+    display: 'grid',
+    gap: '8px',
+    alignContent: 'start',
+    flex: '1 1 220px',
+    minWidth: 0,
+  },
+  fieldError: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#B91C3C',
   },
   label: {
     fontSize: '14px',

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { queuePendingResidentApproval } from '@/lib/residents/pending-resident-from-ticket'
+import { registerReporterResident } from '@/lib/residents/register-reporter-resident'
 import { autoAssignTicketFromProject } from '@/lib/assign-ticket-worker'
 import { runAfterResponse } from '@/lib/run-after-response'
 import { notifyNewTicketPush } from '@/lib/push/push-notifications'
@@ -27,6 +28,8 @@ export type CreateTicketInput = {
   /** When false, skip auto-assign (e.g. private unit tickets). Default true for common/unclear. */
   autoAssign?: boolean
   skipPendingResident?: boolean
+  /** Public /report: add the reporter to the residents list (validated name + phone required). */
+  registerReporterAsResident?: boolean
   /** Optional building_assets link (asset QR / maintenance). */
   assetId?: string | null
 }
@@ -152,7 +155,15 @@ export async function createTicketShared(
     },
   })
 
-  if (input.reporterPhone && !input.skipPendingResident && !input.residentId) {
+  if (input.registerReporterAsResident && input.reporterPhone && input.reporterName) {
+    await registerReporterResident(admin, {
+      clientId: project.client_id as string,
+      projectId: project.id as string,
+      ticketId: createdTicket.id as string,
+      fullName: input.reporterName,
+      phone: input.reporterPhone,
+    })
+  } else if (input.reporterPhone && !input.skipPendingResident && !input.residentId) {
     await queuePendingResidentApproval({
       supabase: admin,
       clientId: project.client_id as string,

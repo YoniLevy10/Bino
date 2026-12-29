@@ -103,6 +103,8 @@ test.describe('Soft launch — דיווח ציבורי /report', () => {
 
     await page.goto(`/report?project=${PROJECT_CODE}&client=${CLIENT_ID}`)
     await expect(page.getByText('בניין בדיקה')).toBeVisible({ timeout: 15_000 })
+    await page.locator('#reporterName').fill('דנה כהן')
+    await page.locator('#reporterPhone').fill('050-1234567')
     await page.locator('textarea').fill('נזילה במחסן — soft launch e2e')
     await page.locator('#images').setInputFiles([path.join(FIXTURES, 'test-image.png')])
     await page.locator('button[type=submit]').click()
