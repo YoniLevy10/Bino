@@ -148,11 +148,14 @@ export async function POST(req: Request) {
 
       const managerSmsTask = (async () => {
         if (!managerPhone) return
+        const { managerLocaleForClient } = await import('@/lib/i18n/recipient-locale')
+        const managerLang = await managerLocaleForClient(supabaseAdmin, clientId)
         const smsMsg = await resolveSmsTemplateMessage(
           supabaseAdmin, clientId,
           'sms_manager_ticket_closed',
           SMS_TEMPLATE_EDITOR_DEFAULTS.sms_manager_ticket_closed,
-          { project_name: projectName || 'הבניין', ticket_number: ticketNumberLabel }
+          { project_name: projectName || (await import('@/lib/i18n/outbound')).outboundCopy(managerLang, 'הבניין'), ticket_number: ticketNumberLabel },
+          managerLang
         )
         await sendManagerSMS(managerPhone, smsMsg, smsSenderName, clientId)
       })()

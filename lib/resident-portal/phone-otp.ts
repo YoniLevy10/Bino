@@ -1,3 +1,6 @@
+import { SMS_REGION_UNAVAILABLE } from '@/lib/i18n/tenant-locale'
+import { residentPhoneForTenant } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { createHash, randomInt } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
@@ -100,7 +103,7 @@ export async function requestResidentPhoneOtp(
   admin: SupabaseClient,
   opts: { projectId: string; phoneRaw: string }
 ): Promise<PhoneOtpRequestResult> {
-  const normalized = normalizePhone(opts.phoneRaw.trim())
+  let normalized = normalizePhone(opts.phoneRaw.trim())
   if (!normalized || normalized.length < 10) {
     return { ok: false, error: 'מספר טלפון לא תקין', status: 400 }
   }
@@ -115,6 +118,11 @@ export async function requestResidentPhoneOtp(
   if (!project) return { ok: false, error: 'פרויקט לא נמצא', status: 404 }
   if (!project.resident_portal_enabled) {
     return { ok: true, sent: false, reason: 'portal_disabled' }
+  }
+  if ((await tenantCountry(admin, project.client_id)) === 'US') {
+    if (!isResidentPortalDevUnlocked()) return { ok: false, error: SMS_REGION_UNAVAILABLE, status: 409 }
+    normalized = residentPhoneForTenant(opts.phoneRaw, normalized, 'US') ?? ''
+    if (!normalized) return { ok: false, error: 'מספר טלפון לא תקין', status: 400 }
   }
 
   const { data: matches, error: rErr } = await admin
@@ -225,7 +233,7 @@ export async function verifyResidentPhoneOtp(
   admin: SupabaseClient,
   opts: { projectId: string; phoneRaw: string; code: string }
 ): Promise<PhoneOtpVerifyResult> {
-  const normalized = normalizePhone(opts.phoneRaw.trim())
+  let normalized = normalizePhone(opts.phoneRaw.trim())
   const code = opts.code.replace(/\D/g, '')
   if (!normalized || code.length !== 6) {
     return { ok: false, error: 'קוד או טלפון לא תקינים', status: 400 }
@@ -240,6 +248,7 @@ export async function verifyResidentPhoneOtp(
   if (!project?.resident_portal_enabled) {
     return { ok: false, error: 'הפורטל אינו פעיל בפרויקט זה', status: 403 }
   }
+  normalized = residentPhoneForTenant(opts.phoneRaw, normalized, await tenantCountry(admin, project.client_id)) ?? normalized
 
   const { data: otpRow, error: oErr } = await admin
     .from('resident_portal_phone_otps')

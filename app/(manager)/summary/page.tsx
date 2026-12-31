@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * דף סיכום – דוחות וניתוחים עסקיים לבעל העסק.
@@ -164,7 +165,7 @@ function resolveDateRange(
   const valid = clampDateRange({ from, toExclusive })
   if (!valid) return null
   return {
-    label: `מותאם אישית (${from.toLocaleDateString('he-IL')}–${toInclusive.toLocaleDateString('he-IL')})`,
+    label: `מותאם אישית (${from.toLocaleDateString(uiIntlLocale())}–${toInclusive.toLocaleDateString(uiIntlLocale())})`,
     from: valid.from,
     toExclusive: valid.toExclusive,
   }
@@ -733,7 +734,7 @@ export default function SummaryPage() {
   }
 
   function formatDate() {
-    return new Date().toLocaleDateString('he-IL', {
+    return new Date().toLocaleDateString(uiIntlLocale(), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -745,8 +746,8 @@ export default function SummaryPage() {
     return list.map((t) => ({
       פרויקט: t.project_name || '',
       '#': t.ticket_number,
-      'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString('he-IL') : '',
-      'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString('he-IL') : '',
+      'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString(uiIntlLocale()) : '',
+      'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString(uiIntlLocale()) : '',
       מדווח: formatReporterNameAndPhone(t.reporter_name, t.reporter_phone),
       תיאור: t.description || '',
       סטטוס: ticketStatusLabelHe(t.status),
@@ -791,7 +792,7 @@ export default function SummaryPage() {
             פרויקט: project.name,
             קוד: project.project_code,
             טווח: range.label,
-            הופק_בתאריך: new Date().toLocaleString('he-IL'),
+            הופק_בתאריך: new Date().toLocaleString(uiIntlLocale()),
           },
         ]
       )
@@ -899,7 +900,7 @@ export default function SummaryPage() {
       )
 
       const wb = createWorkbook()
-      addJsonSheet(wb, 'Meta', [{ טווח: range.label, הופק_בתאריך: new Date().toLocaleString('he-IL') }])
+      addJsonSheet(wb, 'Meta', [{ טווח: range.label, הופק_בתאריך: new Date().toLocaleString(uiIntlLocale()) }])
       addJsonSheet(wb, 'KPIs', kpiRows, { columnWidths: [28, 12] })
       addJsonSheet(wb, 'Projects', projectRows, { columnWidths: [28, 14, 14, 12, 12, 12] })
       addJsonSheet(wb, 'תקלות', ticketRows, {
@@ -1192,13 +1193,13 @@ export default function SummaryPage() {
                               <span>
                                 נפתחה:{' '}
                                 {ticket.created_at
-                                  ? new Date(ticket.created_at).toLocaleDateString('he-IL')
+                                  ? new Date(ticket.created_at).toLocaleDateString(uiIntlLocale())
                                   : '—'}
                               </span>
                               <span>
                                 נסגרה:{' '}
                                 {ticket.closed_at
-                                  ? new Date(ticket.closed_at).toLocaleDateString('he-IL')
+                                  ? new Date(ticket.closed_at).toLocaleDateString(uiIntlLocale())
                                   : '—'}
                               </span>
                             </div>
@@ -1235,12 +1236,12 @@ export default function SummaryPage() {
                                 </td>
                                 <td style={styles.td}>
                                   {ticket.created_at
-                                    ? new Date(ticket.created_at).toLocaleString('he-IL')
+                                    ? new Date(ticket.created_at).toLocaleString(uiIntlLocale())
                                     : '—'}
                                 </td>
                                 <td style={styles.td}>
                                   {ticket.closed_at
-                                    ? new Date(ticket.closed_at).toLocaleString('he-IL')
+                                    ? new Date(ticket.closed_at).toLocaleString(uiIntlLocale())
                                     : '—'}
                                 </td>
                                 <td style={styles.td}>
@@ -1332,8 +1333,8 @@ export default function SummaryPage() {
                       </div>
                       <div style={{ fontSize: '12px', color: theme.colors.textMuted, marginTop: '6px' }}>
                         {t.status === 'CLOSED' && t.closed_at
-                          ? `נסגרה: ${new Date(t.closed_at).toLocaleString('he-IL')}`
-                          : `נפתחה: ${new Date(t.created_at).toLocaleString('he-IL')}`}
+                          ? `נסגרה: ${new Date(t.closed_at).toLocaleString(uiIntlLocale())}`
+                          : `נפתחה: ${new Date(t.created_at).toLocaleString(uiIntlLocale())}`}
                       </div>
                     </button>
                   ))}

@@ -1,4 +1,6 @@
 'use client'
+import { printHtmlInApp } from '@/lib/shared/app-file-actions'
+import { uiIntlLocale, txHtml } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, Fragment, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -205,9 +207,10 @@ export function AttendanceShiftsReport({
 <h2>סיכום</h2><table><thead><tr><th>עובד</th><th>שעות</th></tr></thead><tbody>${summary}</tbody></table>
 <h2>משמרות</h2><table><thead><tr><th>עובד</th><th>כניסה</th><th>יציאה</th><th>שעות</th><th>סטטוס</th></tr></thead><tbody>${rows}</tbody></table>
 <script>window.onload=function(){window.print()}</script></body></html>`
+    if (printHtmlInApp(txHtml(html))) return
     const w = window.open('', '_blank')
     if (w) {
-      w.document.write(html)
+      w.document.write(txHtml(html))
       w.document.close()
     }
   }
@@ -242,7 +245,7 @@ export function AttendanceShiftsReport({
       }))
 
       const wb = createWorkbook()
-      addJsonSheet(wb, 'מידע', [{ תקופה: periodLabel, הופק: new Date().toLocaleString('he-IL') }])
+      addJsonSheet(wb, 'מידע', [{ תקופה: periodLabel, הופק: new Date().toLocaleString(uiIntlLocale()) }])
       addJsonSheet(wb, 'סיכום עובדים', summaryRows, { columnWidths: [22, 14, 8, 12] })
       addJsonSheet(wb, 'משמרות', detailRows, {
         columnWidths: [22, 14, 18, 18, 12, 8, 10, 12, 16],

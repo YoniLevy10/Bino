@@ -1,3 +1,4 @@
+import { readLocaleCookie } from '@/lib/i18n/runtime'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkIpPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const authUser = await createSignupAuthUser(admin, parsed.data.adminEmail)
+  const authUser = await createSignupAuthUser(admin, parsed.data.adminEmail, readLocaleCookie(req.headers.get('cookie')))
   if (!authUser.ok) {
     return NextResponse.json({ error: authUser.error, requestId }, { status: authUser.status })
   }
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
       ok: true,
       clientId,
       requestId,
-      message: 'נשלח קישור כניסה לאימייל. אחרי הלחיצה תוכלו להוסיף את הבניין הראשון.',
+      message: 'נשלח קוד כניסה לאימייל. אחרי האימות תוכלו להוסיף את הבניין הראשון.',
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'שגיאה ביצירת חשבון'

@@ -1,13 +1,15 @@
+import { MarketingLocaleCookie } from '@/app/components/marketing/MarketingLocaleCookie'
+import { marketingHome } from '@/lib/marketing/marketing-routes'
+import { localizedMarketingMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
-import { readFile } from 'fs/promises'
-import path from 'path'
 import { LegalPublicShell } from '@/app/components/legal/LegalPublicShell'
 import { MarkdownProse } from '@/app/components/legal/MarkdownProse'
 import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
+import { readLegalDoc, legalLocale } from '@/lib/i18n/legal-docs'
 
 const origin = getMarketingSiteOrigin()
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'מדיניות פרטיות',
   description: 'מדיניות הפרטיות של BINO — איך אנחנו אוספים, משתמשים ושומרים על מידע.',
   alternates: { canonical: `${origin}/privacy` },
@@ -20,18 +22,24 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
+export const generateMetadata = localizedMarketingMetadata(baseMetadata, 'privacy')
+
 /** Renders repo root `PRIVACY_POLICY_TEMPLATE.md` — public for Grow / residents. */
 export default async function PrivacyPage() {
-  const filePath = path.join(process.cwd(), 'PRIVACY_POLICY_TEMPLATE.md')
+  const locale = await legalLocale()
   let raw = ''
   try {
-    raw = await readFile(filePath, 'utf8')
+    raw = await readLegalDoc(locale, 'privacy')
   } catch {
     raw = 'מסמך מדיניות הפרטיות אינו זמין במיקום הצפוי. פנו לעמוד יצירת הקשר.'
   }
 
   return (
-    <LegalPublicShell>
+    <LegalPublicShell
+      locale={locale}
+      {...(locale === 'he' ? {} : { backHref: marketingHome(locale), backLabel: '← חזרה לדף הבית' })}
+    >
+      {locale !== 'he' ? <MarketingLocaleCookie locale={locale} /> : null}
       <MarkdownProse source={raw} />
     </LegalPublicShell>
   )

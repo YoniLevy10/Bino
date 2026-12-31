@@ -35,7 +35,11 @@ import {
 } from '@/lib/sidebar-nav'
 import { AppSplashScreen } from './AppSplashScreen'
 import { shouldShowAppSplash } from '@/lib/app-splash-session'
-import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
+import { ticketStatusLabel } from '@/lib/tickets/ticket-status'
+import { useLocale, useTranslations } from 'next-intl'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import { mobileBottomNavLabel as localizedMobileBottomNavLabel } from '@/lib/i18n/nav-labels'
+import { normalizeAppLocale } from '@/lib/i18n/locales'
 import { navLinkPrefetchHandlers } from '@/lib/route-prefetch'
 import { tryReadSessionBoundClientId } from '@/lib/tenant/tenant-browser-cache'
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
@@ -73,8 +77,8 @@ const MOBILE_BOTTOM_NAV_LABELS: Partial<Record<string, string>> = {
   '/whatsapp-inbox': 'וואטסאפ',
 }
 
-function mobileBottomNavLabel(href: string, fallback: string): string {
-  return MOBILE_BOTTOM_NAV_LABELS[href] ?? fallback
+function mobileBottomNavLabel(href: string, fallback: string, locale = 'he'): string {
+  return localizedMobileBottomNavLabel(href, MOBILE_BOTTOM_NAV_LABELS[href] ?? fallback, normalizeAppLocale(locale))
 }
 
 const AppSearchContext = createContext<{ openSearch: () => void } | null>(null)
@@ -331,6 +335,8 @@ function NavCount({ count, floating = false }: { count?: number; floating?: bool
 
 export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; calmSurface?: boolean } = {}) {
   const pathname = usePathname()
+  const tNav = useTranslations('nav')
+  const tCommon = useTranslations('common')
   const router = useRouter()
   const queryClient = useQueryClient()
   const { navItems, setLocalOrderIds, refreshNav } = useSidebarNav()
@@ -408,7 +414,7 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
         <span style={sidebarStyles.navLabel}>
           {item.label}
           {item.locked && (
-            <span style={sidebarStyles.navLockBadge}>בתשלום</span>
+            <span style={sidebarStyles.navLockBadge}>{tCommon('paid')}</span>
           )}
         </span>
         <NavCount count={item.badge} />
@@ -614,7 +620,7 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
               {finance.map((item) => renderNavLink(item))}
               {primaryAfterFinance.map((item) => renderNavLink(item))}
               {renderCollapsibleGroup({
-                label: 'תפעול',
+                label: tCommon('ops'),
                 open: opsOpen,
                 setOpen: setOpsOpen,
                 hasActive: opsHasActive,
@@ -640,7 +646,7 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
             }}
           >
             <NavIcon type="settings" active={pathname === '/settings'} onDark={navy} />
-            <span style={sidebarStyles.navLabel}>הגדרות</span>
+            <span style={sidebarStyles.navLabel}>{tNav('settings')}</span>
           </Link>
           <NavSignOutButton />
         </div>
@@ -675,6 +681,9 @@ export function Sidebar({ hidden, calmSurface = false }: { hidden?: boolean; cal
           </div>
           <div style={{ ...sidebarStyles.footerRole, ...(navy ? { color: theme.colors.navText } : {}) }}>
             מנהל מערכת
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <LanguageSwitcher compact />
           </div>
         </div>
       </div>
@@ -958,6 +967,9 @@ const topBarStyles: Record<string, CSSProperties> = {
 // ============================================================================
 
 export function MobileBottomNav() {
+  const locale = useLocale()
+  const tMobile = useTranslations('mobileNav')
+  const tNav = useTranslations('nav')
   const { mobileBottomPrimary, mobileBottomMore } = useSidebarNav()
   const { openMenu, isOpen: menuOpen } = useMobileMenu()
   const router = useRouter()
@@ -992,7 +1004,7 @@ export function MobileBottomNav() {
                   <NavIcon type={item.icon} active={active} />
                 </span>
                 <span style={bottomNavStyles.label}>
-                  {mobileBottomNavLabel(item.href, item.label)}
+                  {mobileBottomNavLabel(item.href, item.label, locale)}
                 </span>
               </Link>
             )
@@ -1015,7 +1027,7 @@ export function MobileBottomNav() {
               <NavIcon type="grid" active={moreActive} />
               <NavCount floating count={mobileBottomMore.reduce((sum, item) => sum + (item.badge ?? 0), 0)} />
             </span>
-            <span style={bottomNavStyles.label}>עוד</span>
+            <span style={bottomNavStyles.label}>{tMobile('more')}</span>
           </button>
         </div>
         <div style={bottomNavStyles.settingsDivider} aria-hidden />
@@ -1031,7 +1043,7 @@ export function MobileBottomNav() {
           <span style={bottomNavStyles.iconWrap}>
             <NavIcon type="settings" active={settingsActive} />
           </span>
-          <span style={bottomNavStyles.label}>הגדרות</span>
+          <span style={bottomNavStyles.label}>{tNav('settings')}</span>
         </Link>
       </nav>
     </>
@@ -1439,6 +1451,8 @@ export function MobileMenu({
   onClose: () => void
 }) {
   const pathname = usePathname()
+  const tNav = useTranslations('nav')
+  const tCommon = useTranslations('common')
   const router = useRouter()
   const queryClient = useQueryClient()
   const prefetchOpts = {
@@ -1534,7 +1548,7 @@ export function MobileMenu({
               }}
             >
               <NavIcon type="search" onDark />
-              <span style={mobileMenuStyles.navLabel}>חיפוש</span>
+              <span style={mobileMenuStyles.navLabel}>{tCommon('search')}</span>
             </button>
           ) : null}
           <nav style={mobileMenuStyles.nav}>
@@ -1543,7 +1557,7 @@ export function MobileMenu({
             {primaryAfterFinance.map((item) => renderMobileNavLink(item))}
             {opsItems.length > 0 ? (
               <div style={mobileMenuStyles.groupBlock}>
-                <div style={mobileMenuStyles.groupLabel}>תפעול</div>
+                <div style={mobileMenuStyles.groupLabel}>{tCommon('ops')}</div>
                 {opsItems.map((item) => renderMobileNavLink(item, true))}
               </div>
             ) : null}
@@ -1560,9 +1574,12 @@ export function MobileMenu({
               }}
             >
               <NavIcon type="settings" active={pathname === '/settings'} onDark />
-              <span style={mobileMenuStyles.navLabel}>הגדרות</span>
+              <span style={mobileMenuStyles.navLabel}>{tNav('settings')}</span>
             </Link>
             <div style={{ paddingInline: '8px', paddingTop: '8px' }}>
+              <div style={{ marginBottom: 10 }}>
+                <LanguageSwitcher compact />
+              </div>
               <NavSignOutButton onAfterSignOut={onClose} />
             </div>
           </div>
@@ -2287,6 +2304,7 @@ export function StatusBadge({
   status: string
   size?: 'sm' | 'md'
 }) {
+  const locale = normalizeAppLocale(useLocale())
   const statusConfig: Record<string, { bg: string; text: string }> = {
     NEW: { bg: theme.colors.warningMuted, text: theme.colors.warning },
     ASSIGNED: { bg: theme.colors.blueSoft, text: theme.colors.primary },
@@ -2319,7 +2337,7 @@ export function StatusBadge({
         borderColor: theme.colors.borderSubtle,
       }}
     >
-      {ticketStatusLabelHe(status) || status.replace(/_/g, ' ')}
+      {ticketStatusLabel(status, locale) || status.replace(/_/g, ' ')}
     </span>
   )
 }

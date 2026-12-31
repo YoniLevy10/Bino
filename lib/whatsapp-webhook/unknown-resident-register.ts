@@ -1,3 +1,4 @@
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Unknown-resident WhatsApp registration — keep it short:
  * ask name → confirm name+phone → upsert → continue to ticket.
@@ -50,7 +51,7 @@ export function formatResidentPhoneForDisplay(waPhone: string): string {
 export function askResidentNamePrompt(lang: ResidentLang): string {
   if (lang === 'fr') return 'Pour vous mettre à jour dans le système — quel est votre nom ?'
   if (lang === 'en') return 'To update you in the system — what is your name?'
-  return 'כדי לעדכן אותך במערכת — מה שמך?'
+  return hostCopy(lang, 'כדי לעדכן אותך במערכת — מה שמך?')
 }
 
 export function confirmResidentDetailsPrompt(
@@ -64,13 +65,13 @@ export function confirmResidentDetailsPrompt(
   if (lang === 'en') {
     return `Please confirm — name: ${name}, phone: ${phoneDisplay}. (yes / no)`
   }
-  return `אנא אשר את הפרטים — השם שלך: ${name}, טלפון: ${phoneDisplay}. (כן / לא)`
+  return hostCopy(lang, `אנא אשר את הפרטים — השם שלך: ${name}, טלפון: ${phoneDisplay}. (כן / לא)`)
 }
 
 export function defaultAskIssueAfterRegisterPrompt(lang: ResidentLang): string {
   if (lang === 'fr') return 'Merci. Quelle est la panne ?'
   if (lang === 'en') return 'Thanks. What is the issue?'
-  return 'תודה. מה התקלה?'
+  return hostCopy(lang, 'תודה. מה התקלה?')
 }
 
 export function parseResidentNameReply(text: string): string | null {
@@ -81,7 +82,7 @@ export function parseResidentNameReply(text: string): string | null {
   }
   if (/^(ok|okay|אוקי|אוקיי|merci|thanks|תודה)$/i.test(t)) return null
   t = t
-    .replace(/^(שמי[:\s]+|אני[:\s]+|my name is\s+|i am\s+|i'm\s+|je m['’]appelle\s+|je suis\s+)/i, '')
+    .replace(/^(שמי[:\s]+|אני[:\s]+|my name is\s+|i am\s+|i'm\s+|je m['’]appelle\s+|je suis\s+|me llamo\s+|mi nombre es\s+|меня зовут\s+|моё имя\s+|мое имя\s+)/i, '')
     .trim()
   const sanitized = sanitizeWhatsAppProfileName(t)
   if (!sanitized) return null
@@ -96,13 +97,13 @@ export function isNameConfirmAffirmative(text: string): boolean {
   if (isTicketConfirmText(text)) return true
   const t = text.trim().toLowerCase().replace(/[!?.…,:;'"׳״]/g, '')
   if (!t || t.length > 16) return false
-  return /^(מאשר|מאשרת|אשר|confirm|confirmed|d['’]?accord)$/i.test(t)
+  return /^(מאשר|מאשרת|אשר|confirm|confirmed|d['’]?accord|confirmo|подтверждаю)$/i.test(t)
 }
 
 export function isNameConfirmNegative(text: string): boolean {
   const t = text.trim().toLowerCase().replace(/[!?.…,:;'"׳״]/g, '')
   if (!t || t.length > 16) return false
-  return /^(לא|לא נכון|no|non)$/i.test(t)
+  return /^(לא|לא נכון|no|non|нет)$/i.test(t)
 }
 
 async function sendRegisterText(args: {

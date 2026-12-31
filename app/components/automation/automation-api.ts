@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import { errorMessageFromResponseJson } from '@/lib/errors/error-handler'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 
@@ -36,7 +37,7 @@ export function formatMinutes(minutes: number): string {
 
 export function formatWhen(iso: string | null): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(uiIntlLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 export async function toBase64(file: File): Promise<string> {

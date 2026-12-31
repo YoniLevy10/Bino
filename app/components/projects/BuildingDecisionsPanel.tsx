@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * Building Hub — החלטות tab (Wave 4 / PR-C + PR-D notify + PR-I summary).
@@ -741,7 +742,7 @@ function DecisionSummaryInline({
               : s.status === 'pending'
                 ? ' · ממתין'
                 : ''}
-            {s.signed_at ? ` · ${new Date(s.signed_at).toLocaleDateString('he-IL')}` : ''}
+            {s.signed_at ? ` · ${new Date(s.signed_at).toLocaleDateString(uiIntlLocale())}` : ''}
           </span>
         ))}
       </div>

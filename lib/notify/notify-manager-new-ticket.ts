@@ -1,3 +1,4 @@
+import { outboundFor } from '@/lib/i18n/outbound'
 /**
  * Manager new-ticket alerts: SMS by default; WhatsApp only when the tenant opts in.
  * Bamakor keeps wa_notify_manager_on_ticket_open = false (SMS only).
@@ -84,7 +85,8 @@ export async function notifyManagerNewTicket(
   }
 
   try {
-    const wa = await sendWhatsAppTextMessage(to, opts.message, { phoneNumberId, accessToken }, {
+    const body = (await outboundFor(admin, opts.clientId, { audience: 'manager' })).t(opts.message)
+    const wa = await sendWhatsAppTextMessage(to, body, { phoneNumberId, accessToken }, {
       clientId: opts.clientId,
     })
     if (wa) {
@@ -93,7 +95,7 @@ export async function notifyManagerNewTicket(
         clientId: opts.clientId,
         phone: to,
         direction: 'out',
-        body: opts.message,
+        body,
         messageType: 'text',
         waMessageId: extractMetaWaMessageId(wa),
         ticketId: opts.ticketId ?? null,

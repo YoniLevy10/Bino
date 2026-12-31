@@ -1,3 +1,5 @@
+import { outboundFor } from '@/lib/i18n/outbound'
+import { withTenantScope } from '@/lib/i18n/tenant-scope'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
 import {
@@ -10,16 +12,16 @@ import {
   type ReplyOption,
 } from '@/lib/automation/messaging'
 
-const OPT_OUT = /^(הסר|הסירו אותי|הסרה|הפסק|stop|unsubscribe)$/i
-const OPT_IN = /^(החזר|החזירו אותי|start)$/i
+const OPT_OUT = /^(הסר|הסירו אותי|הסרה|הפסק|stop|unsubscribe|arrêt|arret|désabonner|baja|parar|стоп|отписаться)$/i
+const OPT_IN = /^(החזר|החזירו אותי|start|reprendre|alta|старт)$/i
 
 const ALIASES: Record<string, string[]> = {
-  paid: ['שילמתי', 'העברתי'],
-  defer: ['דחייה', 'בקשת דחייה', 'דחיה'],
-  yes: ['כן', 'תוקן', 'כן תוקן'],
-  no: ['לא', 'לא תוקן'],
-  accept: ['לוקח', 'מאשר', 'כן'],
-  decline: ['לא יכול', 'לא', 'מסרב'],
+  paid: ['שילמתי', 'העברתי', 'paid', 'i paid', 'payé', "j'ai payé", 'pagado', 'ya pagué', 'оплатил', 'оплачено'],
+  defer: ['דחייה', 'בקשת דחייה', 'דחיה', 'defer', 'extension', 'report', 'délai', 'aplazar', 'prórroga', 'отсрочка'],
+  yes: ['כן', 'תוקן', 'כן תוקן', 'yes', 'fixed', 'oui', 'sí', 'si', 'да'],
+  no: ['לא', 'לא תוקן', 'no', 'not fixed', 'non', 'нет'],
+  accept: ['לוקח', 'מאשר', 'כן', 'yes', 'accept', 'oui', 'sí', 'si', 'acepto', 'да', 'беру'],
+  decline: ['לא יכול', 'לא', 'מסרב', 'no', "can't", 'non', 'no puedo', 'нет', 'не могу'],
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -82,7 +84,7 @@ export async function applyReply(admin: SupabaseClient, m: AutomationMessageRow,
     .select('id')
   if (!data?.length) return 'כבר קיבלנו את התשובה שלך.'
   try {
-    return await dispatchReply(admin, m, choice)
+    return await withTenantScope(admin, m.client_id, () => dispatchReply(admin, m, choice))
   } catch (e) {
     await admin.from('automation_messages').update({ replied_at: null, reply_choice: null }).eq('id', m.id)
     throw e
@@ -116,10 +118,15 @@ export async function mayBeAutomationReply(
   return Boolean(live && !input.inSession && matchTypedReply(text, live.reply_payload?.options ?? []))
 }
 
-export async function handleAutomationInbound(
-  admin: SupabaseClient,
-  input: { clientId: string; phone: string; replyId: string | null; text: string; inSession?: boolean }
-): Promise<string | null> {
+type InboundReply = { clientId: string; phone: string; replyId: string | null; text: string; inSession?: boolean }
+
+export async function handleAutomationInbound(admin: SupabaseClient, input: InboundReply): Promise<string | null> {
+  const reply = await inboundReply(admin, input)
+  if (!reply) return reply
+  return (await outboundFor(admin, input.clientId, { phone: normalizePhone(input.phone) })).t(reply)
+}
+
+async function inboundReply(admin: SupabaseClient, input: InboundReply): Promise<string | null> {
   const phone = normalizePhone(input.phone)
   if (input.replyId?.startsWith('bauto:')) {
     const parsed = parseReplyButtonId(input.replyId)

@@ -1,3 +1,4 @@
+import { outboundForResident } from '@/lib/i18n/outbound'
 import { sendResendEmail } from '@/lib/email-resend'
 import { formatChargeAmountIls } from '@/lib/collections/collection-charges'
 import { normalizeReceiptEmail } from '@/lib/collections/collection-receipt-email'
@@ -49,7 +50,7 @@ export async function sendCollectionInvoiceEmailIfNeeded(
     .from('collection_charges')
     .select(
       `
-      id, title, amount, status,
+      id, client_id, resident_id, title, amount, status,
       receipt_email, grow_invoice_id, grow_invoice_url, grow_invoice_email_sent_at,
       clients ( name ),
       residents ( full_name, apartment_number, email ),
@@ -65,6 +66,8 @@ export async function sendCollectionInvoiceEmailIfNeeded(
 
   const row = data as unknown as {
     id: string
+    client_id: string
+    resident_id: string | null
     title: string
     amount: number
     status: string
@@ -110,7 +113,7 @@ export async function sendCollectionInvoiceEmailIfNeeded(
     project_name: project?.name,
   })
 
-  const result = await sendResendEmail({ to: email, subject, body })
+  const result = await sendResendEmail({ to: email, subject, body, out: await outboundForResident(admin, row.client_id, row.resident_id) })
   if (!result.ok) {
     console.error('[invoice-email]', chargeId, result.error)
     return { sent: false, error: result.error }

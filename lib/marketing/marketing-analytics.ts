@@ -5,6 +5,10 @@ export type MarketingPagePath =
   | '/'
   | '/landing'
   | '/en'
+  | '/fr'
+  | '/es'
+  | '/ru'
+  | `/${'en' | 'fr' | 'es' | 'ru'}/${string}`
   | '/signup'
   | '/contact'
   | '/savings-report'
@@ -22,6 +26,9 @@ export function isMarketingDocumentTitlePath(pathname: string | null | undefined
     pathname === '/' ||
     pathname === '/landing' ||
     pathname === '/en' ||
+    pathname === '/fr' ||
+    pathname === '/es' ||
+    pathname === '/ru' ||
     pathname === '/signup' ||
     pathname === '/contact' ||
     pathname === '/savings-report' ||
@@ -34,6 +41,7 @@ export function isMarketingDocumentTitlePath(pathname: string | null | undefined
     return true
   }
   return (
+    /^\/(en|fr|es|ru)\//.test(pathname) ||
     pathname.startsWith('/landing/') ||
     pathname.startsWith('/signup/') ||
     pathname.startsWith('/guides/') ||

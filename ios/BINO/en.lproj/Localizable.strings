@@ -1,0 +1,14 @@
+"splash.loading" = "Loading data";
+"offline.title" = "No connection to BINO";
+"offline.body" = "Check the network and try again.";
+"offline.retry" = "Try again";
+"ops.dashboard" = "Dashboard";
+"ops.tickets" = "Tickets";
+"ops.camera" = "Camera";
+"ops.openCount" = "%d open";
+"camera.noTickets" = "No open tickets to attach a photo. Open a ticket, then take a photo.";
+"camera.saveFailed" = "Could not save the photo";
+"camera.attached" = "Photo attached to the ticket";
+"camera.uploadFailed" = "Photo upload failed — check the connection";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Cancel";

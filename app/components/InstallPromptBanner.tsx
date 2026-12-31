@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isBinoIosShell } from '@/lib/native-shell'
+import { useTranslations } from 'next-intl'
 import { useClientBranding } from './ClientBrandingContext'
 import { theme } from './ui/theme'
 
@@ -12,6 +13,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPromptBanner() {
+  const t = useTranslations('chrome')
   const pathname = usePathname()
   const { displayName, logoUrl } = useClientBranding()
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null)
@@ -110,10 +112,10 @@ export function InstallPromptBanner() {
       />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: '14px', color: theme.colors.textPrimary }}>
-          התקן את {displayName}
+          {t('installTitle', { name: displayName })}
         </div>
         <div style={{ fontSize: '12px', color: theme.colors.textMuted, marginTop: 2 }}>
-          גישה מהירה מהמסך הראשי
+          {t('installBody')}
         </div>
       </div>
       <button
@@ -128,7 +130,7 @@ export function InstallPromptBanner() {
           lineHeight: 1,
           flexShrink: 0,
         }}
-        aria-label="סגור"
+        aria-label={t('dismiss')}
       >
         ✕
       </button>
@@ -149,7 +151,7 @@ export function InstallPromptBanner() {
           minHeight: 40,
         }}
       >
-        התקן
+        {t('install')}
       </button>
     </div>
   )

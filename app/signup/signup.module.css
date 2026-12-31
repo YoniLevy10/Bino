@@ -285,3 +285,34 @@
     font-size: 32px;
   }
 }
+
+.sentTo {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.codeInput {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.textButton {
+  min-height: 44px;
+  border: 0;
+  padding: 4px;
+  background: none;
+  color: #007aff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}

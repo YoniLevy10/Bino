@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import Link from 'next/link'
@@ -8,6 +9,11 @@ import {
   residentSafeDescription,
   residentSafeTitle,
 } from '@/lib/residents/resident-safe-description'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
+import { useFormatMoney } from '@/app/components/TenantLocaleContext'
+import { useLocale } from 'next-intl'
+import { formatDate } from '@/lib/i18n/format'
+import type { AppLocale } from '@/lib/i18n/locales'
 
 type PayPayload = {
   title: string
@@ -39,6 +45,8 @@ type PayPayload = {
 }
 
 export default function PublicPayPage() {
+  const formatMoney = useFormatMoney()
+  const locale = useLocale() as AppLocale
   const params = useParams()
   const token = typeof params?.token === 'string' ? params.token : ''
   const [data, setData] = useState<PayPayload | null>(null)
@@ -226,6 +234,7 @@ export default function PublicPayPage() {
     return (
       <main dir="rtl" style={styles.shell}>
         <div style={styles.card}>
+<PageLanguageBar center />
           <p style={styles.brandMark}>Bino</p>
           <h1 style={styles.title}>לא ניתן להציג את החיוב</h1>
           <p style={styles.sub}>{error || 'שגיאה'}</p>
@@ -244,8 +253,11 @@ export default function PublicPayPage() {
     .join(' · ')
 
   return (
-    <main dir="rtl" style={styles.shell}>
+    <main style={styles.shell}>
       <div style={styles.card}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px 0' }}>
+          <LanguageSwitcher compact />
+        </div>
         <div style={styles.heroBand}>
           {data.client.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -280,7 +292,7 @@ export default function PublicPayPage() {
           ) : null}
 
           {options?.remaining != null && options.remaining < Number(data.amount) ? (
-            <p style={styles.sub}>יתרה לתשלום: <b>{options.remaining.toLocaleString('he-IL')} ₪</b></p>
+            <p style={styles.sub}>יתרה לתשלום: <b>{formatMoney(options.remaining)}</b></p>
           ) : null}
 
           {data.receipts?.length ? (
@@ -288,7 +300,7 @@ export default function PublicPayPage() {
               <p style={styles.bankTitle}>אישורי תשלום</p>
               {data.receipts.map((r) => (
                 <p key={r.id} style={styles.metaDark}>
-                  {new Date(r.paid_at).toLocaleDateString('he-IL')} · {r.amount.toLocaleString('he-IL')} ₪ ·{' '}
+                  {formatDate(r.paid_at, locale)} · {formatMoney(r.amount)} ·{' '}
                   {r.method === 'transfer' ? 'העברה בנקאית' : r.method === 'card' ? 'כרטיס אשראי' : 'תשלום'}
                   {r.url ? (
                     <>
@@ -308,7 +320,7 @@ export default function PublicPayPage() {
               <p style={styles.bankTitle}>{data.standing_order.active ? 'הוראת קבע פעילה' : 'הוראת קבע מושהית'}</p>
               <p style={styles.metaDark}>
                 {data.standing_order.last4 ? `כרטיס המסתיים ב־${data.standing_order.last4} · ` : ''}
-                עד {data.standing_order.max_amount.toLocaleString('he-IL')} ₪ בכל חיוב
+                עד {formatMoney(data.standing_order.max_amount)} בכל חיוב
               </p>
               <button type="button" disabled={saving} style={{ ...styles.inlineLink, background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => void cancelStanding()}>
                 ביטול הוראת הקבע

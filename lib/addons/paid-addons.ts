@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toError } from '@/lib/errors/format-unknown-error'
 import type { SidebarNavItemId } from '@/lib/sidebar-nav'
@@ -38,7 +39,7 @@ export type AddonEntitlement = PaidAddonCatalogRow & {
 }
 
 export function formatAddonPriceIls(price: number): string {
-  return `₪${price.toLocaleString('he-IL')}`
+  return `₪${price.toLocaleString(uiIntlLocale())}`
 }
 
 /** One-time activation fee (DB column `price_ils_monthly` kept for compatibility). */

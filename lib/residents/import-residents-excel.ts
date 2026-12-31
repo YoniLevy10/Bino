@@ -25,11 +25,15 @@ const HEADER_HINTS = [
   /אימייל/i,
   /email/i,
   /מייל/i,
+  /^name$|full.?name|^unit$|building/i,
+  /^nom|téléphone|logement|immeuble/i,
+  /nombre|teléfono|vivienda|edificio/i,
+  /имя|телефон|квартира|здания/i,
 ]
 
 const TITLE_ROW_HINTS = [/רשימת/i, /דוח/i, /דיירים\s+בבניין/i]
 
-const BUILDING_HEADER = /בניין|פרויקט|project|building/i
+const BUILDING_HEADER = /בניין|פרויקט|project|building|immeuble|edificio|здани/i
 
 export function normalizeImportHeader(h: unknown): string {
   return (typeof h === 'string' ? h : h == null ? '' : String(h)).trim()
@@ -149,7 +153,7 @@ export function guessResidentsColumnMapping(
 
   const guessedFullName = guessResidentsColumnKey(
     headers,
-    [/^שם\s*מלא$/i, /^שם\s*דייר$/i, /^name$/i, /full.?name/i, /^שם$/i, /שם/i],
+    [/^שם\s*מלא$/i, /^שם\s*דייר$/i, /^name$/i, /full.?name/i, /^שם$/i, /שם/i, /^nom|nombre|имя|фио/i],
     BUILDING_HEADER
   )
   const guessedPhone = guessResidentsColumnKey(headers, [
@@ -157,18 +161,21 @@ export function guessResidentsColumnMapping(
     /^phone$/i,
     /טלפון/i,
     /phone/i,
+    /téléphone|teléfono|телефон|mobile/i,
   ])
-  const guessedApt = guessResidentsColumnKey(headers, [/^דירה$/i, /apartment/i, /דירה/])
-  const guessedNotes = guessResidentsColumnKey(headers, [/notes/i, /הערות/])
+  const guessedApt = guessResidentsColumnKey(headers, [/^דירה$/i, /apartment/i, /דירה/, /^unit|logement|vivienda|квартира/i])
+  const guessedNotes = guessResidentsColumnKey(headers, [/notes/i, /הערות/, /notas|заметки/i])
   const guessedProjectCode = guessResidentsColumnKey(headers, [
     /project.?code/i,
     /קוד.*(פרויקט|בניין)/,
     /קוד/,
+    /building.?code|code|código|код/i,
   ])
   const guessedProjectName = guessResidentsColumnKey(headers, [
     /^שם\s*בניין$/i,
     /project/i,
     /בניין/,
+    /building|immeuble|edificio|здани/i,
   ])
 
   return {

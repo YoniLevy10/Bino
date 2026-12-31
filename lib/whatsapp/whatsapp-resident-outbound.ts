@@ -1,3 +1,4 @@
+import { HEBREW_OUTBOUND, metaTemplateForLocale, outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   sendRawWhatsAppPayloadWithCredentials,
@@ -69,6 +70,8 @@ export async function sendResidentTextOrTemplate(
     strict?: boolean
     /** Whether the approved template carries matching quick-reply buttons. */
     templateButtons?: boolean
+    recipientLocale?: import('@/lib/i18n/locales').AppLocale
+    audience?: 'worker' | 'resident' | 'manager'
   }
 ): Promise<ResidentOutboundResult> {
   const to = normalizePhone(opts.phone.trim())
@@ -81,14 +84,23 @@ export async function sendResidentTextOrTemplate(
     accessToken: opts.creds.accessToken,
   }
   const failureLog = opts.failureLog ?? { clientId: opts.clientId }
-  const lang = opts.templateLanguage ?? 'he'
+  const manual = opts.outboundSource === 'manager_inbox' || opts.outboundSource === 'manager_ticket' || opts.managerTakeover
+  const out = opts.templateLanguage
+    ? HEBREW_OUTBOUND
+    : await outboundFor(admin, opts.clientId, { phone: to, audience: opts.audience ?? 'resident', locale: opts.recipientLocale })
+  // An explicit templateLanguage is chosen by the caller together with its own template.
+  const metaTpl = opts.templateLanguage
+    ? { name: opts.templateName, language: opts.templateLanguage }
+    : metaTemplateForLocale(opts.templateName, out.locale)
+  const lang = metaTpl?.language ?? opts.templateLanguage ?? 'he'
+  const textBody = manual ? opts.textBody : out.t(opts.textBody)
   const logger = getLogger()
 
   const inSession = await isWithinWhatsAppSessionWindow(admin, opts.clientId, to)
 
   const tryText = async (logOnFailure = true): Promise<ResidentOutboundResult> => {
     const metaErr: { current?: WhatsAppMetaError } = {}
-    const buttons = opts.replyButtons ?? []
+    const buttons = (opts.replyButtons ?? []).map((b) => ({ ...b, title: out.t(b.title) }))
     const wa = buttons.length
       ? await sendRawWhatsAppPayloadWithCredentials(
           creds.phoneNumberId,
@@ -100,28 +112,28 @@ export async function sendResidentTextOrTemplate(
               buttons.length <= 3
                 ? {
                     type: 'button',
-                    body: { text: opts.textBody.slice(0, 1024) },
+                    body: { text: textBody.slice(0, 1024) },
                     action: { buttons: buttons.map((b) => ({ type: 'reply', reply: { id: b.id, title: b.title.slice(0, 20) } })) },
                   }
                 : {
                     type: 'list',
-                    body: { text: opts.textBody.slice(0, 1024) },
+                    body: { text: textBody.slice(0, 1024) },
                     action: {
-                      button: 'בחירה',
-                      sections: [{ title: 'אפשרויות', rows: buttons.slice(0, 10).map((b) => ({ id: b.id, title: b.title.slice(0, 24) })) }],
+                      button: out.t('בחירה').slice(0, 20),
+                      sections: [{ title: out.t('אפשרויות').slice(0, 24), rows: buttons.slice(0, 10).map((b) => ({ id: b.id, title: b.title.slice(0, 24) })) }],
                     },
                   },
           },
           metaErr
         )
-      : await sendWhatsAppTextMessage(to, opts.textBody, creds, { ...failureLog, logOnFailure }, metaErr)
+      : await sendWhatsAppTextMessage(to, textBody, creds, { ...failureLog, logOnFailure }, metaErr)
     if (wa) {
       if (opts.persistOutbound) {
         const persisted = await persistWhatsAppMessage(admin, {
           clientId: opts.clientId,
           phone: to,
           direction: 'out',
-          body: opts.textBody,
+          body: textBody,
           messageType: opts.messageTypeForPersist ?? 'text',
           waMessageId: extractMetaWaMessageId(wa),
           ticketId: opts.ticketId,
@@ -145,6 +157,8 @@ export async function sendResidentTextOrTemplate(
   }
 
   const tryTemplate = async (logOnFailure = true): Promise<ResidentOutboundResult> => {
+    // Never send a Hebrew Meta template to a non-Hebrew recipient.
+    if (!metaTpl) return { sent: false, errorMessage: 'no_approved_template' }
     const metaErr: { current?: WhatsAppMetaError } = {}
     logger.info('WA_SEND', 'trying Meta template', {
       clientId: opts.clientId,
@@ -153,8 +167,8 @@ export async function sendResidentTextOrTemplate(
     })
     const wa = await sendWhatsAppTemplateMessageWithCredentials(
       to,
-      opts.templateName,
-      opts.templateParams,
+      metaTpl.name,
+      opts.templateParams.map((v) => out.t(v)),
       creds,
       lang,
       { ...failureLog, logOnFailure },

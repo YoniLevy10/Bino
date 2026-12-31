@@ -51,7 +51,7 @@ export function AddonMarketingModal({
             <h2 id="addon-marketing-title" style={styles.title}>
               {entry.title}
             </h2>
-            <p style={styles.price}>
+            <p style={styles.price} data-currency="ILS">
               {formatAddonPriceDisplay(entry.price_ils_monthly)}
             </p>
           </div>

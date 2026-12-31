@@ -202,7 +202,7 @@ export const WHATSAPP_ARCHIVED_TEMPLATE_KEYS = [
 
 /** הסבר קצר "מתי נשלח?" לכל תבנית */
 export const WHATSAPP_TEMPLATE_WHEN_SENT: Record<WhatsAppTemplateKey, string> = {
-  choose_language:         'דייר חדש — כפתורי עברית / Français / English (לפני בחירת שפה)',
+  choose_language:         'דייר חדש — רשימת עברית / English / Français / Español / Русский (לפני בחירת שפה)',
   ask_building:              'אחרי בחירת שפה — בקשת כתובת בניין (לא מציגים רשימה מלאה)',
   last_project_confirm:      'דייר שדיווח בעבר — כפתורי «אותו בניין» / «בניין אחר» ({{project_name}})',
   building_list_body:        'גוף ההודעה מעל «בחר בניין» — רק התאמות חיפוש (לא כל הפרויקטים)',
@@ -244,7 +244,7 @@ export const WHATSAPP_TEMPLATE_WHEN_SENT: Record<WhatsAppTemplateKey, string> = 
 
 /** כותרת קריאה בעברית לכרטיס בעמוד ההגדרות */
 export const WHATSAPP_TEMPLATE_LABELS: Record<WhatsAppTemplateKey, string> = {
-  choose_language: 'בחירת שפה — כפתורים (עברית / Français / English)',
+  choose_language: 'בחירת שפה — רשימה (עברית / English / Français / Español / Русский)',
   ask_building: 'בקשת כתובת בניין',
   last_project_confirm: 'דייר חוזר — אותו בניין? (כפתורים)',
   building_list_body: 'רשימת התאמות חיפוש — טקסט מעל הכפתור',
@@ -331,7 +331,7 @@ export const SMS_TEMPLATE_EDITOR_DEFAULTS: Record<SmsTemplateKey, string> = {
     'שלום! התקלה #{{ticket_number}} שדיווחת בבניין {{project_name}} טופלה וסגורה.\n\nאם יש בעיה נוספת, ניתן לפנות אלינו בכל עת.',
 }
 
-/** טקסט ברירת מחדל לטעינה ראשונית בעורך (כשאין שורה ב-DB) — עברית | français | English */
+/** טקסט ברירת מחדל לטעינה ראשונית בעורך (כשאין שורה ב-DB) — עברית | français | English | español | русский */
 export const WHATSAPP_TEMPLATE_EDITOR_DEFAULTS: Record<WhatsAppTemplateKey, string> = {
   choose_language: joinTrilingualTemplate(
     'בחרו שפה:',

@@ -1,4 +1,5 @@
 'use client'
+import { withTenantDialCode } from '@/lib/phone/normalize-phone'
 
 import { type CSSProperties } from 'react'
 import { Button, theme } from '../ui'
@@ -60,7 +61,8 @@ export function AddTicketModal({
     if (s.startsWith('+972')) return s
     if (s.startsWith('972')) return `+${s}`
     if (s.startsWith('05')) return s
-    return s
+    const us = withTenantDialCode(s)
+    return us === s ? s : `+${us}`
   }
 
   const modalPanel = (

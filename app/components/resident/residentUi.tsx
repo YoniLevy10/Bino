@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import Link from 'next/link'
 import { forwardRef, type CSSProperties, type ReactNode } from 'react'
@@ -195,6 +196,7 @@ export function ResidentAuthFrame({
     >
       <ResidentAmbientWash />
       <div className="resident-auth-stage">
+<PageLanguageBar center />
         <header className="resident-auth-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

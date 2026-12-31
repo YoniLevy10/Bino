@@ -1,15 +1,19 @@
+import type { AppLocale } from '@/lib/i18n/locales'
+import { marketingHref } from '@/lib/marketing/marketing-routes'
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 import { getLegalSiteConfig, type LegalSiteConfig } from '@/lib/legal-site-config'
+import { AppBackLink } from './AppBackLink'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 const shellStyle: CSSProperties = {
   minHeight: '100vh',
   padding: '32px 24px 48px',
   maxWidth: '720px',
   margin: '0 auto',
-  fontFamily: 'Heebo, var(--font-heebo), system-ui, sans-serif',
+  fontFamily: 'var(--font-heebo), var(--font-noto), Heebo, system-ui, sans-serif',
   lineHeight: 1.65,
-  textAlign: 'right',
+  textAlign: 'start',
   color: '#0f172a',
   background: '#fff',
 }
@@ -20,6 +24,7 @@ const navStyle: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
   gap: 12,
+  alignItems: 'center',
 }
 
 const linkStyle: CSSProperties = {
@@ -35,7 +40,8 @@ export function LegalPublicShell({
   backLabel = '← חזרה לעמוד השירות',
   merchant,
   serviceHref = '/vaad-pay',
-  contactHref = '/contact',
+  contactHref,
+  locale = 'he',
 }: {
   children: ReactNode
   backHref?: string
@@ -44,26 +50,37 @@ export function LegalPublicShell({
   merchant?: LegalSiteConfig
   serviceHref?: string
   contactHref?: string
+  locale?: AppLocale
 }) {
   const cfg = merchant ?? getLegalSiteConfig()
+  const links = (
+    <>
+          <Link href={backHref} prefetch={false} style={linkStyle}>
+            {backLabel}
+          </Link>
+          <Link href={serviceHref} prefetch={false} style={linkStyle}>
+            שירות תשלומים
+          </Link>
+    </>
+  )
   return (
-    <main dir="rtl" style={shellStyle}>
+    <main style={shellStyle}>
       <nav style={navStyle}>
-        <Link href={backHref} prefetch={false} style={linkStyle}>
-          {backLabel}
-        </Link>
-        <Link href={serviceHref} prefetch={false} style={linkStyle}>
-          שירות תשלומים
-        </Link>
-        <Link href="/terms" prefetch={false} style={linkStyle}>
+        {merchant ? (
+          links
+        ) : (
+          <AppBackLink style={linkStyle}>{links}</AppBackLink>
+        )}
+        <Link href={marketingHref(locale, '/terms')} prefetch={false} style={linkStyle}>
           תקנון
         </Link>
-        <Link href="/privacy" prefetch={false} style={linkStyle}>
+        <Link href={marketingHref(locale, '/privacy')} prefetch={false} style={linkStyle}>
           פרטיות
         </Link>
-        <Link href={contactHref} prefetch={false} style={linkStyle}>
+        <Link href={contactHref ?? marketingHref(locale, '/contact')} prefetch={false} style={linkStyle}>
           יצירת קשר
         </Link>
+        <LanguageSwitcher compact />
       </nav>
       {children}
       <footer

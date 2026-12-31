@@ -138,7 +138,7 @@ export async function runSmsCampaign(
   let failed = 0
   for (const r of toSend) {
     const ok = await send019StaffSms(r.normalized_phone, cleaned, opts.senderName ?? null, {
-      channel: 'sms_campaign',
+      channel: 'sms_campaign', verbatim: true,
       clientId: opts.clientId,
     })
     if (ok) sent++
@@ -211,7 +211,7 @@ export async function processSmsCampaignRun(
 
     for (const r of toSend) {
       const ok = await send019StaffSms(r.normalized_phone, cleaned, opts.senderName ?? null, {
-        channel: 'sms_campaign',
+        channel: 'sms_campaign', verbatim: true,
         clientId: row.client_id,
       })
       if (ok) sent++

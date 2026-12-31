@@ -1,4 +1,7 @@
 'use client'
+import { useTenantLocale } from '@/app/components/TenantLocaleContext'
+import { TranslateContent } from '@/app/components/TranslateContent'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { residentMidragSearchHref, residentMidragSectors } from '@/lib/resident-portal/midrag'
@@ -60,7 +63,7 @@ function shortDescription(text: string | null | undefined): string {
 function formatWhen(iso: string | null | undefined): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleString('he-IL', {
+    return new Date(iso).toLocaleString(uiIntlLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -74,6 +77,7 @@ function formatWhen(iso: string | null | undefined): string {
 
 export default function ResidentTicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([])
+  const showMidrag = useTenantLocale().country === 'IL'
   const [description, setDescription] = useState('')
   const [scope, setScope] = useState<'common' | 'private' | 'unclear'>('unclear')
   const [sectorId, setSectorId] = useState<number>(SECTORS[0]?.sectorId ?? 4)
@@ -186,7 +190,7 @@ export default function ResidentTicketsPage() {
               <ResidentMuted style={{ margin: '0 0 10px' }}>{selectedScope.hint}</ResidentMuted>
             </div>
           ) : null}
-          {scope === 'private' ? (
+          {scope === 'private' && showMidrag ? (
             <div style={{ marginBottom: 10 }}>
               <label style={residentShellStyles.label}>מקצוע לחיפוש במידרג</label>
               <ResidentSelect
@@ -343,6 +347,7 @@ export default function ResidentTicketsPage() {
                 <p style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
                   {(selected.description || '').trim() || 'בלי תיאור'}
                 </p>
+                <TranslateContent parts={[selected.description]} />
               </div>
               <div>
                 <div style={{ ...residentShellStyles.label, marginBottom: 4 }}>נפתחה</div>

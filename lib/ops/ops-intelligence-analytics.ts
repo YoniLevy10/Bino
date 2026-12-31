@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 /**
  * Superadmin ops-intelligence report: north-star metrics from live ticket data,
  * derived learnings, and product improvement suggestions (BINO operational memory).
@@ -359,7 +360,7 @@ export function buildOpsIntelligenceFromStats(input: OpsStatsInput): OpsIntellig
   const laborDetail =
     portfolio.labor_cost_estimate == null
       ? 'אין תעריף שעתי על עובדים שסגרו תקלות — עלות תחזוקה לא ניתנת לאמידה'
-      : `אומדן עלות עבודה ${portfolio.labor_cost_estimate.toLocaleString('he-IL')} ₪ על ${portfolio.labor_priced_closed}/${portfolio.labor_closed} סגירות עם תעריף. זה שעות עד סגירה כפול תעריף, לא חשבונית ספק.`
+      : `אומדן עלות עבודה ${portfolio.labor_cost_estimate.toLocaleString(uiIntlLocale())} ₪ על ${portfolio.labor_priced_closed}/${portfolio.labor_closed} סגירות עם תעריף. זה שעות עד סגירה כפול תעריף, לא חשבונית ספק.`
 
   const data_gaps: OpsDataGap[] = [
     {

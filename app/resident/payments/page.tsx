@@ -11,6 +11,7 @@ import {
   residentShellStyles,
   residentTheme,
 } from '@/app/components/resident/residentUi'
+import { useFormatMoney } from '@/app/components/TenantLocaleContext'
 
 type Charge = {
   id: string
@@ -42,6 +43,7 @@ function PaymentsUnavailable() {
 }
 
 function PaymentsInner() {
+  const formatMoney = useFormatMoney()
   const searchParams = useSearchParams()
   const returned = searchParams.get('returned') === '1'
   const [charges, setCharges] = useState<Charge[]>([])
@@ -102,7 +104,7 @@ function PaymentsInner() {
     <div style={{ display: 'grid', gap: 12 }}>
       <ResidentPageTitle>התשלומים שלי</ResidentPageTitle>
       <ResidentCard>
-        יתרה פתוחה: <strong>₪{openBalance.toLocaleString('he-IL')}</strong>
+        יתרה פתוחה: <strong>{formatMoney(openBalance)}</strong>
       </ResidentCard>
       {returned ? (
         <ResidentAlert tone="info">
@@ -122,7 +124,7 @@ function PaymentsInner() {
               {c.is_overdue ? ' · באיחור' : ''}
             </div>
             <div style={{ ...residentShellStyles.balanceValue, fontSize: 22, marginTop: 8 }}>
-              ₪{Number(c.amount).toLocaleString('he-IL')}
+              {formatMoney(Number(c.amount))}
             </div>
             <div style={{ fontSize: 13, marginTop: 4, color: residentTheme.colors.textSecondary }}>
               סטטוס: {statusLabel(c)}

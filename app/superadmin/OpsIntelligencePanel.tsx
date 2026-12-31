@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
@@ -204,7 +205,7 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
               </button>
             ) : null}
             <p className="ops-generated">
-              עודכן {new Date(report.generated_at).toLocaleString('he-IL')}
+              עודכן {new Date(report.generated_at).toLocaleString(uiIntlLocale())}
               {report.inventory.merged_excluded > 0
                 ? ` · ${report.inventory.merged_excluded} תקלות ממוזגות הוצאו מהחישוב`
                 : ''}
@@ -234,7 +235,7 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
             <Kpi
               label="תקלות חוזרות"
               value={fmtPct(scope.slice.recurring_rate_pct)}
-              hint={`${scope.slice.recurring_count.toLocaleString('he-IL')} מתוך ${scope.slice.tickets.toLocaleString('he-IL')} בחלון`}
+              hint={`${scope.slice.recurring_count.toLocaleString(uiIntlLocale())} מתוך ${scope.slice.tickets.toLocaleString(uiIntlLocale())} בחלון`}
               tone={scope.slice.tickets === 0 ? 'neutral' : scope.slice.recurring_rate_pct >= 15 ? 'warn' : scope.slice.recurring_rate_pct <= 8 ? 'good' : 'neutral'}
             />
             <Kpi
@@ -258,7 +259,7 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
             <Kpi
               label="חריגות SLA"
               value={fmtPct(scope.slice.sla_alert_rate_pct)}
-              hint={`${scope.slice.sla_alerted_count.toLocaleString('he-IL')} התראות · ${fmtPct(scope.slice.escalation_rate_pct)} הוסלמו`}
+              hint={`${scope.slice.sla_alerted_count.toLocaleString(uiIntlLocale())} התראות · ${fmtPct(scope.slice.escalation_rate_pct)} הוסלמו`}
               tone={scope.slice.sla_alert_rate_pct >= 20 ? 'warn' : 'neutral'}
             />
             <Kpi
@@ -286,15 +287,15 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
                 </div>
                 <div>
                   <dt>עדיין פתוחות מהחלון</dt>
-                  <dd>{scope.slice.cohort_open.toLocaleString('he-IL')}</dd>
+                  <dd>{scope.slice.cohort_open.toLocaleString(uiIntlLocale())}</dd>
                 </div>
                 <div>
                   <dt>פתוחות עכשיו (כל הגילאים)</dt>
-                  <dd>{scope.slice.open_now.toLocaleString('he-IL')}</dd>
+                  <dd>{scope.slice.open_now.toLocaleString(uiIntlLocale())}</dd>
                 </div>
                 <div>
                   <dt>פתוחות בלי שיוך</dt>
-                  <dd>{scope.slice.unassigned_open.toLocaleString('he-IL')}</dd>
+                  <dd>{scope.slice.unassigned_open.toLocaleString(uiIntlLocale())}</dd>
                 </div>
               </dl>
             </section>
@@ -373,10 +374,10 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
                       }}
                     >
                       <td className="ops-strong">{c.name}</td>
-                      <td className="ops-num">{c.tickets.toLocaleString('he-IL')}</td>
+                      <td className="ops-num">{c.tickets.toLocaleString(uiIntlLocale())}</td>
                       <td className="ops-num">{fmtPct(c.slice.share_of_portfolio_pct)}</td>
-                      <td className="ops-num">{c.slice.open_now.toLocaleString('he-IL')}</td>
-                      <td className="ops-num">{c.slice.unassigned_open.toLocaleString('he-IL')}</td>
+                      <td className="ops-num">{c.slice.open_now.toLocaleString(uiIntlLocale())}</td>
+                      <td className="ops-num">{c.slice.unassigned_open.toLocaleString(uiIntlLocale())}</td>
                       <td className="ops-num">{formatHoursHe(c.slice.median_hours_to_assignment)}</td>
                       <td className="ops-num">{formatHoursHe(c.slice.median_hours_to_resolution)}</td>
                       <td><Delta hours={c.slice.resolution_vs_portfolio_hours} /></td>
@@ -434,9 +435,9 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
                     >
                       <td className="ops-strong">{p.name}</td>
                       {clientId === 'all' ? <td>{p.client_name}</td> : null}
-                      <td className="ops-num">{p.slice.tickets.toLocaleString('he-IL')}</td>
-                      <td className="ops-num">{p.slice.open_now.toLocaleString('he-IL')}</td>
-                      <td className="ops-num">{p.slice.unassigned_open.toLocaleString('he-IL')}</td>
+                      <td className="ops-num">{p.slice.tickets.toLocaleString(uiIntlLocale())}</td>
+                      <td className="ops-num">{p.slice.open_now.toLocaleString(uiIntlLocale())}</td>
+                      <td className="ops-num">{p.slice.unassigned_open.toLocaleString(uiIntlLocale())}</td>
                       <td className="ops-num">{formatHoursHe(p.slice.median_hours_to_assignment)}</td>
                       <td className="ops-num">{formatHoursHe(p.slice.median_hours_to_resolution)}</td>
                       <td><Delta hours={p.slice.resolution_vs_portfolio_hours} /></td>
@@ -478,11 +479,11 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
                         <td className="ops-strong">{w.name}</td>
                         {clientId === 'all' ? <td>{w.client_name}</td> : null}
                         {projectId !== 'all' ? <td>{w.project_name}</td> : null}
-                        <td className="ops-num">{w.tickets.toLocaleString('he-IL')}</td>
-                        <td className="ops-num">{w.closed.toLocaleString('he-IL')}</td>
+                        <td className="ops-num">{w.tickets.toLocaleString(uiIntlLocale())}</td>
+                        <td className="ops-num">{w.closed.toLocaleString(uiIntlLocale())}</td>
                         <td className="ops-num">{fmtPct(w.close_rate_pct)}</td>
                         <td className="ops-num">{formatHoursHe(w.median_hours_to_resolution)}</td>
-                        <td className="ops-num">{w.recurring.toLocaleString('he-IL')}</td>
+                        <td className="ops-num">{w.recurring.toLocaleString(uiIntlLocale())}</td>
                         <td className="ops-num">{formatIls(w.labor_cost_estimate)}</td>
                       </tr>
                     ))}
@@ -562,11 +563,11 @@ export function OpsIntelligencePanel({ secret }: { secret?: string }) {
               ))}
             </ul>
             <p className="ops-note">
-              מלאי: {report.inventory.tickets_active.toLocaleString('he-IL')} תקלות פעילות ·{' '}
-              {report.inventory.projects.toLocaleString('he-IL')} פרויקטים ·{' '}
-              {report.inventory.residents.toLocaleString('he-IL')} דיירים ·{' '}
-              {report.inventory.workers.toLocaleString('he-IL')} עובדים ·{' '}
-              {report.inventory.professionals.toLocaleString('he-IL')} ספקים
+              מלאי: {report.inventory.tickets_active.toLocaleString(uiIntlLocale())} תקלות פעילות ·{' '}
+              {report.inventory.projects.toLocaleString(uiIntlLocale())} פרויקטים ·{' '}
+              {report.inventory.residents.toLocaleString(uiIntlLocale())} דיירים ·{' '}
+              {report.inventory.workers.toLocaleString(uiIntlLocale())} עובדים ·{' '}
+              {report.inventory.professionals.toLocaleString(uiIntlLocale())} ספקים
             </p>
           </details>
         </>
@@ -585,7 +586,7 @@ const gapLabel = { ok: 'מוכן', thin: 'חלקי', missing: 'חסר' } as cons
 
 function fmtPct(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—'
-  return `${n.toLocaleString('he-IL')}%`
+  return `${n.toLocaleString(uiIntlLocale())}%`
 }
 
 function toneTime(median: number | null, goodMax: number, warnMin: number): Tone {
@@ -636,7 +637,7 @@ function FlowRow({ label, value, max }: { label: string; value: number; max: num
     <div className="ops-flow">
       <div className="ops-flow-top">
         <span>{label}</span>
-        <b>{value.toLocaleString('he-IL')}</b>
+        <b>{value.toLocaleString(uiIntlLocale())}</b>
       </div>
       <div className="ops-track">
         <div className="ops-bar" style={{ width: `${value === 0 ? 0 : width}%` }} />
@@ -655,7 +656,7 @@ function AgingBars({ aging }: { aging: OpsAging }) {
         <div key={a.key} className="ops-age" data-bucket={a.key}>
           <div className="ops-flow-top">
             <span>{a.label}</span>
-            <b>{aging[a.key].toLocaleString('he-IL')}</b>
+            <b>{aging[a.key].toLocaleString(uiIntlLocale())}</b>
           </div>
           <div className="ops-track">
             <div className="ops-bar" style={{ width: `${Math.round((aging[a.key] / max) * 100)}%` }} />
@@ -700,7 +701,7 @@ function MixCard({ title, rows }: { title: string; rows: OpsBreakdown[] }) {
           <div className="ops-flow-top">
             <span>{r.label}</span>
             <b>
-              {r.count.toLocaleString('he-IL')} · {fmtPct(r.pct)}
+              {r.count.toLocaleString(uiIntlLocale())} · {fmtPct(r.pct)}
             </b>
           </div>
           <div className="ops-track">

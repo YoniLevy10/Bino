@@ -1,4 +1,5 @@
 'use client'
+import { tx } from '@/lib/i18n/runtime'
 
 import { usePathname } from 'next/navigation'
 import { isWorkerPortalPath } from '@/lib/is-worker-portal-path'
@@ -203,7 +204,7 @@ export function ClientBrandingProvider({ children }: { children: ReactNode }) {
     // Keep marketing/SEO titles from page metadata (e.g. BINO landing) — do not
     // overwrite with tenant display name while previewing /landing logged-in.
     if (isMarketingDocumentTitlePath(pathname)) return
-    document.title = `${branding.displayName} — ניהול תקלות ואחזקה`
+    document.title = `${branding.displayName} — ${tx('ניהול תקלות ואחזקה')}`
   }, [branding.displayName, isBootstrapped, pathname])
 
   return (

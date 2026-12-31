@@ -1,4 +1,5 @@
 'use client'
+import { useTenantLocale } from '@/app/components/TenantLocaleContext'
 
 /**
  * דף אנשי מקצוע — קשרים חיצוניים (קבלנים, חשמלאים וכו').
@@ -117,6 +118,7 @@ export default function ProfessionalsPage() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
   const [isMobile, setIsMobile] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const showMidrag = useTenantLocale().country === 'IL'
   const [midragDrawerOpen, setMidragDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<ProfessionalRow | null>(null)
   const [form, setForm] = useState<ProfessionalForm>(emptyForm)
@@ -588,6 +590,7 @@ export default function ProfessionalsPage() {
               <KpiCard label="לא פעילים" value={stats.inactive} />
             </KpiRow>
 
+            {showMidrag ? (
             <div style={{ marginBottom: 24, minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
               <MidragSearchPanel
                 isMobile={isMobile}
@@ -595,6 +598,7 @@ export default function ProfessionalsPage() {
                 onDrawerOpenChange={setMidragDrawerOpen}
               />
             </div>
+            ) : null}
 
             <Card noPadding>
               <div style={{ ...styles.filters, flexDirection: isMobile ? 'column' : 'row' }}>
@@ -629,6 +633,7 @@ export default function ProfessionalsPage() {
                       <Button variant="primary" onClick={openCreate} disabled={tableMissing}>
                         הוספה
                       </Button>
+                      {showMidrag ? (
                       <Button
                         variant="secondary"
                         onClick={() =>
@@ -640,6 +645,7 @@ export default function ProfessionalsPage() {
                       >
                         חיפוש במידרג
                       </Button>
+                      ) : null}
                     </div>
                   }
                 />

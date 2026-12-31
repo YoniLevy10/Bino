@@ -24,7 +24,7 @@ export function WorkTimer() {
   const pathname = usePathname()
   const skip =
     pathname === '/' ||
-    pathname === '/en' ||
+    /^\/(en|fr|es|ru)(\/|$)/.test(pathname ?? '') ||
     pathname === '/contact' ||
     pathname === '/terms' ||
     pathname === '/privacy' ||

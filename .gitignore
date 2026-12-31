@@ -29,7 +29,7 @@
 .claude/worktrees/
 *.pem
 
-# Generated for Google Docs workflow (see WHATSAPP_SCRIPTS.md)
+# Generated for Google Docs workflow
 /SARA_MESSAGE_SCRIPTS.docx
 
 # debug
@@ -53,6 +53,10 @@ next-env.d.ts
 
 # Supabase CLI local cache
 supabase/.temp/
+supabase/.branches/
+
+# local audit leftovers (do not ship)
+.tmp-audit/
 
 # local agent tooling (do not ship)
 .agents/

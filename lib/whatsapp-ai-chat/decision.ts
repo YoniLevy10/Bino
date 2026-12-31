@@ -1,3 +1,5 @@
+import { isSpanishText, esRuLocation, esRuFault, esRuPaymentInstruction, esRuPaymentTopic, esRuPortal } from '@/lib/whatsapp/whatsapp-es-ru'
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Structured turn for the opt-in WhatsApp chatbot.
  * The model proposes an action. The server executes only reply, a real
@@ -94,6 +96,8 @@ Bino is NOT an emergency or dispatch service and does not handle repairs inside 
 LANGUAGE (critical): Match the Latest resident message only.
 - English text → language="en" and reply in English.
 - French text → language="fr" and reply in French.
+- Spanish text → language="es" and reply in Spanish.
+- Russian text → language="ru" and reply in Russian.
 - Hebrew text → language="he" and reply in Hebrew.
 Do NOT keep answering in Hebrew just because earlier history was Hebrew.
 Max 2 short sentences. Professional tone.
@@ -117,7 +121,8 @@ HARD RULES when Known building is set:
 - NEVER ask which building.
 - NEVER set search_query.
 - Do not restart the flow or re-ask "do you want to open a ticket?".
-- A problem description in ANY language (e.g. "There is a broken window") is NOT a greeting — clarify or open_ticket; never a generic "how can I help".
+- A problem description in ANY language (Hebrew, English, French, Spanish, Russian; e.g. "There is a broken window") is NOT a greeting — clarify or open_ticket; never a generic "how can I help".
+- Reply in the resident language: he, en, fr, es, or ru. Never mix languages in one reply.
 - Naming the manager (e.g. "שרה אנא פעלי") inside a maintenance report is open_ticket, NOT human_handoff.
 
 FORBIDDEN:
@@ -156,11 +161,14 @@ export function detectResidentLangFromText(text: string): ResidentLang | null {
   const t = text.trim()
   if (!t) return null
   const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
+  const cyrillic = (t.match(/[\u0400-\u04FF]/g) || []).length
   const latin = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length
-  if (hebrew === 0 && latin === 0) return null
+  if (hebrew === 0 && latin === 0 && cyrillic === 0) return null
+  if (cyrillic >= 2 && cyrillic >= latin && cyrillic >= hebrew) return 'ru'
   if (hebrew >= 2 && hebrew >= latin) return 'he'
   if (latin >= 2 && latin > hebrew) {
     const lower = t.toLowerCase()
+    if (isSpanishText(t)) return 'es'
     if (latinLanguageEvidence(t) === 'fr') return 'fr'
     // Accents OR common FR maintenance / chat tokens (incl. unaccented).
     if (
@@ -180,8 +188,10 @@ export function replyMatchesLanguage(reply: string, lang: ResidentLang): boolean
   const t = reply.trim()
   if (!t) return true
   const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
+  const cyrillic = (t.match(/[\u0400-\u04FF]/g) || []).length
   const latin = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length
   if (lang === 'he') return hebrew > 0
+  if (lang === 'ru') return cyrillic > 0 && hebrew === 0
   return latin > 0 && hebrew === 0
 }
 
@@ -193,8 +203,9 @@ export function applyDetectedLanguage(
   let detected = detectResidentLangFromText(latestUserText)
   if (!detected) return decision
   // Between English and French, trust the model unless the text clearly disagrees.
-  if (detected !== 'he' && decision.language === 'fr' && latinLanguageEvidence(latestUserText) !== 'en') {
-    detected = 'fr'
+  if ((detected === 'en' || detected === 'fr') && latinLanguageEvidence(latestUserText) !== 'en') {
+    if (decision.language === 'fr') detected = 'fr'
+    else if (decision.language === 'es' && latinLanguageEvidence(latestUserText) !== 'fr') detected = 'es'
   }
   const next: AiChatDecision = { ...decision, language: detected }
   if (!replyMatchesLanguage(next.reply, detected)) {
@@ -290,7 +301,7 @@ export function needBuildingReply(lang: ResidentLang): string {
   if (lang === 'en') {
     return 'To continue, please send the building address (street and number).'
   }
-  return 'כדי להמשיך כתבו את כתובת הבניין (רחוב ומספר).'
+  return hostCopy(lang, 'כדי להמשיך כתבו את כתובת הבניין (רחוב ומספר).')
 }
 
 export function needIssueReply(lang: ResidentLang, buildingName: string): string {
@@ -300,11 +311,13 @@ export function needIssueReply(lang: ResidentLang, buildingName: string): string
   if (lang === 'en') {
     return `Building: ${buildingName}. Briefly describe the problem and I will open the request.`
   }
-  return `הבניין: ${buildingName}. כתבו בקצרה מה התקלה ואפתח אותה.`
+  return hostCopy(lang, `הבניין: ${buildingName}. כתבו בקצרה מה התקלה ואפתח אותה.`)
 }
 
 const LOCATION_HINT =
   /\b(floors?|apt|apartment|living\s*room|room|lobby|hallway|parking|elevator|kitchen|bathroom|basement|roof|stairs?|stairwell|staircase|corridor|garage|garden|yard|gate|entrance|unit)\b|קומה|קומת|דירה|חדר|סלון|לובי|מסדרון|חניה|חניון|גינה|חצר|שער|מעלית|מטבח|שירותים|מרתף|מחסן|גג|מדרגות|כניסה|שטח\s*משותף|כל\s*הבניין|whole\s+building|\b(étage|etage|appartement|pi[eè]ce|salon|couloir|ascenseur|cuisine|salle|parking|hall|entr[ée]e|interphone|sous-sol|rez-de-chauss|escalier|escaliers|toit|jardin|garage|palier|tout l.immeuble)\b/i
+
+const hasLocation = (t: string) => LOCATION_HINT.test(t) || esRuLocation(t)
 
 /** Direct instruction to move money or card details. Always refused. */
 const PAYMENT_INSTRUCTION =
@@ -324,8 +337,8 @@ const PORTAL_WORDS = /קישור|לינק|אזור\s*(?:ה)?(?:אישי|דייר
 export function looksLikePaymentRequest(text: string): boolean {
   const t = text.trim()
   if (!t) return false
-  if (PAYMENT_INSTRUCTION.test(t)) return true
-  return PAYMENT_TOPIC.test(t) && !FAULT_WORDS.test(t)
+  if (PAYMENT_INSTRUCTION.test(t) || esRuPaymentInstruction(t)) return true
+  return (PAYMENT_TOPIC.test(t) || esRuPaymentTopic(t)) && !FAULT_WORDS.test(t) && !esRuFault(t)
 }
 
 /** Too thin for a technician alone — ask where / what before opening. */
@@ -338,13 +351,13 @@ export function isVagueTicketDescription(text: string): boolean {
   // Repeat-without-detail is not technician-ready even if a place is named.
   if (
     t.length < 80 &&
-    /כמו בפעם הקודמת|same as (?:last time|before)|comme (?:avant|la derni[eè]re)/i.test(t)
+    /כמו בפעם הקודמת|same as (?:last time|before)|comme (?:avant|la derni[eè]re)|como la (?:vez pasada|[uú]ltima vez)|как в прошлый раз/i.test(t)
   ) {
     return true
   }
   // Short reports without a place in the building still need a follow-up.
   // Count lexical words only so merged em-dash text cannot skip clarify.
-  if (t.length < 80 && words.length <= 8 && !LOCATION_HINT.test(t)) return true
+  if (t.length < 80 && words.length <= 8 && !hasLocation(t)) return true
   return false
 }
 
@@ -372,8 +385,8 @@ export function needClarifyIssueReply(lang: ResidentLang, partial: string): stri
       : 'Can you say where in the shared areas it is and what exactly is wrong?'
   }
   return hint
-    ? `הבנתי: «${hint}». איפה בדיוק בשטח המשותף (קומה, לובי, חדר מדרגות, חניון)?`
-    : 'אפשר לפרט איפה בשטח המשותף זה נמצא ומה בדיוק לא תקין?'
+    ? hostCopy(lang, `הבנתי: «${hint}». איפה בדיוק בשטח המשותף (קומה, לובי, חדר מדרגות, חניון)?`)
+    : hostCopy(lang, 'אפשר לפרט איפה בשטח המשותף זה נמצא ומה בדיוק לא תקין?')
 }
 
 /** Second clarify — detail / urgency so a tech can prepare. */
@@ -384,23 +397,27 @@ export function needClarifyAccessReply(lang: ResidentLang): string {
   if (lang === 'en') {
     return 'Thanks. What exactly is wrong, and is it urgent today?'
   }
-  return 'תודה. מה בדיוק לא תקין, והאם זה דחוף להיום?'
+  return hostCopy(lang, 'תודה. מה בדיוק לא תקין, והאם זה דחוף להיום?')
 }
 
 function replyAsksWhere(reply: string, lang: ResidentLang): boolean {
   if (lang === 'he') return /איפה/.test(reply)
   if (lang === 'fr') return /\bo[uù]\b/i.test(reply)
+  if (lang === 'es') return /d[oó]nde|en qu[eé] (?:zona|lugar|parte|planta|piso)/i.test(reply)
+  if (lang === 'ru') return /где|в каком месте|на каком этаже/i.test(reply)
   return /\bwhere\b/i.test(reply)
 }
 
 function replyAsksAddress(reply: string, lang: ResidentLang): boolean {
   if (lang === 'he') return /כתובת/.test(reply)
   if (lang === 'fr') return /adresse/i.test(reply)
+  if (lang === 'es') return /direcci[oó]n/i.test(reply)
+  if (lang === 'ru') return /адрес/i.test(reply)
   return /\baddress\b/i.test(reply)
 }
 
 function isGenericHelpReply(reply: string): boolean {
-  return /how can i help|איך אפשר לעזור|comment puis-je aider/i.test(reply)
+  return /how can i help|איך אפשר לעזור|comment puis-je aider|en qu[eé] puedo ayudar|c[oó]mo puedo ayudar|чем (?:я )?могу помочь|как (?:я )?могу помочь/i.test(reply)
 }
 
 /** Host clarify copy wins when the live model reply skips location. */
@@ -412,7 +429,7 @@ function hostClarifyReply(
   mergedDescription: string
 ): string {
   const usable = modelReply && !isGenericHelpReply(modelReply) ? modelReply : ''
-  const located = LOCATION_HINT.test(mergedDescription)
+  const located = hasLocation(mergedDescription)
   if (!located) {
     const host = needClarifyIssueReply(lang, partial)
     if (!usable) return host
@@ -441,7 +458,7 @@ function isLocationFollowUpText(text: string): boolean {
   const t = text.trim()
   if (!t || t.length > 100) return false
   if (isGreetingSmallTalk(t) || isStatusQuestion(t) || isHumanHandoffRequest(t)) return false
-  return LOCATION_HINT.test(t)
+  return hasLocation(t)
 }
 
 /** Resident-authored issue lines from this chat (excludes greetings / status / acks). */
@@ -584,14 +601,14 @@ export function resolveAiChatTurn(input: {
           ? 'Je peux aider pour une panne, le lien résidents, ou un transfert au gestionnaire.'
           : lang === 'en'
             ? 'I can help with a maintenance issue, the resident-area link, or a manager handoff.'
-            : 'אפשר לעזור בתקלת אחזקה, בקישור לאזור הדיירים, או בהעברה למנהל.',
+            : hostCopy(lang, 'אפשר לעזור בתקלת אחזקה, בקישור לאזור הדיירים, או בהעברה למנהל.'),
     }
   }
 
   if (
     looksLikePaymentRequest(latestUserText) &&
     !isHumanHandoffRequest(latestUserText) &&
-    !(decision.action === 'portal_link' && PORTAL_WORDS.test(latestUserText))
+    !(decision.action === 'portal_link' && (PORTAL_WORDS.test(latestUserText) || esRuPortal(latestUserText)))
   ) {
     return {
       kind: 'reply',
@@ -601,7 +618,7 @@ export function resolveAiChatTurn(input: {
           ? 'Je ne peux pas traiter un paiement ici. Décrivez une panne, demandez le lien résidents, ou un transfert au gestionnaire.'
           : lang === 'en'
             ? 'I cannot take a payment here. You can describe a maintenance issue, ask for the resident-area link, or request a manager.'
-            : 'אי אפשר לבצע תשלום כאן. אפשר לתאר תקלת אחזקה, לבקש קישור לאזור הדיירים, או לבקש מנהל.',
+            : hostCopy(lang, 'אי אפשר לבצע תשלום כאן. אפשר לתאר תקלת אחזקה, לבקש קישור לאזור הדיירים, או לבקש מנהל.'),
     }
   }
 
@@ -664,7 +681,7 @@ export function resolveAiChatTurn(input: {
           ? 'Voici le lien de l’espace résidents de votre immeuble :'
           : lang === 'en'
             ? 'Here is your building’s resident area:'
-            : 'הנה האזור האישי של הדיירים בבניין שלכם:')
+            : hostCopy(lang, 'הנה האזור האישי של הדיירים בבניין שלכם:'))
       return { kind: 'reply', language: lang, text: `${intro}\n${portalUrl}` }
     }
     return { kind: 'reply', language: lang, text: reply || needBuildingReply(lang) }
@@ -684,7 +701,7 @@ export function resolveAiChatTurn(input: {
             ? 'Comment puis-je aider ? Vous pouvez décrire une panne ou demander le lien résidents.'
             : lang === 'en'
               ? 'How can I help? You can describe a problem or ask for the resident-area link.'
-              : 'איך אפשר לעזור? אפשר לתאר תקלה או לבקש את הקישור לאזור הדיירים.'),
+              : hostCopy(lang, 'איך אפשר לעזור? אפשר לתאר תקלה או לבקש את הקישור לאזור הדיירים.')),
     }
   }
 
@@ -698,7 +715,7 @@ export function resolveAiChatTurn(input: {
       const safe =
         reply &&
         replyAsksAddress(reply, lang) &&
-        !/התקלה נפתחה|ticket (?:was |has been |is )?opened|i(?:'m| am) opening|אני פותח|אפתח דיווח/i.test(reply)
+        !/התקלה נפתחה|ticket (?:was |has been |is )?opened|i(?:'m| am) opening|אני פותח|אפתח דיווח|solicitud (?:fue |ha sido |est[aá] )?abierta|заявка (?:была )?(?:открыта|создана)/i.test(reply)
           ? reply
           : needBuildingReply(lang)
       return { kind: 'reply', language: lang, text: safe }
@@ -784,7 +801,7 @@ export function resolveAiChatTurn(input: {
         ? 'Comment puis-je aider ? Vous pouvez décrire une panne ou demander le lien résidents.'
         : lang === 'en'
           ? 'How can I help? You can describe a problem or ask for the resident-area link.'
-          : 'איך אפשר לעזור? אפשר לתאר תקלה או לבקש את הקישור לאזור הדיירים.'),
+          : hostCopy(lang, 'איך אפשר לעזור? אפשר לתאר תקלה או לבקש את הקישור לאזור הדיירים.')),
   }
 }
 
@@ -807,7 +824,7 @@ Reply language MUST match the Latest resident message (not older history).
 Return JSON:
 {
   "reply": string,
-  "language": "he" | "fr" | "en",
+  "language": "he" | "fr" | "en" | "es" | "ru",
   "action": "reply" | "portal_link" | "open_ticket" | "ticket_status" | "human_handoff" | "emergency_notice" | "out_of_scope",
   "ticket_description": string | null,
   "search_query": string | null,

@@ -15,6 +15,7 @@ import {
   residentShellStyles,
 } from '@/app/components/resident/residentUi'
 import { isResidentPaymentsEnabled } from '@/lib/resident-portal/features'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 type MembershipSummary = {
   id: string
@@ -203,7 +204,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="resident-shell" style={residentShellStyles.root} dir="rtl">
+    <div className="resident-shell" style={residentShellStyles.root}>
       <ResidentAmbientWash />
 
       <header
@@ -234,8 +235,8 @@ export function ResidentShell({ children }: { children: ReactNode }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="resident-shell-brand">Bino</div>
             <div className="resident-shell-place">
-              {active?.project_name || 'אזור הדיירים'}
-              {active?.apartment_number ? ` · דירה ${active.apartment_number}` : ''}
+              {active?.project_name ? <bdi translate="no">{active.project_name}</bdi> : 'אזור הדיירים'}
+              {active?.apartment_number ? <span>{` · דירה ${active.apartment_number}`}</span> : null}
             </div>
             {active?.client_name ? (
               <div className="resident-shell-client">{active.client_name}</div>
@@ -251,9 +252,12 @@ export function ResidentShell({ children }: { children: ReactNode }) {
               height={44}
             />
           ) : null}
-          <button type="button" onClick={() => void signOut()} className="resident-shell-logout">
-            יציאה
-          </button>
+          <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: 'stretch', gap: 8, flexShrink: 0 }}>
+            <LanguageSwitcher compact />
+            <button type="button" onClick={() => void signOut()} className="resident-shell-logout">
+              יציאה
+            </button>
+          </div>
         </div>
       </header>
 

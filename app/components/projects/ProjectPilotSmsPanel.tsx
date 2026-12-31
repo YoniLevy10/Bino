@@ -1,4 +1,6 @@
 'use client'
+import { SmsRegionNotice } from '@/app/components/SmsRegionNotice'
+import { getRuntimeLocale } from '@/lib/i18n/runtime'
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { buildPilotAnnouncementSms, stripEmojiForSms } from '@/lib/pilot-announcement-message'
@@ -22,7 +24,7 @@ type PreviewResult = {
 
 export function ProjectPilotSmsPanel({ projectId, projectName }: Props) {
   const [whatsappBotPhone, setWhatsappBotPhone] = useState<string | null>(null)
-  const [messageText, setMessageText] = useState(() => buildPilotAnnouncementSms())
+  const [messageText, setMessageText] = useState(() => buildPilotAnnouncementSms({ locale: getRuntimeLocale() }))
   const [preview, setPreview] = useState<PreviewResult | null>(null)
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [sending, setSending] = useState(false)
@@ -65,7 +67,7 @@ export function ProjectPilotSmsPanel({ projectId, projectName }: Props) {
 
       if (cancelled) return
       setWhatsappBotPhone(phone)
-      setMessageText(buildPilotAnnouncementSms({ whatsappBotPhone: phone }))
+      setMessageText(buildPilotAnnouncementSms({ whatsappBotPhone: phone, locale: getRuntimeLocale() }))
     }
 
     void loadBotPhoneAndTemplate()
@@ -78,7 +80,7 @@ export function ProjectPilotSmsPanel({ projectId, projectName }: Props) {
   const overLimit = sanitizedLength > SMS_SOFT_LIMIT
 
   function resetMessage() {
-    setMessageText(buildPilotAnnouncementSms({ whatsappBotPhone }))
+    setMessageText(buildPilotAnnouncementSms({ whatsappBotPhone, locale: getRuntimeLocale() }))
     setPreview(null)
   }
 
@@ -153,6 +155,7 @@ export function ProjectPilotSmsPanel({ projectId, projectName }: Props) {
 
   return (
     <Card title="הודעת פתיחה לדיירים" subtitle="SMS לכל דיירי הבניין עם טלפון">
+      <SmsRegionNotice />
       {!whatsappBotPhone && (
         <p style={styles.warn}>חסר מספר וואטסאפ בהגדרות — מומלץ למלא כדי שיופיע בהודעה.</p>
       )}

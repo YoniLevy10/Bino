@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "BINO משתמשת במצלמה כדי לצלם תקלות ומסמכים בשטח.";
+"NSMicrophoneUsageDescription" = "BINO משתמשת במיקרופון כשמקליטים וידאו לדיווח תקלה.";
+"NSPhotoLibraryUsageDescription" = "BINO משתמשת בתמונות כדי לצרף אותן לתקלות ולמסמכים.";
+"NSPhotoLibraryAddUsageDescription" = "BINO שומרת בתמונות קובצי QR ותמונות שבחרתם לשמור.";

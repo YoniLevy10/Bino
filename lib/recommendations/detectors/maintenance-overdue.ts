@@ -1,3 +1,4 @@
+import { tenantTimezone } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getIsraelDayBounds } from '@/lib/maintenance/maintenance-task-day'
 import { buildDedupeKey } from '../dedupe'
@@ -20,7 +21,7 @@ export async function detectMaintenanceOverdue(
   clientId: string
 ): Promise<RecommendationDraft[]> {
   const now = new Date()
-  const { startIso } = getIsraelDayBounds(now)
+  const { startIso } = getIsraelDayBounds(now, await tenantTimezone(admin, clientId))
 
   // Fetch open tasks with a due date at or before end of today window; filter overdue in JS
   const { data: tasks, error } = await admin

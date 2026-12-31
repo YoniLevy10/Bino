@@ -1,4 +1,10 @@
-export type MarketingLocale = 'he' | 'en'
+import {
+  MARKETING_COPY_ES,
+  MARKETING_COPY_FR,
+  MARKETING_COPY_RU,
+} from '@/lib/marketing/marketing-copy-extra'
+
+export type MarketingLocale = 'he' | 'en' | 'fr' | 'es' | 'ru'
 
 export type MetricCopy = {
   label: string
@@ -430,6 +436,9 @@ const EN: MarketingCopy = {
 export const MARKETING_COPY: Record<MarketingLocale, MarketingCopy> = {
   he: HE,
   en: EN,
+  fr: MARKETING_COPY_FR,
+  es: MARKETING_COPY_ES,
+  ru: MARKETING_COPY_RU,
 }
 
 /**

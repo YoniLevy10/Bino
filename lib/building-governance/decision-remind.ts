@@ -1,3 +1,4 @@
+import { outboundForResident } from '@/lib/i18n/outbound'
 /**
  * Remind pending decision signers via SMS/email.
  * WhatsApp: only inside Meta 24h session (free-form). No cold HSM — document requirement.
@@ -174,6 +175,7 @@ export async function remindPendingDecisionSigners(
       try {
         const mail = await sendResendEmail({
           to: email,
+          out: await outboundForResident(admin, opts.clientId, row.resident_id, phone),
           subject: `תזכורת חתימה — ${title}`,
           body,
         })

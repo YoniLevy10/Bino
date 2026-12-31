@@ -13,6 +13,7 @@
  *  - לחיצה "הורד" → שומר PNG
  *  - לחיצה "הדפס" → window.print()
  */
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { supabase } from '@/lib/supabase'
@@ -154,13 +155,8 @@ export default function QrPage() {
     if (!canvas) return
 
     const pngUrl = canvas.toDataURL('image/png')
-    const link = document.createElement('a')
-    link.href = pngUrl
     const fileName = projectName.replace(/[\\/:*?"<>|]+/g, '').trim() || 'building'
-    link.download = `${fileName}-qr.png`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    saveGeneratedFile(pngUrl, `${fileName}-qr.png`)
   }
 
   function openProjectDrawer(project: ProjectRow) {

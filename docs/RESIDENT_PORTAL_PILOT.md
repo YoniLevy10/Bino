@@ -42,7 +42,7 @@
 
 ## בדיקות קבלה חובה
 
-ראו `docs/BINO_Resident_Portal_Plan_HE.md` §11. יחידות רצות: `tests/resident-portal-*.test.ts`, `tests/midrag-external-search.test.ts`.
+ראו `docs/archive/2026-completed-plans/BINO_Resident_Portal_Plan_HE.md` §11. יחידות רצות: `tests/resident-portal-*.test.ts`, `tests/midrag-external-search.test.ts`.
 
 ## מחוץ לפיילוט
 

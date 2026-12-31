@@ -1,8 +1,10 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 export default function WorkerGuidePage() {
   return (
     <div dir="rtl" style={{ fontFamily: 'Arial, sans-serif', maxWidth: 600, margin: '40px auto', padding: 24, lineHeight: 1.6 }}>
+<PageLanguageBar />
       <button
         type="button"
         onClick={() => window.print()}

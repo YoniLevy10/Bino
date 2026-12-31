@@ -1,7 +1,8 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import { PLAN_LIMITS, PLAN_PRICES, type PlanTier } from '@/lib/plans/plan-limits'
 
 export function formatPlanQuota(value: number): string {
-  return value === Infinity ? 'ללא הגבלה' : value.toLocaleString('he-IL')
+  return value === Infinity ? 'ללא הגבלה' : value.toLocaleString(uiIntlLocale())
 }
 
 export function planLimitsLine(tier: PlanTier): string {

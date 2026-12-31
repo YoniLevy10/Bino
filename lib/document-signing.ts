@@ -1,3 +1,4 @@
+import { outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { send019StaffSms } from '@/lib/sms/sms'
 import { sendWhatsAppTextMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
@@ -60,7 +61,8 @@ export async function createDocumentSignRequest(
     const pid = (clientRow as { whatsapp_phone_number_id?: string } | null)?.whatsapp_phone_number_id
     const token = (clientRow as { whatsapp_access_token?: string } | null)?.whatsapp_access_token
     if (pid && token) {
-      await sendWhatsAppTextMessageWithCredentials(pid, token, input.signerPhone, message)
+      const out = await outboundFor(admin, input.clientId, { phone: input.signerPhone, audience: 'resident' })
+      await sendWhatsAppTextMessageWithCredentials(pid, token, input.signerPhone, out.t(message))
     }
   }
 

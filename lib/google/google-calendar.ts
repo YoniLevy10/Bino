@@ -1,3 +1,4 @@
+import { uiTimeZone } from '@/lib/i18n/runtime'
 /**
  * Google Calendar API helpers — push Bino office events to the tenant's Google Calendar.
  * Uses stored OAuth refresh tokens (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).
@@ -46,7 +47,7 @@ function toGoogleDateTime(iso: string, allDay: boolean): Record<string, string> 
     const day = String(d.getUTCDate()).padStart(2, '0')
     return { date: `${y}-${m}-${day}` }
   }
-  return { dateTime: new Date(iso).toISOString(), timeZone: 'Asia/Jerusalem' }
+  return { dateTime: new Date(iso).toISOString(), timeZone: uiTimeZone() }
 }
 
 function eventBody(ev: BamakorCalendarEventForSync) {

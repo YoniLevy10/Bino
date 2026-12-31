@@ -49,6 +49,20 @@ describe('sendSignupMagicLink', () => {
     )
   })
 
+  it('sends a first-party link and a code so signup can finish inside the iOS app', async () => {
+    const generateLink = vi.fn().mockResolvedValue({
+      data: { properties: { action_link: 'https://auth.example/magic', hashed_token: 'abc', email_otp: '123456' } },
+      error: null,
+    })
+    const admin = { auth: { admin: { generateLink } } } as never
+
+    expect(await sendSignupMagicLink(admin, 'a@example.com')).toEqual({ ok: true })
+    const body = sendResendEmail.mock.calls[0][0].body as string
+    expect(body).toContain('https://bino.casa/auth/magic?next=%2Fsetup#token_hash=abc')
+    expect(body).toContain('123456')
+    expect(body).not.toContain('auth.example')
+  })
+
   it('returns error when generateLink fails', async () => {
     const generateLink = vi.fn().mockResolvedValue({
       data: null,

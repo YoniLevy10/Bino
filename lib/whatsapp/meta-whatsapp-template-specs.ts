@@ -1,3 +1,5 @@
+import { tx } from '@/lib/i18n/runtime'
+
 /**
  * Copy-paste specs for creating WhatsApp templates in Meta Business Manager.
  * Shown in Settings → WhatsApp for the platform owner (not building managers).
@@ -188,6 +190,8 @@ export function getMetaTemplateSpecById(id: string): MetaTemplateSpec | undefine
 /** Specs that can be submitted via Composio (text body; no image-header media example). */
 export function isMetaTemplateSpecComposable(spec: MetaTemplateSpec): boolean {
   if (spec.category !== 'Utility') return false
+  // Localized drafts wait for the owner's written approval.
+  if (spec.language !== 'he') return false
   if (spec.header?.toLowerCase().includes('image')) return false
   return true
 }
@@ -327,5 +331,5 @@ export function formatMetaTemplateSpecForCopy(spec: MetaTemplateSpec): string {
   if (spec.notes.length) {
     lines.push('', '— הערות —', ...spec.notes.map((n) => `• ${n}`))
   }
-  return lines.join('\n')
+  return lines.map((l) => (l === spec.body ? l : tx(l))).join('\n')
 }

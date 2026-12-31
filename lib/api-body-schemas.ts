@@ -160,6 +160,10 @@ export const settingsUpdateBodySchema = z
     financy_client_id: z.string().max(200).nullable().optional(),
     financy_client_secret: z.string().max(500).nullable().optional(),
     financy_user_id: z.string().max(200).nullable().optional(),
+    preferred_language: z.enum(['he', 'en', 'fr', 'es', 'ru']).nullable().optional(),
+    country: z.enum(['IL', 'US']).optional(),
+    currency: z.enum(['ILS', 'USD']).optional(),
+    timezone: z.string().max(80).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'אין שדות לעדכון' })
 

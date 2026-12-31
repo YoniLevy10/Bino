@@ -29,6 +29,8 @@ type WebkitWindow = Window & {
     push?: boolean
     camera?: boolean
     mailConnect?: boolean
+    share?: boolean
+    print?: boolean
   }
 }
 
@@ -46,8 +48,7 @@ export function isBinoIosShell(): boolean {
 export function isMarketingWebsitePath(pathname: string): boolean {
   return (
     pathname === '/' ||
-    pathname === '/en' ||
-    pathname.startsWith('/en/') ||
+    /^\/(en|fr|es|ru)(\/|$)/.test(pathname) ||
     pathname === '/landing' ||
     pathname.startsWith('/landing/')
   )
@@ -106,6 +107,29 @@ export function postMailConnectToNativeShell(url: string): boolean {
   const native = nativeBridge()
   if (!native || !supportsNativeMailConnect()) return false
   native.postMessage({ type: 'mailConnect', url })
+  return true
+}
+
+/**
+ * Hand a generated file to the iOS share sheet. Only builds that advertise
+ * `share` can do this; older builds ignore unknown bridge messages.
+ */
+export function postFileToNativeShell(filename: string, mime: string, base64: string): boolean {
+  const native = nativeBridge()
+  if (!native || !(window as WebkitWindow).BinoNative?.share) return false
+  native.postMessage({ type: 'shareFile', filename, mime, base64 })
+  return true
+}
+
+export function supportsNativeFileShare(): boolean {
+  return typeof window !== 'undefined' && Boolean(nativeBridge() && (window as WebkitWindow).BinoNative?.share)
+}
+
+/** Print an HTML document through the iOS print sheet. */
+export function postPrintToNativeShell(html: string): boolean {
+  const native = nativeBridge()
+  if (!native || !(window as WebkitWindow).BinoNative?.print) return false
+  native.postMessage({ type: 'printHtml', html })
   return true
 }
 

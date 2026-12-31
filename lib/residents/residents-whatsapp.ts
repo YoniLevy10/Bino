@@ -1,3 +1,4 @@
+import { withTenantDialCode } from '@/lib/phone/normalize-phone'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { savedResidentDisplayName } from '@/lib/reporter/reporter-display'
 import {
@@ -58,7 +59,7 @@ export function normalizePhone(phone: string): string {
     return `972${digits.slice(1)}`
   }
 
-  return digits
+  return withTenantDialCode(digits)
 }
 
 const RESIDENT_PHONE_SELECT =

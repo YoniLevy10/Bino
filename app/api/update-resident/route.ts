@@ -1,3 +1,5 @@
+import { residentPhoneForTenant } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
@@ -16,14 +18,15 @@ type ResidentPhoneFields = {
 }
 
 function buildResidentPhoneFields(
-  raw: string | null | undefined
+  raw: string | null | undefined,
+  country: 'IL' | 'US' = 'IL'
 ): { ok: true; data: ResidentPhoneFields } | { ok: false; error: string } {
   if (raw === null || raw === undefined || raw === '') {
     return { ok: true, data: { phone: null, normalized_phone: null } }
   }
 
-  const normalizedDigits = normalizePhone(raw)
-  if (normalizedDigits && normalizedDigits.length < 10) {
+  const normalizedDigits = residentPhoneForTenant(raw, normalizePhone(raw), country)
+  if (normalizedDigits === null || (normalizedDigits && normalizedDigits.length < 10)) {
     return { ok: false, error: 'מספר טלפון לא תקין' }
   }
   if (!normalizedDigits) {
@@ -154,7 +157,7 @@ export async function POST(req: Request) {
 
     let phoneFields: ResidentPhoneFields | undefined
     if (fields.phone !== undefined) {
-      const built = buildResidentPhoneFields(fields.phone)
+      const built = buildResidentPhoneFields(fields.phone, await tenantCountry(admin, clientId))
       if (!built.ok) {
         return NextResponse.json({ error: built.error, requestId }, { status: 400 })
       }

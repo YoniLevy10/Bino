@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "BINO использует камеру, чтобы фотографировать неисправности и документы на объекте.";
+"NSMicrophoneUsageDescription" = "BINO использует микрофон при записи видео для заявки.";
+"NSPhotoLibraryUsageDescription" = "BINO использует ваши фото, чтобы прикреплять их к заявкам и документам.";
+"NSPhotoLibraryAddUsageDescription" = "BINO сохраняет в «Фото» выбранные вами QR-коды и изображения.";

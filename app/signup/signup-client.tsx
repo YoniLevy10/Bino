@@ -1,12 +1,15 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { trackMarketingEvent } from '@/lib/marketing/marketing-analytics'
+import { createClient } from '@/utils/supabase/client'
+import { queuePasswordPrompt, readPendingSignup, rememberPendingSignup } from '@/lib/account/login-link'
+import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 import styles from './signup.module.css'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 const INTENT_OPTIONS = [
   { value: 'management_company', label: 'חברת ניהול ואחזקה' },
@@ -14,7 +17,6 @@ const INTENT_OPTIONS = [
 ] as const
 
 export function SignupClient() {
-  const router = useRouter()
   const [companyName, setCompanyName] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -25,6 +27,71 @@ export function SignupClient() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [sentTo, setSentTo] = useState('')
+  const [code, setCode] = useState('')
+
+  useEffect(() => {
+    setSentTo(readPendingSignup())
+  }, [])
+
+  async function verifyCode(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+    const token = code.replace(/\D/g, '')
+    if (token.length < 6) {
+      setError('הזינו את הקוד שקיבלתם במייל')
+      return
+    }
+    setLoading(true)
+    clearTenantBrowserCaches()
+    const { data, error: otpError } = await createClient().auth.verifyOtp({ email: sentTo, token, type: 'email' })
+    if (otpError) {
+      setError('הקוד שגוי או שפג תוקפו. נסו שוב או בקשו קוד חדש.')
+      setLoading(false)
+      return
+    }
+    queuePasswordPrompt(data.user?.user_metadata)
+    // Full load keeps the analytics tag from this page out of the product.
+    window.location.replace('/setup')
+  }
+
+  async function resendCode() {
+    setError('')
+    setSuccess('')
+    setLoading(true)
+    try {
+      const res = await fetchWithTimeout(
+        '/api/public/login-link',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: sentTo, next: '/setup' }),
+        },
+        MUTATION_FETCH_TIMEOUT_MS
+      )
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string }
+        throw new Error(body.error || 'לא הצלחנו לשלוח את המייל. נסו שוב.')
+      }
+      rememberPendingSignup(sentTo)
+      setCode('')
+      setSuccess('שלחנו קוד חדש למייל.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'לא הצלחנו לשלוח את המייל. נסו שוב.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function leaveCodeStep() {
+    rememberPendingSignup(null)
+    setAdminEmail(sentTo)
+    setSentTo('')
+    setCode('')
+    setError('')
+    setSuccess('')
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -64,8 +131,11 @@ export function SignupClient() {
         method: 'signup_form',
         signup_intent: signupIntent,
       })
-      setSuccess(json.message || 'נרשמתם בהצלחה. בדקו את תיבת האימייל להמשך.')
-      setTimeout(() => router.push('/login?redirectTo=/setup'), 2500)
+      const email = adminEmail.trim().toLowerCase()
+      rememberPendingSignup(email)
+      setCode('')
+      setSentTo(email)
+      window.scrollTo({ top: 0 })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'שגיאה')
     } finally {
@@ -74,20 +144,60 @@ export function SignupClient() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page}>
       <div className={styles.shell}>
         <div className={styles.formPanel}>
           <div className={styles.formContent}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+              <LanguageSwitcher compact />
+            </div>
             <div className={styles.brandMark}>
               <Image src="/bino-mark.png" alt="" width={40} height={40} priority />
               <span>BINO</span>
             </div>
-            <h1 className={styles.title}>פתיחת חשבון</h1>
-            <p className={styles.subtitle}>הרשמה לסביבת ניהול · כניסה עם קישור לאימייל</p>
+            <h1 className={styles.title}>{sentTo ? 'בדקו את המייל' : 'פתיחת חשבון'}</h1>
+            <p className={styles.subtitle}>
+              {sentTo
+                ? 'הקלידו את הקוד שקיבלתם, או לחצו על הקישור שבמייל.'
+                : 'הרשמה לסביבת ניהול · אימות עם קוד לאימייל'}
+            </p>
 
-            {error ? <p className={styles.errorBanner}>{error}</p> : null}
-            {success ? <p className={styles.successBanner}>{success}</p> : null}
+            {error ? <p className={styles.errorBanner} role="alert">{error}</p> : null}
+            {success ? <p className={styles.successBanner} role="status">{success}</p> : null}
 
+            {sentTo ? (
+              <form className={styles.form} onSubmit={(e) => void verifyCode(e)} aria-busy={loading}>
+                <p className={styles.sentTo}>
+                  <bdi dir="ltr">{sentTo}</bdi>
+                </p>
+                <label className={styles.field}>
+                  <span>קוד מהמייל</span>
+                  <input
+                    name="code"
+                    dir="ltr"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={12}
+                    autoFocus
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    disabled={loading}
+                    className={`${styles.input} ${styles.codeInput}`}
+                  />
+                </label>
+                <button type="submit" className={styles.submit} disabled={loading}>
+                  {loading ? 'רגע…' : 'כניסה'}
+                </button>
+                <div className={styles.linkRow}>
+                  <button type="button" className={styles.textButton} disabled={loading} onClick={() => void resendCode()}>
+                    שליחה חוזרת
+                  </button>
+                  <button type="button" className={styles.textButton} disabled={loading} onClick={leaveCodeStep}>
+                    שינוי כתובת מייל
+                  </button>
+                </div>
+              </form>
+            ) : (
             <form className={styles.form} onSubmit={onSubmit} noValidate>
               <label className={styles.field}>
                 <span>שם החברה / הבניין</span>
@@ -146,11 +256,11 @@ export function SignupClient() {
                 />
                 <span>
                   אני מאשר/ת את{' '}
-                  <Link href="/terms" className={styles.inlineLink}>
+                  <Link href="/terms" target="_blank" rel="noreferrer" className={styles.inlineLink}>
                     תנאי השימוש
                   </Link>{' '}
                   ו
-                  <Link href="/privacy" className={styles.inlineLink}>
+                  <Link href="/privacy" target="_blank" rel="noreferrer" className={styles.inlineLink}>
                     מדיניות הפרטיות
                   </Link>
                 </span>
@@ -164,6 +274,7 @@ export function SignupClient() {
                 {loading ? 'שולח…' : 'הרשמה'}
               </button>
             </form>
+            )}
             <p className={styles.footerNote}>
               כבר יש לכם חשבון?{' '}
               <Link href="/login" className={styles.inlineLink}>

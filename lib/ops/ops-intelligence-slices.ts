@@ -1,3 +1,4 @@
+import { getRuntimeTenant, uiIntlLocale } from '@/lib/i18n/runtime'
 import { ticketStatusLabelHe, TICKET_STATUSES_IN_TREATMENT } from '@/lib/tickets/ticket-status'
 
 export type OpsBreakdown = { key: string; label: string; count: number; pct: number }
@@ -273,20 +274,20 @@ export function attentionScore(slice: OpsSlice): number {
 
 export function formatHoursHe(hours: number | null | undefined): string {
   if (hours == null || !Number.isFinite(hours)) return '—'
-  if (hours < 1) return `${Math.round(hours * 60).toLocaleString('he-IL')} דק׳`
+  if (hours < 1) return `${Math.round(hours * 60).toLocaleString(uiIntlLocale())} דק׳`
   if (hours < 48) {
     const rounded = Math.round(hours * 10) / 10
-    return `${rounded.toLocaleString('he-IL')} שע׳`
+    return `${rounded.toLocaleString(uiIntlLocale())} שע׳`
   }
   const days = Math.round((hours / 24) * 10) / 10
-  return `${days.toLocaleString('he-IL')} ימים`
+  return `${days.toLocaleString(uiIntlLocale())} ימים`
 }
 
 export function formatIls(amount: number | null | undefined): string {
   if (amount == null || !Number.isFinite(amount)) return '—'
-  return new Intl.NumberFormat('he-IL', {
+  return new Intl.NumberFormat(uiIntlLocale(), {
     style: 'currency',
-    currency: 'ILS',
+    currency: getRuntimeTenant().currency,
     maximumFractionDigits: 0,
   }).format(amount)
 }
@@ -298,7 +299,7 @@ export function buildBriefing(slice: OpsSlice, lookbackDays: number, scopeLabel:
   const opened =
     slice.tickets === 0
       ? `לא נפתחו תקלות ב-${lookbackDays} הימים האחרונים`
-      : `נפתחו ${slice.tickets.toLocaleString('he-IL')} תקלות ב-${lookbackDays} הימים האחרונים, נסגרו ${slice.closed.toLocaleString('he-IL')} (${slice.close_rate_pct.toLocaleString('he-IL')}%)`
+      : `נפתחו ${slice.tickets.toLocaleString(uiIntlLocale())} תקלות ב-${lookbackDays} הימים האחרונים, נסגרו ${slice.closed.toLocaleString(uiIntlLocale())} (${slice.close_rate_pct.toLocaleString(uiIntlLocale())}%)`
   const assign =
     slice.assignment_sample_size > 0
       ? `חציון עד שיוך ${formatHoursHe(slice.median_hours_to_assignment)} (n=${slice.assignment_sample_size})`
@@ -307,8 +308,8 @@ export function buildBriefing(slice: OpsSlice, lookbackDays: number, scopeLabel:
     slice.resolution_sample_size > 0
       ? `חציון עד פתרון ${formatHoursHe(slice.median_hours_to_resolution)} (n=${slice.resolution_sample_size})`
       : 'אין סגירות עם חותמת זמן'
-  const recurring = `${slice.recurring_rate_pct.toLocaleString('he-IL')}% סומנו כחוזרות`
-  const stock = `עכשיו ${slice.open_now.toLocaleString('he-IL')} פתוחות, מתוכן ${slice.unassigned_open.toLocaleString('he-IL')} בלי שיוך ו-${(slice.open_aging.d7_30 + slice.open_aging.over_30d).toLocaleString('he-IL')} מעל 7 ימים`
+  const recurring = `${slice.recurring_rate_pct.toLocaleString(uiIntlLocale())}% סומנו כחוזרות`
+  const stock = `עכשיו ${slice.open_now.toLocaleString(uiIntlLocale())} פתוחות, מתוכן ${slice.unassigned_open.toLocaleString(uiIntlLocale())} בלי שיוך ו-${(slice.open_aging.d7_30 + slice.open_aging.over_30d).toLocaleString(uiIntlLocale())} מעל 7 ימים`
   return `${scopeLabel}: ${opened}. ${assign}. ${resolve}. ${recurring}. ${stock}.`
 }
 

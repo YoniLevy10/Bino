@@ -11,6 +11,7 @@
  * @limit 200 תקלות אחרונות — להצגת ישנות יותר: ייצוא Excel
  */
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * דף תקלות – רשימת כל התקלות עם סינון, חיפוש ויצוא.
@@ -649,8 +650,8 @@ export default function TicketsPage() {
     const list = filteredTickets
     const rows = list.map((t) => ({
       '#': t.ticket_number,
-      'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString('he-IL') : '',
-      'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString('he-IL') : '',
+      'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString(uiIntlLocale()) : '',
+      'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString(uiIntlLocale()) : '',
       'בניין': t.project_name || t.project_code || '',
       'דירה': t.building_number || '',
       'תיאור': t.description || '',
@@ -1477,7 +1478,7 @@ export default function TicketsPage() {
                     {getWorkerName(ticket.assigned_worker_id) || '—'}
                   </span>
                   <span style={{ color: theme.colors.textMuted, fontSize: 12 }}>
-                    {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('he-IL') : '—'}
+                    {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString(uiIntlLocale()) : '—'}
                   </span>
                 </button>
               )}

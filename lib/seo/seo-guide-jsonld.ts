@@ -1,9 +1,12 @@
 import type { SeoGuide } from '@/lib/seo/seo-guides-he'
 import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
 
-export function buildSeoGuideJsonLd(guide: SeoGuide) {
+export function buildSeoGuideJsonLd(guide: SeoGuide, locale: 'he' | 'en' = 'he') {
   const origin = getMarketingSiteOrigin()
-  const url = `${origin}/guides/${guide.slug}`
+  const en = locale === 'en'
+  const home = en ? `${origin}/en` : `${origin}/`
+  const base = en ? `${origin}/en/guides` : `${origin}/guides`
+  const url = `${base}/${guide.slug}`
 
   return {
     '@context': 'https://schema.org',
@@ -15,13 +18,13 @@ export function buildSeoGuideJsonLd(guide: SeoGuide) {
             '@type': 'ListItem',
             position: 1,
             name: 'BINO',
-            item: `${origin}/`,
+            item: home,
           },
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'מדריכים',
-            item: `${origin}/guides`,
+            name: en ? 'Guides' : 'מדריכים',
+            item: base,
           },
           {
             '@type': 'ListItem',
@@ -36,7 +39,7 @@ export function buildSeoGuideJsonLd(guide: SeoGuide) {
         '@id': `${url}#article`,
         headline: guide.title,
         description: guide.description,
-        inLanguage: 'he-IL',
+        inLanguage: en ? 'en-US' : 'he-IL',
         mainEntityOfPage: url,
         author: {
           '@type': 'Organization',
@@ -58,7 +61,7 @@ export function buildSeoGuideJsonLd(guide: SeoGuide) {
         keywords: [guide.primaryKeyword, ...guide.secondaryKeywords].join(', '),
         areaServed: {
           '@type': 'Country',
-          name: 'Israel',
+          name: en ? 'United States' : 'Israel',
         },
       },
       {

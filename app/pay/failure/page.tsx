@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { Suspense, type CSSProperties } from 'react'
 import Link from 'next/link'
@@ -11,6 +12,7 @@ function PayFailureInner() {
   return (
     <main dir="rtl" style={styles.shell}>
       <div style={styles.panel}>
+<PageLanguageBar center />
         <p style={styles.brand}>Bino</p>
         <h1 style={styles.title}>התשלום לא הושלם</h1>
         <p style={styles.sub}>

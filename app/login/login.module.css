@@ -579,20 +579,37 @@
 }
 
 .signupHint {
-  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 14px;
+  border: 1px solid #BFDBFE;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #EFF6FF;
   font-size: 14px;
-  color: #475569;
-  text-align: center;
+  color: #1E3A8A;
 }
 
 .signupLink {
-  color: #007AFF;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1.5px solid #2563EB;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #fff;
+  color: #2563EB;
+  font-size: 14px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .signupLink:hover {
-  text-decoration: underline;
+  background: #DBEAFE;
 }
 
 @media (prefers-reduced-motion: reduce) {

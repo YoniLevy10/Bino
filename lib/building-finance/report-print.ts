@@ -1,3 +1,5 @@
+import { printHtmlInApp } from '@/lib/shared/app-file-actions'
+import { uiIntlLocale, txHtml } from '@/lib/i18n/runtime'
 /**
  * Branded print/PDF export for building finance reports.
  * Opens a print-ready RTL HTML document (letterhead + tables + footer).
@@ -80,7 +82,7 @@ function esc(s: string): string {
 }
 
 function formatIls(n: number): string {
-  return `₪${n.toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+  return `₪${n.toLocaleString(uiIntlLocale(), { maximumFractionDigits: 2 })}`
 }
 
 function bucketRows(buckets: ReportPrintBucket[]): string {
@@ -381,6 +383,7 @@ export function openBrandedReportPrint(payload: ReportPrintPayload): boolean {
     logoUrl: resolveReportPrintLogoUrl(payload.logoUrl, window.location.origin),
   })
   // Features only — no noopener/noreferrer (need a writable Window reference).
+  if (printHtmlInApp(txHtml(html))) return true
   const w = window.open('', '_blank', 'width=960,height=720')
   if (!w) return false
   try {
@@ -389,7 +392,7 @@ export function openBrandedReportPrint(payload: ReportPrintPayload): boolean {
     /* ignore */
   }
   w.document.open()
-  w.document.write(html)
+  w.document.write(txHtml(html))
   w.document.close()
   const trigger = () => {
     try {

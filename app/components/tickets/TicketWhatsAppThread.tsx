@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -25,7 +26,7 @@ type Message = {
 }
 
 function waClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 function waDayLabel(iso: string): string {
@@ -35,7 +36,7 @@ function waDayLabel(iso: string): string {
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return 'אתמול'
-  return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })
+  return date.toLocaleDateString(uiIntlLocale(), { day: 'numeric', month: 'long' })
 }
 
 function displayWhatsAppBody(m: Message): string {

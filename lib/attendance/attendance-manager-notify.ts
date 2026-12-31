@@ -1,3 +1,4 @@
+import { outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendResendEmail } from '@/lib/email-resend'
 import { sendManagerSMS } from '@/lib/sms/sms-send'
@@ -42,6 +43,7 @@ export async function notifyManagerAttendanceReview(
   if (email) {
     await sendResendEmail({
       to: email,
+      out: await outboundFor(admin, clientId, { audience: 'manager' }),
       subject: `${name} — ${pendingCount} החתמות ממתינות לאישור`,
       body: `שלום,\n\nיש ${pendingCount} רישומי נוכחות שדורשים בדיקה.\n\nכנסו למערכת: ${link}\n`,
     })

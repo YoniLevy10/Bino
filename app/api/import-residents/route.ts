@@ -1,3 +1,5 @@
+import { residentPhoneForTenant } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { sanitizeString } from '@/lib/api-validation'
@@ -23,9 +25,13 @@ function normalizeProjectCode(v: unknown): string {
   return normalizeString(v).toUpperCase()
 }
 
-function normalizePhone(raw: unknown): string {
+function normalizePhone(raw: unknown, country: 'IL' | 'US' = 'IL'): string {
   const digits = String(raw ?? '').replace(/\D/g, '')
   if (!digits) return ''
+  if (country === 'US') {
+    const us = residentPhoneForTenant(String(raw), digits, 'US')
+    return us ? `+${us}` : '+'
+  }
   if (digits.startsWith('972')) return `+${digits}`
   if (digits.startsWith('0')) return `+972${digits.slice(1)}`
   if (digits.length === 9 && digits.startsWith('5')) return `+972${digits}`
@@ -93,6 +99,7 @@ export async function POST(req: Request) {
 
     const errors: { rowIndex: number; error: string; severity: 'error' | 'warning' }[] = []
 
+    const country = await tenantCountry(supabase, bamakorClientId)
     rows.forEach((r, idx) => {
       const fullName = sanitizeString(r.full_name) || normalizeString(r.full_name)
       if (!fullName) {
@@ -121,7 +128,7 @@ export async function POST(req: Request) {
         return
       }
 
-      const normalizedPhone = normalizePhone(r.phone)
+      const normalizedPhone = normalizePhone(r.phone, country)
 
       if (normalizedPhone && normalizedPhone.length < 12) {
         errors.push({

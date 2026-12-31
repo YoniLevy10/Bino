@@ -42,6 +42,26 @@ export const RESIDENT_UI_COPY: Record<
     buildingLine: (n) => ` (building ${n})`,
     greetingPrefix: (name) => (name ? `Hello ${name}, ` : 'Hello, '),
   },
+  es: {
+    chooseLanguage: 'Elija su idioma:',
+    askBuilding: '📍 Dirección del edificio (calle y número):',
+    buildingListBody: 'Elija un edificio:',
+    confirmTicketPrefix: '¿Abrir un ticket de mantenimiento?',
+    clarificationReply:
+      'Describa brevemente el problema (p. ej. fuga, puerta atascada). También puede enviar una foto.',
+    buildingLine: (n) => ` (edificio ${n})`,
+    greetingPrefix: (name) => (name ? `Hola ${name}, ` : 'Hola, '),
+  },
+  ru: {
+    chooseLanguage: 'Выберите язык:',
+    askBuilding: '📍 Адрес здания (улица и номер):',
+    buildingListBody: 'Выберите здание:',
+    confirmTicketPrefix: 'Открыть заявку на обслуживание?',
+    clarificationReply:
+      'Кратко опишите проблему (например, протечка, дверь не закрывается). Можно также отправить фото.',
+    buildingLine: (n) => ` (здание ${n})`,
+    greetingPrefix: (name) => (name ? `Здравствуйте, ${name}, ` : 'Здравствуйте, '),
+  },
 }
 
 export function residentGreetingPrefix(lang: ResidentLang, fullName: string | null | undefined): string {

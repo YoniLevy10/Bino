@@ -34,6 +34,9 @@ export function normalizeReporterPhone(raw: string | null | undefined): string |
     return valid ? `972${local}` : null
   }
 
+  if (digits.length === 10 && /^[2-9]\d{9}$/.test(digits)) return `1${digits}`
+  if (digits.length === 11 && digits.startsWith('1') && /^1[2-9]\d{9}$/.test(digits)) return digits
+
   if (international && /^[1-9]\d{9,14}$/.test(digits)) return digits
   return null
 }

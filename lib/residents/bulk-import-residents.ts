@@ -1,3 +1,5 @@
+import { withTenantDialCode } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -68,10 +70,10 @@ export function suggestProjectCodeForImport(pdfName: string, existingCodes: Set<
   return candidate
 }
 
-function formatPhoneForDb(raw: string): { phone: string | null; normalized: string | null } {
+function formatPhoneForDb(raw: string, country: 'IL' | 'US' = 'IL'): { phone: string | null; normalized: string | null } {
   const trimmed = raw.trim()
   if (!trimmed) return { phone: null, normalized: null }
-  const digits = normalizePhone(trimmed)
+  const digits = withTenantDialCode(normalizePhone(trimmed), country)
   if (!digits || digits.length < 9) return { phone: trimmed, normalized: null }
   return { phone: `+${digits}`, normalized: digits }
 }
@@ -220,6 +222,7 @@ export async function bulkImportResidentsFromParsed(
   }[] = []
   const projectSummary: BulkImportResidentsResult['project_summary'] = []
   const matchedProjectIds = new Set<string>()
+  const country = await tenantCountry(supabase, clientId)
 
   for (const [pdfProject, rows] of byProject) {
     const match = matchProjectName(pdfProject, projects)
@@ -231,7 +234,7 @@ export async function bulkImportResidentsFromParsed(
     projectSummary.push({ pdf_name: pdfProject, db_name: match.name, rows: rows.length, inserted: 0 })
 
     for (const r of rows) {
-      const { phone, normalized } = formatPhoneForDb(r.phone)
+      const { phone, normalized } = formatPhoneForDb(r.phone, country)
       toInsert.push({
         project_id: match.id,
         client_id: clientId,

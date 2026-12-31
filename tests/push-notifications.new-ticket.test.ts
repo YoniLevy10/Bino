@@ -127,7 +127,8 @@ describe('notifyNewTicketPush', () => {
     const pushSelectCalls = (admin.from as ReturnType<typeof vi.fn>).mock.calls.filter(
       ([t]) => t === 'push_subscriptions' || t === 'worker_push_subscriptions'
     )
-    expect(pushSelectCalls.length).toBe(2)
+    // One subscription read plus one per-device locale read for each table.
+    expect(pushSelectCalls.length).toBe(4)
 
     const payloads = sendNotification.mock.calls.map(([, payload]) => JSON.parse(String(payload)))
     expect(payloads).toEqual(

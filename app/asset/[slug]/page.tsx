@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState, type CSSProperties, type FormEvent } fro
 import { useParams } from 'next/navigation'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { isValidBuildingAssetSlug } from '@/lib/building-asset-public'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 type AssetPayload = {
   asset: { id: string; name: string; kind: string; notes: string | null }
@@ -130,6 +131,9 @@ function AssetPageInner() {
   if (loadError || !data) {
     return (
       <main style={styles.page}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <LanguageSwitcher compact />
+        </div>
         <h1 style={styles.title}>ציוד לא זמין</h1>
         <p style={styles.muted}>{loadError || 'לא נמצא'}</p>
         <Link href="/" style={styles.link}>
@@ -144,6 +148,9 @@ function AssetPageInner() {
 
   return (
     <main style={styles.page}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+        <LanguageSwitcher compact />
+      </div>
       <p style={styles.eyebrow}>זיכרון תפעולי לציוד</p>
       <h1 style={styles.title}>{data.asset.name}</h1>
       <p style={styles.subtitle}>

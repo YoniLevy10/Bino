@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { useEffect, type CSSProperties } from 'react'
 import Link from 'next/link'
@@ -16,6 +17,7 @@ export default function AttendanceScanDeprecatedPage() {
   return (
     <div dir="rtl" style={shell}>
       <div style={box}>
+<PageLanguageBar center />
         <div style={icon}>📱</div>
         <h1 style={title}>עברנו למדבקות NFC</h1>
         <p style={msg}>

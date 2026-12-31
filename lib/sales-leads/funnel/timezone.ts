@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 /**
  * Asia/Jerusalem calendar helpers for "today" / overdue.
  * Uses Intl so DST (IDT/IST) is handled by the TZ database.
@@ -101,7 +102,7 @@ export function formatJerusalemDateTime(iso: string | null | undefined): string 
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleString('he-IL', {
+  return d.toLocaleString(uiIntlLocale(), {
     timeZone: JERUSALEM,
     day: 'numeric',
     month: 'short',
@@ -114,7 +115,7 @@ export function formatJerusalemDate(iso: string | null | undefined): string | nu
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('he-IL', {
+  return d.toLocaleDateString(uiIntlLocale(), {
     timeZone: JERUSALEM,
     day: 'numeric',
     month: 'short',

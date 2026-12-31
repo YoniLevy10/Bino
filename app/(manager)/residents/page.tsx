@@ -1194,7 +1194,7 @@ function ResidentsPageInner() {
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                              <input type="checkbox" checked={selectedIds.has(r.id)} onChange={() => toggleSelect(r.id)} onClick={(e) => e.stopPropagation()} aria-label={`בחר ${r.full_name}`} />
+                              <input type="checkbox" checked={selectedIds.has(r.id)} onChange={() => toggleSelect(r.id)} onClick={(e) => e.stopPropagation()} aria-label={`בחירת דייר: ${r.full_name}`} />
                               <span style={{ fontWeight: 600, fontSize: '15px', color: theme.colors.textPrimary }}>{r.full_name}</span>
                               {r.is_renter === true && <span style={styles.renterBadge}>שוכר</span>}
                             </div>
@@ -1263,7 +1263,7 @@ function ResidentsPageInner() {
                           type="checkbox"
                           checked={selectedIds.has(r.id)}
                           onChange={() => toggleSelect(r.id)}
-                          aria-label={`בחר ${r.full_name}`}
+                          aria-label={`בחירת דייר: ${r.full_name}`}
                         />
                       </td>
                       <td style={styles.td}>

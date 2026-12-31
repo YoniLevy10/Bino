@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
@@ -23,7 +24,7 @@ import { useSiteTours, type SiteTourRow } from '@/lib/hooks/use-site-tours'
 type ChipFilter = 'all' | 'worker_notes' | 'defect' | 'needs_manager'
 
 function formatTourWhen(iso: string): string {
-  return new Date(iso).toLocaleString('he-IL', {
+  return new Date(iso).toLocaleString(uiIntlLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'numeric',

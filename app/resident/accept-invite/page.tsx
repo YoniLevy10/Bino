@@ -1,4 +1,5 @@
 'use client'
+import { navigateAfterSignIn } from '@/lib/i18n/client-locale'
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -46,7 +47,7 @@ function AcceptInviteInner() {
           return
         }
         setStatus('ok')
-        router.replace('/resident')
+        navigateAfterSignIn(router, '/resident')
       } catch (e) {
         if (cancelled) return
         setStatus('error')

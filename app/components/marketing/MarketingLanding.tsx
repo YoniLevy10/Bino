@@ -1,4 +1,5 @@
 'use client'
+import { marketingGuidesHref, marketingHref } from '@/lib/marketing/marketing-routes'
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -16,6 +17,7 @@ import { BINO_PUBLIC_ORIGIN } from '@/lib/shared/public-origin'
 import { BINO_PUBLIC_HOST } from '@/lib/marketing/marketing-site'
 import { MarketingLeadLink } from './MarketingLeadLink'
 import { WhatsAppIcon } from './WhatsAppIcon'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 type PublicMarketingStatsResponse = {
   metrics?: MetricCopy[]
@@ -71,7 +73,7 @@ function SignupLink({
 }) {
   return (
     <Link
-      href="/signup"
+      href={marketingHref(locale, '/signup')}
       className={className}
       onClick={() =>
         trackMarketingEvent('signup_click', {
@@ -132,7 +134,7 @@ function MarketingHeader({
   return (
     <header className="bino-page-header">
       <div className="bino-page-header__inner">
-        <Link className="bino-brand-lockup" href="/" aria-label="BINO">
+        <Link className="bino-brand-lockup" href={marketingHref(locale, '/')} aria-label="BINO">
           <span className="bino-brand-lockup__mark" aria-hidden="true">
             <Image
               src="/bino-mark.png"
@@ -150,13 +152,13 @@ function MarketingHeader({
           <a href="#product">{copy.navProduct}</a>
           <a href="#impact">{copy.navImpact}</a>
           <a href="#how">{copy.navHow}</a>
-          <Link href="/guides">{copy.guides}</Link>
+          {marketingGuidesHref(locale) ? <Link href={marketingGuidesHref(locale)!}>{copy.guides}</Link> : null}
         </nav>
 
         <div className="bino-page-header__actions">
           <Link
             className="bino-header-login"
-            href={`${BINO_PUBLIC_ORIGIN}/login`}
+            href={`${BINO_PUBLIC_ORIGIN}${marketingHref(locale, '/login')}`}
             onClick={() =>
               trackMarketingEvent('login_click', {
                 locale,
@@ -169,6 +171,7 @@ function MarketingHeader({
           <SignupLink locale={locale} placement="header" className="bino-header-signup">
             {copy.ctaSignupShort}
           </SignupLink>
+          <LanguageSwitcher compact />
         </div>
       </div>
     </header>
@@ -222,9 +225,14 @@ function HeroVisual({ copy }: { copy: MarketingCopy }) {
   )
 }
 
-export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
-  const locale: MarketingLocale = 'he'
-  const copy = MARKETING_COPY.he
+export function MarketingLanding({
+  whatsappHref,
+  locale = 'he',
+}: {
+  whatsappHref: string
+  locale?: MarketingLocale
+}) {
+  const copy = MARKETING_COPY[locale]
   const liveMetrics = usePublicMarketingStats(copy.metrics)
   const displayMetrics = useMemo(
     () => mergeMetricRows(copy.metrics, liveMetrics),
@@ -457,11 +465,11 @@ export function MarketingLanding({ whatsappHref }: { whatsappHref: string }) {
         <div className="bino-footer-refresh__inner">
           <span>{copy.footerTagline}</span>
           <nav aria-label={copy.navLabel}>
-            <Link href="/guides">{copy.guides}</Link>
-            <Link href="/developers">{copy.developers}</Link>
-            <Link href="/privacy">{copy.privacy}</Link>
-            <Link href="/terms">{copy.terms}</Link>
-            <MarketingLeadLink href="/contact" method="contact_nav" locale={locale} placement="footer">
+            {marketingGuidesHref(locale) ? <Link href={marketingGuidesHref(locale)!}>{copy.guides}</Link> : null}
+            <Link href={marketingHref(locale, '/developers')}>{copy.developers}</Link>
+            <Link href={marketingHref(locale, '/privacy')}>{copy.privacy}</Link>
+            <Link href={marketingHref(locale, '/terms')}>{copy.terms}</Link>
+            <MarketingLeadLink href={marketingHref(locale, '/contact')} method="contact_nav" locale={locale} placement="footer">
               {copy.contact}
             </MarketingLeadLink>
           </nav>

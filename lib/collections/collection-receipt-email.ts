@@ -1,3 +1,5 @@
+import { outboundForResident } from '@/lib/i18n/outbound'
+import { intlLocale, type AppLocale } from '@/lib/i18n/locales'
 import { sendResendEmail } from '@/lib/email-resend'
 import { formatChargeAmountIls } from '@/lib/collections/collection-charges'
 import { buildClientResendFrom } from '@/lib/client/client-email-from'
@@ -24,18 +26,18 @@ export function normalizeReceiptEmail(raw: string | null | undefined): string | 
   return v
 }
 
-export function buildPaymentReceiptEmailBody(ctx: ReceiptChargeContext): {
+export function buildPaymentReceiptEmailBody(ctx: ReceiptChargeContext, locale: AppLocale = 'he'): {
   subject: string
   body: string
 } {
   const clientName = (ctx.client_name || 'Bino').trim()
   const amountLabel = formatChargeAmountIls(Number(ctx.amount))
   const when = ctx.paid_at
-    ? new Date(ctx.paid_at).toLocaleString('he-IL', {
+    ? new Date(ctx.paid_at).toLocaleString(intlLocale(locale), {
         dateStyle: 'short',
         timeStyle: 'short',
       })
-    : new Date().toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })
+    : new Date().toLocaleString(intlLocale(locale), { dateStyle: 'short', timeStyle: 'short' })
 
   const lines = [
     `שלום${ctx.resident_name ? ` ${ctx.resident_name}` : ''},`,
@@ -66,7 +68,7 @@ export async function sendCollectionReceiptEmailIfNeeded(
     .from('collection_charges')
     .select(
       `
-      id, client_id, title, amount, currency, paid_at, status,
+      id, client_id, resident_id, title, amount, currency, paid_at, status,
       receipt_email, receipt_email_sent_at,
       clients ( name, email_slug ),
       residents ( full_name, apartment_number ),
@@ -83,6 +85,7 @@ export async function sendCollectionReceiptEmailIfNeeded(
   const row = data as unknown as {
     id: string
     client_id: string
+    resident_id: string | null
     title: string
     amount: number
     currency: string
@@ -114,6 +117,7 @@ export async function sendCollectionReceiptEmailIfNeeded(
   const resident = Array.isArray(row.residents) ? row.residents[0] : row.residents
   const project = Array.isArray(row.projects) ? row.projects[0] : row.projects
 
+  const out = await outboundForResident(admin, row.client_id, row.resident_id)
   const { subject, body } = buildPaymentReceiptEmailBody({
     id: row.id,
     title: row.title,
@@ -126,7 +130,7 @@ export async function sendCollectionReceiptEmailIfNeeded(
     resident_name: resident?.full_name,
     apartment_number: resident?.apartment_number,
     project_name: project?.name,
-  })
+  }, out.locale)
 
   const from = buildClientResendFrom({
     clientName: client?.name,
@@ -135,6 +139,7 @@ export async function sendCollectionReceiptEmailIfNeeded(
 
   const result = await sendResendEmail({
     to: email,
+    out,
     subject,
     body,
     from,

@@ -45,6 +45,7 @@ export function needsPasswordPrompt(metadata: Record<string, unknown> | null | u
 }
 
 export function queuePasswordPrompt(metadata: Record<string, unknown> | null | undefined): void {
+  rememberPendingSignup(null)
   try {
     if (needsPasswordPrompt(metadata)) window.sessionStorage.setItem(PROMPT_KEY, '1')
     else window.sessionStorage.removeItem(PROMPT_KEY)
@@ -64,4 +65,24 @@ export function clearPasswordPrompt(): void {
     window.sessionStorage.removeItem(PROMPT_KEY)
   } catch { /* storage unavailable */ }
   window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT))
+}
+
+const PENDING_SIGNUP_KEY = 'bino:pending-signup'
+const PENDING_SIGNUP_TTL_MS = 60 * 60 * 1000
+
+/** Remembers the address awaiting a code, in case iOS reloads the app while the user reads mail. */
+export function rememberPendingSignup(email: string | null): void {
+  try {
+    if (email) window.localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify({ email, at: Date.now() }))
+    else window.localStorage.removeItem(PENDING_SIGNUP_KEY)
+  } catch { /* storage unavailable */ }
+}
+
+export function readPendingSignup(now = Date.now()): string {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PENDING_SIGNUP_KEY) || 'null') as { email?: string; at?: number } | null
+    return saved?.email && now - (saved.at ?? 0) < PENDING_SIGNUP_TTL_MS ? saved.email : ''
+  } catch {
+    return ''
+  }
 }

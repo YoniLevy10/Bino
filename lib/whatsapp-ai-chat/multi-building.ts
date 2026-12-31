@@ -10,11 +10,15 @@ const HEADS: Record<ResidentLang, string> = {
   he: 'לאיזה בניין זה שייך?',
   en: 'Which of your buildings is this about?',
   fr: 'Lequel de vos immeubles est concerné ?',
+  es: '¿De cuál de sus edificios se trata?',
+  ru: 'О каком из ваших зданий идёт речь?',
 }
 const TAILS: Record<ResidentLang, string> = {
   he: 'השיבו עם מספר הבניין ברשימה או עם הכתובת.',
   en: 'Reply with the number from the list or the address.',
   fr: "Répondez avec le numéro de la liste ou l'adresse.",
+  es: 'Responda con el número de la lista o la dirección.',
+  ru: 'Ответьте номером из списка или адресом.',
 }
 
 const MAX_CHOICES = 8

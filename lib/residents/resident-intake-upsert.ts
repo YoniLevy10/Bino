@@ -69,6 +69,7 @@ export function intakePhoneLookupValues(normalizedDigits: string): string[] {
   if (digits.startsWith('972') && digits.length > 3) {
     values.add(`0${digits.slice(3)}`)
   }
+  if (digits.length === 11 && digits.startsWith('1')) values.add(digits.slice(1))
   return [...values]
 }
 

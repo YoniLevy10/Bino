@@ -1,3 +1,4 @@
+import { isSpanishText } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Immediate-danger detection for the resident WhatsApp channel.
  *
@@ -41,6 +42,7 @@ const reG = (...parts: string[]) => new RegExp(parts.join('|'), 'gu')
 
 /** Fire-safety equipment and idioms are ordinary maintenance vocabulary. */
 const EQUIPMENT_AND_IDIOMS = reG(
+  lat('(?:alarma|detector|detectores|sistema|salida|puerta|escalera|extintor|manguera|prevencion|riesgo|proteccion|simulacro)s? (?:de |contra |anti )?(?:incendios?|fuego|humo|gas)|(?:luz|luces|iluminacion|salida|puerta|boton|escalera|generador|telefono)s? de emergencia|humo de (?:cigarr\\p{L}*|tabaco|barbacoa)|пожарн\\p{L}* (?:сигнализац\\p{L}*|двер\\p{L}*|выход\\p{L}*|лестниц\\p{L}*|кран\\p{L}*|гидрант\\p{L}*|щит\\p{L}*|рукав\\p{L}*|шкаф\\p{L}*|систем\\p{L}*|насос\\p{L}*)|(?:датчик\\p{L}*|систем\\p{L}*|сигнализац\\p{L}*|кнопк\\p{L}*) (?:дыма|пожара|пожарн\\p{L}*|пожаротушени\\p{L}*|газа)|авариин\\p{L}* (?:освещени\\p{L}*|выход\\p{L}*|кнопк\\p{L}*|свет\\p{L}*|ламп\\p{L}*|двер\\p{L}*|лестниц\\p{L}*|генератор\\p{L}*)|дым от (?:сигарет\\p{L}*|мангала)'),
   he('(?:כיבוי|גילוי|גלאי|מערכת|מערכות|דלת|דלתות|יציאת|מדרגות|ארון|ארונות|ברז|ברזי|עמדת|עמדות|לחצן|כפתור|אזעקת|התראת|התרעת|רכזת|בטיחות|מניעת|שחרור|מפוח|מפוחי|גלגלון|גלגלוני|מטף|מטפי|צינור|צינורות|לוח|ביקורת|אישור|משאבת|משאבות|ספרינקלרים)\\s+(?:של\\s+)?(?:ה)?(?:אש|עשן|שריפה|שרפה|כיבוי)'),
   he('(?:תאורת|תאורה|יציאת|יציאות|מדרגות|מדרגת|דלת|דלתות|כפתור|לחצן|לחצני|פעמון|שלט|שילוט|מערכת|גנרטור|מחולל|מתג|מפסק|נורת|נורות|מנורת|מנורות|מעלית|פנס|טלפון|קו|מקלט|חדר|נוהל|תרגיל|יציאה)\\s+(?:של\\s+)?(?:ה)?חירום'),
   he('(?:מערכת|מערכות|גלאי|גילוי|מונה|מוני|שעון|שעוני|בלוני|בלון|ארון|צנרת|צינור|ברז|חברת|תשתית|תשתיות|וסת|כיריים|כירי)\\s+(?:של\\s+)?(?:ה)?גז'),
@@ -61,6 +63,7 @@ const EQUIPMENT_AND_IDIOMS = reG(
 )
 
 const NEGATED = reG(
+  lat('(?:no hay|sin|no es una|no es) (?:ningun |una |un )?(?:fuego|humo|incendio|gas|fuga de gas|olor a gas|chispas|peligro|emergencia|nadie dentro)|nadie (?:esta )?(?:atrapado|dentro|herido)|(?:нет|без) (?:огня|дыма|пожара|газа|запаха газа|утечки газа|искр|опасности)|(?:пожара|дыма|огня|газа|искр|опасности) нет|это не (?:экстренн\\p{L}*|авариин\\p{L}*)\\p{L}*|никто не (?:застрял|пострадал)|никого нет'),
   `${B}ו?(?:אין|בלי|ללא|לא)\\s+(?:שום\\s+|יותר\\s+|כבר\\s+)?(?:ריח\\s+(?:של\\s+)?)?(?:גז|עשן|אש|שריפה|שרפה|ניצוצות|סכנה|חירום|אנשים|אף אחד|מישהו)(?:\\s+(?:בפנים|בתוכה|בתוך))?${E}`,
   `${B}(?:אף אחד|אףאחד)\\s+(?:לא\\s+)?(?:תקוע|לכוד|נפגע|נפצע|בפנים)${E}`,
   `${B}(?:זה\\s+)?לא\\s+(?:מצב\\s+)?חירום${E}`,
@@ -74,6 +77,7 @@ const NEGATED = reG(
 const NEAR = '[^.!?]{0,40}'
 
 const GAS = re(
+  lat('(?:fuga|escape|olor|huele|huelo|explosion) (?:fuerte |mucho )?(?:de |a )?gas|gas (?:se )?(?:escapa|fuga)|monoxido de carbono|(?:утечк\\p{L}*|запах\\p{L}*|пахнет|воняет|взрыв) (?:сильно )?газ\\p{L}*|газ (?:течет|утекает)|угарн\\p{L}* газ\\p{L}*'),
   he(`(?:ריח|מריח|מריחה|מריחים|הרחתי|דליפת|דליפה|דולף|דולפת|נזילת|נזילה|נוזל|בורח|בריחת|פיצוץ)\\s+(?:(?:חזק|חזקה|חריף|נורא|מוזר|קל|מאוד|ממש|של|כמו)\\s+){0,3}(?:ה)?גז`),
   he(`גז\\s+(?:דולף|נוזל|בורח|מתפשט)`),
   he(`(?:דליפה|נזילה)\\s+(?:ב|מ)(?:צנרת|צינור|בלוני|בלון|מערכת)\\s+(?:ה)?גז`),
@@ -87,6 +91,7 @@ const GAS = re(
 )
 
 const FIRE = re(
+  lat('incendios?|hay fuego|fuego en|en llamas|llamas en|hay llamas|humo|se (?:esta )?quemando|esta ardiendo|olor a quemado|пожар|пожара|горит (?:дом|здание|квартира|машина|подъезд|мусор\\p{L}*)|(?:дом|здание|квартира|машина|подъезд) горит|пламя|дым|дыма|дымом|задымлен\\p{L}*|запах гари|пахнет гарью|возгорани\\p{L}*'),
   he('שריפה|שרפה|שריפות|שרפות|דליקה|דלקה|להבות|להבה|בוער|בוערת|בוערים|בוערות|עשן'),
   `${B}(?:יש|פרצה|עולה|עלתה|עלה|עולים)\\s+(?:ב)?אש${E}`,
   `${B}אש\\s+(?:ב|מ)[א-ת]+`,
@@ -99,8 +104,9 @@ const FIRE = re(
   lat('incendie|au feu|il y a (?:le|un|du) feu|le feu|en feu|pris feu|prend feu|flammes?|fumee|odeur de brule|ca brule|est en train de bruler')
 )
 
-const ELEVATOR = re(he('מעלית|מעליות'), lat('elevator|elevators|lift|lifts|ascenseur|ascenseurs'))
+const ELEVATOR = re(he('מעלית|מעליות'), lat('elevator|elevators|lift|lifts|ascenseur|ascenseurs'), lat('ascensor\\p{L}*|elevador\\p{L}*|лифт\\p{L}*'))
 const PERSON_TRAPPED = re(
+  lat('atrapad[oa]s?|encerrad[oa]s?|(?:estoy|estamos|alguien|personas?|gente|ninos?|vecin[oa]s?|mi madre|mi padre|mi hijo|mi hija) (?:esta |estan )?(?:atascad[oa]s?|dentro)|no (?:puedo|podemos|puede|pueden) salir|(?:я|мы|кто то|человек|люди|ребенок|дети|сосед\\p{L}*|мама|папа|он|она|они) застрял\\p{L}*|застрял[аи]? (?:в|внутри) лифт\\p{L}*|(?:люди|человек|кто то|ребенок|дети) внутри|с людьми|не (?:могу|можем|может|могут) выити|заблокирован[аы]? в лифте'),
   he('לכוד|לכודה|לכודים|לכודות|נלכד|נלכדה|נלכדו|נלכדתי|נלכדנו|נתקעתי|נתקענו|כלוא|כלואה|כלואים|כלואות'),
   `${B}(?:אני|אנחנו|אנו|מישהו|מישהי|ילד|ילדה|ילדים|הילדים|הילד|הילדה|אנשים|דייר|דיירת|דיירים|שכן|שכנה|שכנים|אמא|אבא|סבא|סבתא|אישה|אשה|גבר|אדם|בני|בתי|אשתי|בעלי|הבן שלי|הבת שלי|משפחה|קשיש|קשישה|זקן|זקנה|תינוק|הם|הוא|היא)\\s+(?:שלי\\s+)?(?:תקוע|תקועים|תקועות|נתקע|נתקעה|נתקעו)${E}`,
   `${B}(?:אני|אנחנו|מישהי|ילדה|הילדה|דיירת|שכנה|אמא|סבתא|אישה|אשה|אשתי|בתי|הבת שלי|קשישה|זקנה|היא)\\s+(?:שלי\\s+)?(?:תקועה|נתקעה)${E}`,
@@ -122,6 +128,7 @@ const PERSON_TRAPPED = re(
 )
 
 const ELECTRICAL = re(
+  lat('chispas|descarga electrica|electrocut\\p{L}*|cables? (?:electricos? )?(?:pelados?|expuestos?|sueltos? con corriente)|(?:agua|fuga)[^.!?]{0,40}(?:cuadro|tablero|panel) electrico|искры|искрит|искрят|ударило током|бьет током|бьет током|удар током|оголенн\\p{L}* провод\\p{L}*|провод\\p{L}* оголен\\p{L}*|(?:вода|протечка)[^.!?]{0,40}(?:электрощит\\p{L}*|электрическ\\p{L}* щит\\p{L}*)'),
   he('ניצוצות|ניצוץ|מתיז ניצוצות|התחשמל|התחשמלתי|התחשמלות|מתחשמל|מתחשמלת|מחשמל|מחשמלת|מכת חשמל|קיבלתי חשמל'),
   he(`(?:חוט|חוטי|חוטים|כבל|כבלי|כבלים)\\s+(?:של\\s+)?(?:ה)?חשמל(?:יים|י)?\\s+(?:ה)?(?:חשוף|חשופים|קרועים|קרוע)`),
   he(`(?:חוט|חוטי|חוטים|כבל|כבלי|כבלים)\\s+(?:ה)?(?:חשוף|חשופים)`),
@@ -139,18 +146,21 @@ const ELECTRICAL = re(
 )
 
 const MEDICAL = re(
+  lat('inconsciente|no respira|no puedo respirar|infarto|ataque al corazon|ataque cardiaco|se desmayo|desmayad[oa]|sangra mucho|gravemente herid[oa]|(?:necesito|necesitamos|llamen a|llame a) una ambulancia|emergencia medica|без сознания|не дышит|не могу дышать|сердечн\\p{L}* приступ|инфаркт|потерял\\p{L}* сознание|упал\\p{L}* в обморок|сильное кровотечение|истекает кровью|тяжело ранен\\p{L}*|(?:вызовите|нужна|нужно вызвать) скор\\p{L}*'),
   he('התעלף|התעלפה|התעלפתי|מחוסר הכרה|מחוסרת הכרה|לא נושם|לא נושמת|לא יכול לנשום|לא יכולה לנשום|קשה לי לנשום|התקף לב|דום לב|מדמם|מדממת|דימום חזק|יש פצוע|יש פצועים|נפצע קשה|נפצעה קשה|צריך אמבולנס|תזמינו אמבולנס|צריך עזרה רפואית|צריכה עזרה רפואית'),
   lat('unconscious|not breathing|can\'t breathe|cannot breathe|can not breathe|heart attack|having a stroke|is bleeding|bleeding heavily|badly injured|seriously injured|need an ambulance|call an ambulance|fainted|passed out|medical emergency|(?:someone|somebody|he|she|man|woman|neighbou?r)\\s+(?:has\\s+)?collapsed'),
   lat('inconscient|inconsciente|ne respire pas|respire plus|crise cardiaque|saigne beaucoup|gravement blesse|gravement blessee|appelez une ambulance|appelez le samu|evanoui|evanouie|urgence medicale')
 )
 
 const SECURITY = re(
+  lat('intrusos?|ladron|ladrones|me estan robando|estan robando|me atacan|me atacaron|me estan atacando|con (?:una pistola|un cuchillo|un arma)|(?:objeto|paquete|bolso) sospechoso|hay una bomba|disparos|me amenaza|грабител\\p{L}*|взломщик\\p{L}*|грабят|на меня напали|нападение|с (?:пистолетом|ножом|оружием)|подозрительн\\p{L}* (?:предмет|пакет|сумк\\p{L}*)|угроза взрыва|выстрелы|мне угрожа\\p{L}*'),
   he('יש פורץ|יש פורצים|פורצים לי|פורץ לי|מנסים לפרוץ|מנסה לפרוץ|שוד|שודדים אותי|תוקפים אותי|תוקף אותי|הותקפתי|מרביץ|מרביצים|עם אקדח|עם סכין|חפץ חשוד|יש פצצה|מחבל|מחבלים|יש ירי|יריות|מאיים עליי|מאיים עלי|מאיימת עליי|יש גנב|יש גנבים'),
   lat('intruder|intruders|burglar|burglars|burglary in progress|(?:someone|somebody|they)\\s+(?:is\\s+|are\\s+)?breaking in|being robbed|being attacked|attacking me|attacked me|assault|has a (?:gun|knife|weapon)|with a (?:gun|knife|weapon)|suspicious (?:object|package|bag|item)|bomb threat|there is a bomb|gunshots?|threatening me'),
   lat('intrus|cambrioleur|cambrioleurs|agression|je me fais agresser|agresseur|avec une arme|avec un couteau|colis suspect|objet suspect|alerte a la bombe|coups de feu|me menace')
 )
 
 const GENERAL = re(
+  lat('es una emergencia|hay una emergencia|socorro|auxilio|(?:estoy|estamos|esta) en peligro|peligro (?:inmediato|de muerte)|(?:techo|pared|edificio|balcon) se (?:derrumbo|esta derrumbando|cayo)|это (?:экстренн\\p{L}*|чрезвычаин\\p{L}*)\\p{L}*|спасите|помогите срочно|(?:я|мы) в опасности|опасность для жизни|обрушил\\p{L}* (?:потолок|стена|балкон|здание)|(?:потолок|стена|балкон|здание) обрушил\\p{L}*'),
   he('מצב חירום|מקרה חירום|זה חירום|הצילו|סכנת חיים|סכנה מיידית|סכנה מידית|(?:התקרה|תקרה|הקיר|קיר|הבניין|בניין|המרפסת|מרפסת)\\s+(?:התמוטט|התמוטטה|מתמוטט|מתמוטטת|קורס|קורסת|קרס|קרסה)|(?:התמוטט|התמוטטה|קרס|קרסה)\\s+(?:ה)?(?:תקרה|קיר|בניין|מרפסת)'),
   `^חירום[!. ]*$`,
   lat('(?:this is|it\'s|its|it is|there is|there\'s|have) an emergency|emergency help|help emergency|life threatening|(?:i\'m|i am|we are|we\'re|someone is|is) in danger|immediate danger|(?:ceiling|wall|building|balcony)\\s+(?:is\\s+|has\\s+)?(?:collapsing|collapsed)'),
@@ -160,6 +170,7 @@ const GENERAL = re(
 
 /** Past or resolved incidents followed by a repair request stay maintenance. */
 const PAST_INCIDENT = re(
+  lat('(?:despues del?|tras el|danos del?) (?:incendio|fuego)|(?:после|вследствие) пожара|пожар (?:потушили|потушен)'),
   `${B}(?:אחרי|לאחר|בעקבות|מאז|נזקי|נזק מ|סימני|שאריות|לפני שבוע|לפני חודש|הייתה|היתה)\\s*(?:ה)?(?:שריפה|שרפה|דליקה|דליפת גז|קצר)${E}`,
   `${B}(?:שריפה|שרפה|דליקה|האש)\\s+(?:כובתה|כובה|נגמרה|שהייתה|שהיתה|של אתמול|מאתמול)${E}`,
   lat('(?:after|since|following|damage from|damaged by)\\s+(?:the\\s+|a\\s+|last week\'s\\s+)?(?:fire|gas leak|smoke)'),
@@ -169,6 +180,7 @@ const PAST_INCIDENT = re(
   lat('(?:incendie|feu)\\s+(?:est\\s+)?eteint')
 )
 const ONGOING = re(
+  lat('ahora mismo|en llamas|прямо сеичас|пламя'),
   `${B}(?:עכשיו|כרגע|בוער|בוערת|להבות)${E}`,
   lat('right now|currently|flames?|on fire|en ce moment|flammes?|en feu')
 )
@@ -236,21 +248,54 @@ const SERVICES: Record<ResidentLang, Record<EmergencyKind, string>> = {
     security: 'Appelez la police au 100 maintenant.',
     general: 'Appelez les secours maintenant : police 100, ambulance 101, pompiers 102.',
   },
+  es: {
+    gas: 'Salga de la zona y llame ahora a bomberos al 102.',
+    fire: 'Llame ahora a bomberos al 102.',
+    trapped_elevator: 'Llame ahora a bomberos al 102.',
+    electrical: 'Aléjese y llame ahora a bomberos al 102 o a la compañía eléctrica al 103.',
+    medical: 'Llame ahora a una ambulancia al 101.',
+    security: 'Llame ahora a la policía al 100.',
+    general: 'Llame ahora a emergencias: policía 100, ambulancia 101, bomberos 102.',
+  },
+  ru: {
+    gas: 'Покиньте зону и немедленно звоните в пожарную службу 102.',
+    fire: 'Немедленно звоните в пожарную службу 102.',
+    trapped_elevator: 'Немедленно звоните в пожарную службу 102.',
+    electrical: 'Отойдите и немедленно звоните в пожарную службу 102 или в электрокомпанию 103.',
+    medical: 'Немедленно звоните в скорую 101.',
+    security: 'Немедленно звоните в полицию 100.',
+    general: 'Немедленно звоните в экстренные службы: полиция 100, скорая 101, пожарные 102.',
+  },
+}
+
+const US_CALL: Record<ResidentLang, string> = {
+  he: 'התקשרו עכשיו ל-911.',
+  en: 'Call 911 now.',
+  fr: 'Appelez le 911 maintenant.',
+  es: 'Llame ahora al 911.',
+  ru: 'Немедленно звоните 911.',
 }
 
 /** Fixed host copy. The model never writes this. */
 export function emergencyResidentCopy(kind: EmergencyKind, lang: ResidentLang): string {
+  const call = SERVICES[lang][kind]
   if (lang === 'en') {
-    return `BINO handles maintenance in shared building areas only and is not an emergency service. ${SERVICES.en[kind]} No request was opened and no one was alerted through this chat.`
+    return `BINO handles maintenance in shared building areas only and is not an emergency service. ${call} No request was opened and no one was alerted through this chat.`
   }
   if (lang === 'fr') {
-    return `BINO gere uniquement l'entretien des parties communes et n'est pas un service d'urgence. ${SERVICES.fr[kind]} Aucune demande n'a ete creee et personne n'a ete alerte via ce chat.`
+    return `BINO gere uniquement l'entretien des parties communes et n'est pas un service d'urgence. ${call} Aucune demande n'a ete creee et personne n'a ete alerte via ce chat.`
   }
-  return `BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. ${SERVICES.he[kind]} לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה.`
+  if (lang === 'es') {
+    return `BINO solo gestiona el mantenimiento de las zonas comunes y no es un servicio de emergencias. ${call} No se abrió ninguna solicitud y nadie fue alertado por este chat.`
+  }
+  if (lang === 'ru') {
+    return `BINO обслуживает только места общего пользования и не является экстренной службой. ${call} Заявка не открыта, и никто не был уведомлён через этот чат.`
+  }
+  return `BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין ואינה שירות חירום. ${call} לא נפתחה קריאה ואף אחד לא קיבל התראה דרך הצ'אט הזה.`
 }
 
 export function isEmergencyResidentCopy(text: string): boolean {
-  return /is not an emergency service|n'est pas un service d'urgence|ואינה שירות חירום/.test(text)
+  return /is not an emergency service|n'est pas un service d'urgence|no es un servicio de emergencias|не является экстренной службой|ואינה שירות חירום/.test(text)
 }
 
 const FRENCH_HINT =
@@ -259,7 +304,19 @@ const FRENCH_HINT =
 /** Language for fixed scope notices; catches short French messages the general detector misses. */
 export function scopeNoticeLanguage(text: string, fallback: ResidentLang | null): ResidentLang {
   if (/[\u0590-\u05FF]/.test(text)) return 'he'
+  if (/[\u0400-\u04FF]{2}/.test(text)) return 'ru'
+  if (fallback === 'es' || isSpanishText(text)) return 'es'
   if (fallback === 'fr') return 'fr'
   if (FRENCH_HINT.test(normalizeScopeText(text))) return 'fr'
   return fallback || 'he'
+}
+
+/** Swap Israeli emergency numbers in fixed notices for 911. */
+export function toUsEmergencyCopy(body: string): string {
+  if (!/\b10[0-3]\b/.test(body)) return body
+  let out = body
+  for (const lang of Object.keys(SERVICES) as ResidentLang[]) {
+    for (const line of new Set(Object.values(SERVICES[lang]))) out = out.replace(line, US_CALL[lang])
+  }
+  return out.replace(/\s?:\s?[^.:]*100,[^.]*102/, ' 911')
 }

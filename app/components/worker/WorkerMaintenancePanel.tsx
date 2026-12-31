@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS, WORKER_PHOTO_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
@@ -198,7 +199,7 @@ export function WorkerMaintenancePanel({ token, colors, refreshKey = 0 }: Props)
             </div>
             <div style={cardStyles(colors).meta}>
               {projectLabel(t)}
-              {t.due_at ? ` · ${new Date(t.due_at).toLocaleString('he-IL')}` : ' · ללא תאריך יעד'}
+              {t.due_at ? ` · ${new Date(t.due_at).toLocaleString(uiIntlLocale())}` : ' · ללא תאריך יעד'}
               {` · עדיפות ${PRIORITY_HE[t.priority] || t.priority}`}
             </div>
             {sourceTicketLabel(t) ? (

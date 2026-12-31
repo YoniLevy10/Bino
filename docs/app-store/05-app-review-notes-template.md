@@ -36,6 +36,10 @@ Please prefer email + password (not Google / Apple) for the fastest review path.
 On the iOS shell, login also shows «המשך עם Apple» and «המשך עם Google».
 Desktop login shows Google + password (Apple is offered on iOS).
 
+New users can also create an account in the app: «פתיחת חשבון חדש» on the
+login screen → enter the code from the email → add a building address.
+No payment is requested during sign-up.
+
 Optional field-worker UI (not email/password):
 Open https://bino.casa/worker?token=‹APP_REVIEW_WORKER_TOKEN›
 Workers use a personal SMS/token link from «העובדים שלי» — there is no
@@ -89,8 +93,8 @@ In-app web surface (authenticated WKWebView → https://bino.casa):
   WhatsApp inbox, multi-building ops analytics — same authenticated session
   as the shell (not a public marketing site browse).
 
-The app is a field / ops companion for existing BINO customers, not a
-repackaged marketing website. Marketing pages are not the primary Review path.
+The app is the operational tool for building managers, including self-serve
+accounts created in the app. It is not a repackaged marketing website. Marketing pages are not the primary Review path.
 
 ────────────────────────────────────────
 WHATSAPP / SMS INTAKE (Guideline 2.1)
@@ -110,16 +114,15 @@ and maintenance / physical services consumed outside the app
 (Guideline 3.1.3(e)). Card numbers are processed by the payment provider;
 BINO does not store full PAN.
 
-The iOS app is a FREE companion for existing B2B customers
-(Guideline 3.1.3(f) / enterprise B2B posture).
+The iOS app is free to download and sign-up in the app is free.
 • No In-App Purchase SKUs in v1 for management fees or SaaS seats.
-• No “Buy seats / Upgrade / Pricing” CTA inside the iOS binary.
-• Customer / seat provisioning for BINO software remains on the web.
+• ‹CONFIRM AT SUBMIT: paid add-on pricing (/addons, /billing) was reviewed
+  against Guideline 3.1.1 / 3.1.3 now that accounts are created in the app›
 
 ────────────────────────────────────────
 ACCOUNT DELETION — Guideline 5.1.1(v)
 ────────────────────────────────────────
-Path: Settings → «מחק חשבון» → type מחק חשבון → confirm.
+Path: Settings → «מחק חשבון» (bottom of every settings tab) → type the phrase shown → confirm.
 API: POST /api/account/delete (deletes the signed-in auth user and disconnects
 mailboxes they connected; other tenant data stays). The Settings panel is wired on this ship branch. Confirm the
 control is visible after login on the submit binary before filing.
@@ -197,7 +200,7 @@ Complete this table on the build that goes to Review; then sync §1 placeholders
 | Topic | Posture |
 |-------|---------|
 | Resident / building fees (VaadPay, Grow) | **3.1.3(e)** — outside the app; external processor |
-| BINO SaaS seats / subscriptions | **Not sold in iOS** — free companion; provision on web |
+| BINO SaaS seats / subscriptions | Free sign-up in the app; review /addons and /billing against 3.1.1 before the next submission |
 | IAP | **None** for v1 |
 | In-app “Buy on web” for digital seats | **Forbidden** in binary |
 | Demo collections UI | Synthetic amounts only; label sandbox/demo if obvious |

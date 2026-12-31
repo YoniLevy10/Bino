@@ -4,6 +4,7 @@
  * App Store 5.1.1(v) — in-app «מחק חשבון» that calls /api/account/delete.
  */
 import { useState } from 'react'
+import { tx } from '@/lib/i18n/runtime'
 import { useRouter } from 'next/navigation'
 import { Button, theme } from '@/app/components/ui'
 import { LoadingButton } from '@/app/components/LoadingButton'
@@ -20,11 +21,14 @@ export function AccountDeletionPanel() {
   const [phrase, setPhrase] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // The server checks the canonical Hebrew phrase; the user types it in their own language.
+  const expected = tx(DELETE_ACCOUNT_CONFIRM_PHRASE)
+  const matches = [expected, DELETE_ACCOUNT_CONFIRM_PHRASE].some((p) => p.toLowerCase() === phrase.trim().toLowerCase())
 
   async function runDelete() {
     setError('')
-    if (phrase.trim() !== DELETE_ACCOUNT_CONFIRM_PHRASE) {
-      setError(`הקלידו בדיוק: ${DELETE_ACCOUNT_CONFIRM_PHRASE}`)
+    if (!matches) {
+      setError(`הקלידו בדיוק: ${expected}`)
       return
     }
     setBusy(true)
@@ -45,7 +49,7 @@ export function AccountDeletionPanel() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            confirm_phrase: phrase.trim(),
+            confirm_phrase: DELETE_ACCOUNT_CONFIRM_PHRASE,
             ...(appleRefresh ? { apple_refresh_token: appleRefresh } : {}),
           }),
         },
@@ -107,7 +111,7 @@ export function AccountDeletionPanel() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, fontWeight: 650 }}>
             <span>
-              לאישור הקלידו <span dir="rtl">{DELETE_ACCOUNT_CONFIRM_PHRASE}</span>
+              לאישור הקלידו <bdi translate="no">{expected}</bdi>
             </span>
             <input
               type="text"
@@ -115,7 +119,7 @@ export function AccountDeletionPanel() {
               onChange={(e) => setPhrase(e.target.value)}
               disabled={busy}
               autoComplete="off"
-              placeholder={DELETE_ACCOUNT_CONFIRM_PHRASE}
+              placeholder={expected}
               style={{
                 minHeight: 44,
                 borderRadius: 12,

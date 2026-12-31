@@ -1,4 +1,6 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import dynamic from 'next/dynamic'
 import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -28,6 +30,7 @@ import type { WorkerAttachment } from '../components/worker/WorkerTicketCard'
 import { WorkerAutomationPanel } from '../components/worker/WorkerAutomationPanel'
 import { WorkerTicketsScreen } from '../components/worker/WorkerTicketsScreen'
 import { WorkerPortalToolbar, type WorkerPortalTab } from '../components/worker/WorkerPortalToolbar'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { ActionConfirmSheet } from '../components/ui/ActionConfirmSheet'
 
 const WorkerTicketCard = dynamic(
@@ -857,6 +860,7 @@ function WorkerPageInner() {
       >
         <div className="worker-ambient-wash" aria-hidden />
         <header className="lg-chrome" style={styles.glassHeader}>
+<PageLanguageBar center />
           <h1 style={{ ...styles.standaloneTitle, color: palette.textPrimary }}>עובדי שטח (קישור)</h1>
           <p style={{ ...styles.standaloneSub, color: palette.textMuted }}>
             שולחים לכם SMS עם קישור אישי — פתחו אותו מההודעה. אין קישור? בקשו מהמשרד — &quot;שלח קישור ב-SMS&quot; או &quot;העתק קישור&quot; ב«העובדים שלי».
@@ -887,6 +891,9 @@ function WorkerPageInner() {
           </div>
         </header>
 
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 12px 0' }}>
+          <LanguageSwitcher compact />
+        </div>
         <WorkerPortalToolbar
           colors={palette}
           portalTab={portalTab}
@@ -1046,7 +1053,7 @@ function WorkerPageInner() {
                                 <div style={{ ...styles.chatSender, color: palette.textMuted }}>{m.sender_name}</div>
                                 <div style={{ ...styles.chatBody, color: palette.textPrimary }}>{m.body}</div>
                                 <div style={{ ...styles.chatTime, color: palette.textMuted }}>
-                                  {new Date(m.created_at).toLocaleTimeString('he-IL', {
+                                  {new Date(m.created_at).toLocaleTimeString(uiIntlLocale(), {
                                     hour: '2-digit',
                                     minute: '2-digit',
                                   })}

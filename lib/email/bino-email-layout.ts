@@ -19,20 +19,33 @@ export function escapeEmailHtml(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-function buttonLabel(previousLine: string, url: string): string {
+function buttonLabel(previousLine: string, url: string, locale: 'he' | 'en' | 'fr' | 'es' | 'ru' = 'he'): string {
   const hint = `${previousLine} ${url}`.toLowerCase()
-  if (hint.includes('חשבונית') || hint.includes('invoice')) return 'צפייה בחשבונית'
-  if (hint.includes('חתימ') || hint.includes('sign')) return 'מעבר לחתימה'
-  if (hint.includes('כניסה') || hint.includes('magic') || hint.includes('/auth/')) return 'כניסה ל-BINO'
-  return 'פתיחת הקישור'
+  const copy = (he: string) => {
+    if (locale === 'he') return he
+    const map: Record<string, Record<string, string>> = {
+      'צפייה בחשבונית': { en: 'View invoice', fr: 'Voir la facture', es: 'Ver factura', ru: 'Открыть счёт' },
+      'מעבר לחתימה': { en: 'Go to signature', fr: 'Aller à la signature', es: 'Ir a la firma', ru: 'Перейти к подписи' },
+      'כניסה ל-BINO': { en: 'Sign in to BINO', fr: 'Connexion à BINO', es: 'Entrar en BINO', ru: 'Войти в BINO' },
+      'פתיחת הקישור': { en: 'Open link', fr: 'Ouvrir le lien', es: 'Abrir el enlace', ru: 'Открыть ссылку' },
+    }
+    return map[he]?.[locale] ?? he
+  }
+  if (hint.includes('חשבונית') || hint.includes('invoice')) return copy('צפייה בחשבונית')
+  if (hint.includes('חתימ') || hint.includes('sign')) return copy('מעבר לחתימה')
+  if (hint.includes('כניסה') || hint.includes('magic') || hint.includes('/auth/')) return copy('כניסה ל-BINO')
+  return copy('פתיחת הקישור')
 }
 
-function renderBodyHtml(body: string): string {
+function renderBodyHtml(body: string, locale: 'he' | 'en' | 'fr' | 'es' | 'ru' = 'he', sourceBody?: string): string {
   const lines = body.replace(/\r\n/g, '\n').split('\n')
+  // Button labels are inferred from the canonical Hebrew wording.
+  const source = sourceBody?.replace(/\r\n/g, '\n').split('\n')
+  let previousSource = ''
   const parts: string[] = []
   let previous = ''
 
-  for (const raw of lines) {
+  for (const [i, raw] of lines.entries()) {
     const line = raw.trim()
     if (!line) {
       parts.push('<div style="height:10px;line-height:10px;">&nbsp;</div>')
@@ -40,7 +53,7 @@ function renderBodyHtml(body: string): string {
     }
     if (URL_LINE.test(line)) {
       const href = escapeEmailHtml(line)
-      const label = escapeEmailHtml(buttonLabel(previous, line))
+      const label = escapeEmailHtml(buttonLabel(source ? previousSource : previous, line, locale))
       parts.push(
         `<div style="margin:16px 0 8px;"><a href="${href}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 18px;border-radius:10px;">${label}</a></div>`
       )
@@ -48,12 +61,14 @@ function renderBodyHtml(body: string): string {
         `<div style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#64748b;word-break:break-all;"><a href="${href}" style="color:#2563eb;">${href}</a></div>`
       )
       previous = line
+    previousSource = source?.[i]?.trim() ?? line
       continue
     }
     parts.push(
       `<p style="margin:0 0 8px;font-size:15px;line-height:1.7;color:#0f172a;">${escapeEmailHtml(line)}</p>`
     )
     previous = line
+    previousSource = source?.[i]?.trim() ?? line
   }
 
   return parts.join('')
@@ -76,10 +91,14 @@ export function renderBinoEmailHtml(opts: {
   title: string
   body: string
   rows?: BinoEmailRow[]
+  locale?: 'he' | 'en' | 'fr' | 'es' | 'ru'
+  sourceBody?: string
 }): string {
   const title = escapeEmailHtml(opts.title.trim() || PLATFORM_EMAIL_BRAND)
+  const locale = opts.locale ?? 'he'
+  const dir = locale === 'he' ? 'rtl' : 'ltr'
   return `<!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="${locale}" dir="${dir}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -100,7 +119,7 @@ export function renderBinoEmailHtml(opts: {
             <td style="padding:24px;">
               <h1 style="margin:0 0 14px;font-size:22px;line-height:1.35;color:#0f172a;">${title}</h1>
               ${renderRowsHtml(opts.rows ?? [])}
-              ${renderBodyHtml(opts.body)}
+              ${renderBodyHtml(opts.body, locale, opts.sourceBody)}
             </td>
           </tr>
           <tr>

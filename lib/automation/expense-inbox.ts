@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -172,7 +173,7 @@ export async function recordInboxExpense(
       category_id: categoryId,
       vendor_name: item.vendor_name,
       amount,
-      currency: 'ILS',
+      currency: await tenantCurrency(admin, item.client_id),
       expense_date: date,
       description: [item.subject, item.invoice_number ? `חשבונית ${item.invoice_number}` : null]
         .filter(Boolean)

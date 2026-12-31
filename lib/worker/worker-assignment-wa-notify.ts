@@ -1,3 +1,4 @@
+import { metaTemplateForLocale, outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendWhatsAppTemplateMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
@@ -58,12 +59,18 @@ export async function notifyWorkerAssignmentWhatsApp(
       continue
     }
     try {
+      const out = await outboundFor(supabase, params.clientId, { phone: to, audience: 'worker' })
+      const tpl = metaTemplateForLocale(templateName, out.locale)
+      if (!tpl) {
+        result.failed++
+        continue
+      }
       const wa = await sendWhatsAppTemplateMessageWithCredentials(
         to,
-        templateName,
-        templateParams,
+        tpl.name,
+        templateParams.map((v) => out.t(v)),
         creds,
-        'he',
+        tpl.language,
         failureLog
       )
       if (wa) {

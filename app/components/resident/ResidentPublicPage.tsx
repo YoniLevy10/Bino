@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 /** Shared branded chrome for public resident links: report, intake, join. */
 export function ResidentPublicPage({
@@ -17,7 +18,7 @@ export function ResidentPublicPage({
   const name = brandName.trim() || 'Bino'
 
   return (
-    <main className="resident-public-page" dir="rtl">
+    <main className="resident-public-page">
       <div className="resident-public-wrap">
         <header className="resident-public-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -33,6 +34,9 @@ export function ResidentPublicPage({
             <p className="resident-public-kicker">{kicker}</p>
           </div>
         </header>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <LanguageSwitcher compact />
+        </div>
         {children}
       </div>
     </main>

@@ -1,4 +1,6 @@
 'use client'
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
+import { tx } from '@/lib/i18n/runtime'
 
 /**
  * Building Hub — Reports tab.
@@ -8,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
+import { formatTenantMoney } from '@/lib/i18n/tenant-money'
 import { toast, errorMessageFromResponseJson } from '@/lib/errors/error-handler'
 import {
   defaultPeriodKey,
@@ -135,7 +138,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 }
 
 function formatIls(n: number): string {
-  return `₪${n.toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+  return formatTenantMoney(n)
 }
 
 function shiftPeriodKey(periodKey: string, granularity: FinancePeriodGranularity, dir: -1 | 1): string {
@@ -253,14 +256,14 @@ export function BuildingReportsPanel({
 
   function downloadCsv() {
     if (!report) return
-    const header = ['תאריך', 'סכום', 'ספק', 'קטגוריה', 'סטטוס', 'תיאור']
+    const header = ['תאריך', 'סכום', 'ספק', 'קטגוריה', 'סטטוס', 'תיאור'].map((h) => tx(h))
     const rows = report.pnl.lines.map((line) =>
       [
         line.expense_date,
         String(line.amount),
         line.vendor_name || '',
-        line.category_label,
-        PAYMENT_LABELS[line.payment_status] || line.payment_status,
+        tx(line.category_label),
+        tx(PAYMENT_LABELS[line.payment_status] || line.payment_status),
         line.description || '',
       ]
         .map(csvEscape)
@@ -274,17 +277,9 @@ export function BuildingReportsPanel({
       `# תקציב: ${report.kpi.planned}`,
       `# יתרה: ${report.kpi.remaining}`,
       `# בסיס ניצול: רשום`,
-      '',
-      header.join(','),
-      ...rows,
-    ].join('\n')
+    ].map((l) => tx(l)).concat(['', header.join(','), ...rows]).join('\n')
     const blob = new Blob(['\ufeff' + summary], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `bino-report-${projectName}-${report.period.period_key}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    saveGeneratedFile(blob, `bino-report-${projectName}-${report.period.period_key}.csv`)
   }
 
   function printReport() {

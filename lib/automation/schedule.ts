@@ -1,8 +1,9 @@
+import { uiCountry, uiTimeZone } from '@/lib/i18n/runtime'
 const TZ = 'Asia/Jerusalem'
 
-export function israelParts(now = new Date()) {
+export function israelParts(now = new Date(), timeZone = uiTimeZone()) {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -56,6 +57,7 @@ export function isIsraeliHoliday(d: Date): boolean {
  */
 export function isMessagingWindow(now = new Date()): boolean {
   const { hour, weekday } = israelParts(now)
+  if (uiCountry() === 'US') return weekday >= 1 && weekday <= 5 && hour >= 9 && hour < 19
   if (weekday === 6 || hour < 8 || hour >= 20 || isIsraeliHoliday(now)) return false
   const eve = weekday === 5 || isIsraeliHoliday(new Date(now.getTime() + 86_400_000))
   return !eve || hour < 13
@@ -79,8 +81,9 @@ export function israelTime(date: string, hour: number, minute = 0): Date {
 }
 
 export function formatIsraelSlot(d: Date | string): string {
+  // Canonical Hebrew; outbound messages localize it per recipient.
   return new Date(d).toLocaleString('he-IL', {
-    timeZone: TZ,
+    timeZone: uiTimeZone(),
     weekday: 'short',
     day: 'numeric',
     month: 'numeric',

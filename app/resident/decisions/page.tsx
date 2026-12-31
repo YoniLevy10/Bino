@@ -1,4 +1,5 @@
 'use client'
+import { TranslateContent } from '@/app/components/TranslateContent'
 
 /**
  * Resident Approvals & signatures center («אישורים וחתימות»).
@@ -336,6 +337,7 @@ function DecisionsInner() {
           >
             <h2 style={styles.detailTitle}>{active.title}</h2>
             {active.body ? <p style={styles.body}>{active.body}</p> : null}
+            <TranslateContent parts={[active.title, active.body]} />
             <p style={styles.progress}>
               בעד: {active.approve_count}/{active.required_signatures}
               {typeof active.majority_need === 'number'

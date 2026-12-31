@@ -1,3 +1,4 @@
+import { META_DRAFT_LANGS, localizedMetaTemplateSpecs } from '@/lib/whatsapp/meta-whatsapp-localized-specs'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/superadmin/superadmin-auth'
 import { createMetaWhatsappTemplateBodySchema } from '@/lib/api-body-schemas'
@@ -17,6 +18,9 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   const auth = await requireSuperAdmin()
   if (!auth.ok) return auth.response
+
+  const draft = META_DRAFT_LANGS.find((l) => l === req.nextUrl.searchParams.get('drafts'))
+  if (draft) return NextResponse.json({ specs: localizedMetaTemplateSpecs(draft) })
 
   const config = getComposioMetaTemplatesConfig()
   const accountOverride = req.nextUrl.searchParams.get('connected_account_id')?.trim() || null

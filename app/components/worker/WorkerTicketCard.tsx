@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, PriorityDot, StatusBadge, theme } from '../ui'
@@ -205,7 +206,7 @@ export function WorkerTicketCard({
         <span style={styles.compactRow}>
           <span style={styles.num(colors)}>#{ticket.ticket_number}</span>
           <StatusBadge status={ticket.status} size="sm" />
-          <span style={styles.when(colors)} title={new Date(ticket.created_at).toLocaleString('he-IL')}>
+          <span style={styles.when(colors)} title={new Date(ticket.created_at).toLocaleString(uiIntlLocale())}>
             {relativeWhen}
           </span>
           <span style={styles.collapseHint(colors)}>צמצום</span>
@@ -219,7 +220,7 @@ export function WorkerTicketCard({
       <div style={styles.expandedBody}>
         {reporterLabel ? <div style={styles.reporter(colors)}>דיווח: {reporterLabel}</div> : null}
 
-        <p style={descOpen ? styles.descOpen(colors) : styles.descClamp(colors)}>{desc}</p>
+        <p style={descOpen ? styles.descOpen(colors) : styles.descClamp(colors)} translate="no">{desc}</p>
 
         <div style={styles.toolRow}>
           {longDesc ? (
@@ -229,7 +230,7 @@ export function WorkerTicketCard({
           ) : null}
           {desc !== '—' ? (
             <button type="button" style={styles.linkBtn(colors)} onClick={onTranslate} disabled={translating}>
-              {translating ? 'מתרגם…' : 'תרגום לעברית'}
+              {translating ? 'מתרגם…' : 'תרגם לשפה שלי'}
             </button>
           ) : null}
         </div>
@@ -237,7 +238,7 @@ export function WorkerTicketCard({
         {translation ? (
           <div style={styles.translationBox(colors)}>
             <div style={styles.translationLabel(colors)}>תרגום</div>
-            <p style={styles.translationText(colors)}>{translation}</p>
+            <p style={styles.translationText(colors)} translate="no">{translation}</p>
           </div>
         ) : null}
 

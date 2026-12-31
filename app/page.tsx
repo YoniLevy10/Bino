@@ -1,3 +1,4 @@
+import { marketingAlternates } from '@/lib/marketing/marketing-routes'
 import type { Metadata } from 'next'
 import { MarketingLanding } from './components/marketing/MarketingLanding'
 import { MarketingAnalytics } from './components/marketing/MarketingAnalytics'
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
     'ניהול עובדי שטח',
     'תחזוקת בניינים',
   ],
-  alternates: { canonical: `${origin}/` },
+  alternates: { canonical: `${origin}/`, languages: marketingAlternates(origin) },
   openGraph: {
     title: BINO_MARKETING_TITLE,
     description: BINO_MARKETING_OG_DESCRIPTION,

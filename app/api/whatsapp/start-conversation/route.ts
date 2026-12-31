@@ -1,3 +1,5 @@
+import { withTenantDialCode } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
       residentId = null
     }
   } else {
-    phone = normalizePhone(phone)
+    phone = withTenantDialCode(normalizePhone(phone), await tenantCountry(admin, auth.ctx.clientId))
   }
 
   const storagePhone = whatsAppConversationPhoneKey(phone)

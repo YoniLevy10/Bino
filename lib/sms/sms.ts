@@ -10,6 +10,8 @@ import {
 } from '@/lib/sms/sms-019-core'
 import { sanitizeSmsCampaignBody } from '@/lib/sms/sms-campaign-message'
 import { isOutboundLiveAllowed, outboundMockResult } from '@/lib/shared/outbound-mode'
+import { normalizePhoneUs } from '@/lib/phone/normalize-phone'
+import type { AppLocale } from '@/lib/i18n/locales'
 
 const RETRIES = 3
 const BETWEEN_MS = 2000
@@ -51,6 +53,17 @@ function clampSmsMessage(message: string): { message: string; truncated: boolean
 export type Send019SmsRetryContext = {
   clientId?: string | null
   channel: string
+  /** Recipient locale when the caller already resolved it. */
+  locale?: AppLocale
+  /** Manager-written content (campaigns) is delivered verbatim. */
+  verbatim?: boolean
+}
+
+const AUDIENCE: Record<string, 'worker' | 'resident' | 'manager'> = {
+  worker_sms: 'worker',
+  manager_sms: 'manager',
+  resident_sms: 'resident',
+  document_sign: 'resident',
 }
 
 /**
@@ -149,6 +162,25 @@ export async function send019StaffSms(
     return false
   }
 
+  if (ctx.clientId) {
+    try {
+      const admin = getSupabaseAdmin()
+      const { loadTenantLocale } = await import('@/lib/i18n/recipient-locale')
+      const tenant = await loadTenantLocale(admin, ctx.clientId)
+      if (tenant.config.country !== 'IL') {
+        console.error('❌ SMS_SEND_FAILURE: SMS sending is not configured for this region yet', { clientId: ctx.clientId })
+        return false
+      }
+      if (!ctx.verbatim && /[\u05d0-\u05ea]/.test(message)) {
+        const { outboundFor } = await import('@/lib/i18n/outbound')
+        const out = await outboundFor(admin, ctx.clientId, { phone: phoneNumber, audience: AUDIENCE[ctx.channel], locale: ctx.locale })
+        message = out.t(message)
+      }
+    } catch {
+      /* locale lookup never blocks delivery */
+    }
+  }
+
   // 019SMS rejects emoji with HTTP 200 + non-zero XML status — strip for all staff SMS.
   message = sanitizeSmsCampaignBody(message)
   if (!message) {
@@ -174,6 +206,12 @@ export async function send019StaffSms(
 
   const normalizedPhone = normalizePhone019(phoneNumber)
   if (!normalizedPhone) {
+    if (normalizePhoneUs(phoneNumber)) {
+      console.error('❌ SMS_SEND_FAILURE: SMS sending is not configured for this region yet', {
+        originalPhone: phoneNumber,
+      })
+      return false
+    }
     console.error('❌ SMS_SEND_FAILURE: phoneNumber could not be normalized', { originalPhone: phoneNumber })
     return false
   }

@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NormalizedBankTransaction } from '@/lib/bank-match/types'
 import { dedupeBuildingTransactions } from '@/lib/bank-match/dedupe'
@@ -23,6 +24,7 @@ export async function ingestNormalizedTransactions(params: {
   let upserted = 0
   let skipped = 0
 
+  const tenantCur = await tenantCurrency(admin, clientId)
   // Ensure a synthetic bank_accounts row for CSV scope (optional FK).
   const externalAccountId = `csv:${projectId}`
   const { data: acct } = await admin
@@ -34,7 +36,7 @@ export async function ingestNormalizedTransactions(params: {
         provider: 'csv',
         external_account_id: externalAccountId,
         display_name: 'ייבוא CSV — גבייה',
-        currency: 'ILS',
+        currency: tenantCur,
         synced_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       },
@@ -57,7 +59,7 @@ export async function ingestNormalizedTransactions(params: {
       external_id: row.external_sk,
       external_sk: row.external_sk,
       amount: row.amount,
-      currency: row.currency || 'ILS',
+      currency: tenantCur === 'USD' && (!row.currency || row.currency === 'ILS') ? 'USD' : row.currency || 'ILS',
       booked_at: row.booked_at,
       description: row.description,
       merchant_name: row.counterparty,

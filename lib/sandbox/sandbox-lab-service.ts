@@ -1,3 +1,5 @@
+import { tx } from '@/lib/i18n/runtime'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -466,7 +468,7 @@ export async function sandboxCreateTicket(admin: SupabaseClient): Promise<Sandbo
     return { ok: false, error: ensured.error || 'Sandbox לא מוכן' }
   }
   const { client_id: clientId, project_id: projectId } = ensured.status
-  const description = `תקלת Sandbox — ${new Date().toLocaleString('he-IL')}`
+  const description = `תקלת Sandbox — ${new Date().toLocaleString(uiIntlLocale())}`
 
   const { data: ticket, error } = await admin
     .from('tickets')
@@ -572,7 +574,7 @@ export async function sandboxSendWhatsApp(
     phoneNumberId,
     accessToken,
     to,
-    'בדיקת חיבור מ-BINO Sandbox — WhatsApp עובד'
+    tx('בדיקת חיבור מ-BINO Sandbox — WhatsApp עובד')
   )
   if (!sent) return { ok: false, error: 'שליחת WhatsApp נכשלה — בדקו Meta token / מספר' }
   return {

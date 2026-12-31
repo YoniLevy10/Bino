@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 /**
  * Unit ledger (כרטסת דירה) — charges / payments / credits with running balance.
  * All writes go through getSupabaseAdmin() from API routes.
@@ -170,7 +171,7 @@ export async function postLedgerEntry(
     entry_type: input.entryType,
     amount: roundMoney(input.amount),
     signed_amount: signed,
-    currency: 'ILS',
+    currency: await tenantCurrency(admin, input.clientId),
     charge_id: input.chargeId || null,
     period_label: input.periodLabel?.trim() || null,
     description: input.description?.trim() || null,

@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
@@ -61,7 +62,7 @@ function waMeUrl(phone: string): string | null {
 
 function formatOpenedHe(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString('he-IL', {
+    return new Date(iso).toLocaleDateString(uiIntlLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: '2-digit',

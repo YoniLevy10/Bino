@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
@@ -296,7 +297,7 @@ export function ProjectDocumentsPanel({
                   {mimeLabel(doc.mime_type, doc.file_name)} · {formatBytes(doc.file_size)}
                 </span>
                 <span style={styles.cardFooter}>
-                  {new Date(doc.created_at).toLocaleDateString('he-IL')}
+                  {new Date(doc.created_at).toLocaleDateString(uiIntlLocale())}
                 </span>
                 {isMobile && moveFolderOptions.length > 0 ? (
                   <div style={styles.moveRow}>

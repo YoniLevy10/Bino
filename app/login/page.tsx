@@ -1,13 +1,16 @@
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { LoginClient } from './login-client'
 import styles from './login.module.css'
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'כניסה',
   description: 'כניסה למערכת BINO',
   robots: { index: false, follow: false },
 }
+
+export const generateMetadata = localizedMetadata(baseMetadata)
 
 function LoginFallback() {
   return (

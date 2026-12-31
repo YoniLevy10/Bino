@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/lib/i18n/locales'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { findAuthUserIdByEmail } from '@/lib/ensure-organization-user-password'
 import { listClientIdsForUserId } from '@/lib/tenant/tenant-resolution'
@@ -9,7 +10,8 @@ import { sendSignupMagicLink } from '@/lib/signup/send-signup-magic-link'
  */
 export async function createSignupAuthUser(
   admin: SupabaseClient,
-  email: string
+  email: string,
+  locale?: AppLocale | null
 ): Promise<{ ok: true; userId: string } | { ok: false; error: string; status: number }> {
   const normalized = email.trim().toLowerCase()
   if (!normalized) {
@@ -73,7 +75,7 @@ export async function createSignupAuthUser(
     return { ok: false, error: 'יצירת משתמש נכשלה', status: 500 }
   }
 
-  const mailed = await sendSignupMagicLink(admin, normalized)
+  const mailed = await (locale ? sendSignupMagicLink(admin, normalized, locale) : sendSignupMagicLink(admin, normalized))
   if (!mailed.ok) {
     return {
       ok: false,

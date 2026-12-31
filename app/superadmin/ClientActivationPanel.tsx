@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useState } from 'react'
 import { theme } from '@/app/components/ui'
@@ -119,7 +120,7 @@ export function ClientActivationReviewPanel({
       <p className="sa-hint">
         לקוח פעיל
         {client.activated_at
-          ? ` מאז ${new Date(client.activated_at).toLocaleString('he-IL')}`
+          ? ` מאז ${new Date(client.activated_at).toLocaleString(uiIntlLocale())}`
           : ''}
         .
       </p>

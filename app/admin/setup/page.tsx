@@ -13,6 +13,8 @@
  * @access פנימי — סופר־אדמין מורשה + MFA
  */
 'use client'
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { useState, type CSSProperties } from 'react'
 import { theme, Button, Card } from '../../components/ui'
@@ -80,10 +82,7 @@ function looksLikeHeader(row: string[]): boolean {
 
 function downloadCsv(filename: string, content: string) {
   const blob = new Blob(['﻿' + content], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url; a.download = filename; a.click()
-  URL.revokeObjectURL(url)
+  saveGeneratedFile(blob, filename)
 }
 
 function AdminQuickLinks() {
@@ -933,8 +932,11 @@ function AdminSetupForm() {
 
 export default function AdminSetupPage() {
   return (
-    <SuperadminMfaGate>
-      {() => <AdminSetupForm />}
-    </SuperadminMfaGate>
+    <>
+      <PageLanguageBar />
+      <SuperadminMfaGate>
+        {() => <AdminSetupForm />}
+      </SuperadminMfaGate>
+    </>
   )
 }

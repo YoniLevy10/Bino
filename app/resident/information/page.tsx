@@ -1,4 +1,6 @@
 'use client'
+import { useTenantLocale } from '@/app/components/TenantLocaleContext'
+import { TranslateContent } from '@/app/components/TranslateContent'
 
 import { useEffect, useState } from 'react'
 import { residentMidragSearchHref, residentMidragSectors } from '@/lib/resident-portal/midrag'
@@ -34,6 +36,7 @@ export default function ResidentInformationPage() {
     }>
   >([])
   const [city, setCity] = useState<string | null>(null)
+  const showMidrag = useTenantLocale().country === 'IL'
   const [sectorId, setSectorId] = useState<number>(SECTORS[0]?.sectorId ?? 4)
   const [error, setError] = useState('')
   const [contact, setContact] = useState<{ phone?: string | null; email?: string | null }>({})
@@ -112,6 +115,7 @@ export default function ResidentInformationPage() {
                 >
                   {a.body}
                 </p>
+                <TranslateContent parts={[a.title, a.body]} />
               </div>
             ))}
             {announcements.length > PREVIEW_LIMIT ? (
@@ -204,6 +208,7 @@ export default function ResidentInformationPage() {
         )}
       </ResidentCard>
 
+      {showMidrag ? (
       <ResidentCard>
         <ResidentSectionTitle>חיפוש בעל מקצוע במידרג</ResidentSectionTitle>
         <ResidentMuted style={{ marginBottom: 8 }}>
@@ -228,6 +233,7 @@ export default function ResidentInformationPage() {
           </ResidentPrimaryButton>
         ) : null}
       </ResidentCard>
+      ) : null}
     </div>
   )
 }

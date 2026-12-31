@@ -15,8 +15,14 @@ export default function GlobalError({
     console.error('[global-error]', error.digest || error.message)
   }, [error])
 
+  const locale =
+    typeof document !== 'undefined'
+      ? document.documentElement.lang || 'he'
+      : 'he'
+  const dir = locale === 'he' ? 'rtl' : 'ltr'
+
   return (
-    <html lang="he" dir="rtl">
+    <html lang={locale} dir={dir}>
       <body style={{ margin: 0 }}>
         <RouteErrorFallback onRetry={reset} linkAsAnchor />
       </body>

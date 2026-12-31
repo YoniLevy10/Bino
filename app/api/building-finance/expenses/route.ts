@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -217,7 +218,7 @@ export async function POST(req: Request) {
     professional_id: body.professional_id ?? null,
     ticket_id: body.ticket_id ?? null,
     amount,
-    currency: 'ILS',
+    currency: await tenantCurrency(admin, auth.ctx.clientId),
     expense_date: body.expense_date ?? undefined,
     description: body.description ?? null,
     receipt_url: body.receipt_url ?? null,

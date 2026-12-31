@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * דף הבית – לוח הבקרה הראשי.
@@ -728,7 +729,7 @@ export default function DashboardPage({ automationEnabled = false }: { automatio
     if (diffMins < 60) return `לפני ${diffMins} דק׳`
     if (diffHours < 24) return `לפני ${diffHours} שע׳`
     if (diffDays < 7) return `לפני ${diffDays} ימים`
-    return date.toLocaleDateString('he-IL', { month: 'short', day: 'numeric' })
+    return date.toLocaleDateString(uiIntlLocale(), { month: 'short', day: 'numeric' })
   }
 
   function getImageUrl(attachment: { signed_url?: string | null; file_url?: string | null }): string {

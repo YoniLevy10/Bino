@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import type { CSSProperties } from 'react'
 import { theme } from '../ui'
@@ -34,7 +35,7 @@ export type OpsFeed = {
 
 function formatOpsTime(iso: string): string {
   try {
-    return new Date(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })
+    return new Date(iso).toLocaleString(uiIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })
   } catch {
     return iso
   }

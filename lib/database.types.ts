@@ -478,7 +478,9 @@ export type Database = {
           company_name: string | null
           contact_name: string | null
           contact_phone: string | null
+          country: string
           created_at: string
+          currency: string
           default_worker_phone: string | null
           display_name: string | null
           enabled_nav_features: Json | null
@@ -522,6 +524,7 @@ export type Database = {
           sms_on_ticket_open: boolean | null
           wa_notify_manager_on_ticket_open: boolean
           sms_sender_name: string | null
+          timezone: string
           welcome_message: string | null
           whatsapp_access_token: string | null
           whatsapp_business_phone: string | null
@@ -535,7 +538,9 @@ export type Database = {
           company_name?: string | null
           contact_name?: string | null
           contact_phone?: string | null
+          country?: string
           created_at?: string
+          currency?: string
           default_worker_phone?: string | null
           display_name?: string | null
           enabled_nav_features?: Json | null
@@ -579,6 +584,7 @@ export type Database = {
           sms_on_ticket_open?: boolean | null
           wa_notify_manager_on_ticket_open?: boolean
           sms_sender_name?: string | null
+          timezone?: string
           welcome_message?: string | null
           whatsapp_access_token?: string | null
           whatsapp_business_phone?: string | null
@@ -592,7 +598,9 @@ export type Database = {
           company_name?: string | null
           contact_name?: string | null
           contact_phone?: string | null
+          country?: string
           created_at?: string
+          currency?: string
           default_worker_phone?: string | null
           display_name?: string | null
           enabled_nav_features?: Json | null
@@ -636,6 +644,7 @@ export type Database = {
           sms_on_ticket_open?: boolean | null
           wa_notify_manager_on_ticket_open?: boolean
           sms_sender_name?: string | null
+          timezone?: string
           welcome_message?: string | null
           whatsapp_access_token?: string | null
           whatsapp_business_phone?: string | null
@@ -1105,6 +1114,7 @@ export type Database = {
           id: string
           organization_id: string
           role: string | null
+          ui_language: string | null
           user_id: string
         }
         Insert: {
@@ -1112,6 +1122,7 @@ export type Database = {
           id?: string
           organization_id: string
           role?: string | null
+          ui_language?: string | null
           user_id: string
         }
         Update: {
@@ -1119,6 +1130,7 @@ export type Database = {
           id?: string
           organization_id?: string
           role?: string | null
+          ui_language?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1820,6 +1832,7 @@ export type Database = {
           normalized_phone: string | null
           notes: string | null
           phone: string | null
+          preferred_language: string | null
           project_id: string | null
           updated_at: string | null
         }
@@ -1835,6 +1848,7 @@ export type Database = {
           normalized_phone?: string | null
           notes?: string | null
           phone?: string | null
+          preferred_language?: string | null
           project_id?: string | null
           updated_at?: string | null
         }
@@ -1850,6 +1864,7 @@ export type Database = {
           normalized_phone?: string | null
           notes?: string | null
           phone?: string | null
+          preferred_language?: string | null
           project_id?: string | null
           updated_at?: string | null
         }
@@ -3036,6 +3051,7 @@ export type Database = {
           notify_push: boolean
           can_mark_professional_escort: boolean
           hourly_rate: number | null
+          ui_language: string | null
           updated_at: string | null
         }
         Insert: {
@@ -3058,6 +3074,7 @@ export type Database = {
           notify_push?: boolean
           can_mark_professional_escort?: boolean
           hourly_rate?: number | null
+          ui_language?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -3080,6 +3097,7 @@ export type Database = {
           notify_push?: boolean
           can_mark_professional_escort?: boolean
           hourly_rate?: number | null
+          ui_language?: string | null
           updated_at?: string | null
         }
         Relationships: [

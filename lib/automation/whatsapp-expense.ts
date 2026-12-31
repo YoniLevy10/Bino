@@ -1,9 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isBuildingFinancePlatformEnabled } from '@/lib/building-finance/platform-gate'
-import { normalizePhone019 } from '@/lib/sms/sms-019-core'
 import { downloadWhatsAppMedia } from '@/lib/whatsapp/whatsapp-media'
 import type { ParsedWhatsAppMessage } from '@/lib/whatsapp/whatsapp-parser'
-import { collectWorkerPhones } from '@/lib/worker/worker-phones'
+import { collectWorkerPhones, normalizeWorkerPhone } from '@/lib/worker/worker-phones'
 import { ingestExpenseDocument } from '@/lib/automation/expense-inbox'
 import { isAutomationEnabled } from '@/lib/automation/flags'
 import { loadActivePolicies } from '@/lib/automation/store'
@@ -43,9 +42,9 @@ export function findExpenseBuilding(
 }
 
 async function findStaff(admin: SupabaseClient, clientId: string, from: string, managerPhone: string | null) {
-  const phone = normalizePhone019(from)
+  const phone = normalizeWorkerPhone(from)
   if (!phone) return null
-  if (managerPhone && normalizePhone019(managerPhone) === phone) return { workerId: null }
+  if (managerPhone && normalizeWorkerPhone(managerPhone) === phone) return { workerId: null }
   const { data } = await admin
     .from('workers')
     .select('id, phone, extra_phones')
@@ -53,7 +52,7 @@ async function findStaff(admin: SupabaseClient, clientId: string, from: string, 
     .eq('is_active', true)
     .is('deleted_at', null)
     .limit(300)
-  const w = (data ?? []).find((x) => collectWorkerPhones(x).some((p) => normalizePhone019(p) === phone))
+  const w = (data ?? []).find((x) => collectWorkerPhones(x).some((p) => normalizeWorkerPhone(p) === phone))
   return w ? { workerId: (w.id as string | undefined) ?? null } : null
 }
 

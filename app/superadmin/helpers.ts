@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import {
   effectiveMaxBuildings,
   effectiveMaxTicketsPerMonth,
@@ -27,7 +28,7 @@ export function parseOptionalLimitInput(raw: string): number | null {
 }
 
 export function formatEffectiveLimit(value: number | null): string {
-  return value == null ? 'ללא הגבלה' : value.toLocaleString('he-IL')
+  return value == null ? 'ללא הגבלה' : value.toLocaleString(uiIntlLocale())
 }
 
 function toCatalogLimits(row: PlanCatalogRow | null | undefined): PlanCatalogLimits | null {

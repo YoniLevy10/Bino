@@ -1,4 +1,6 @@
 'use client'
+import { printHtmlInApp } from '@/lib/shared/app-file-actions'
+import { txHtml } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -262,9 +264,10 @@ export function ClientAttendanceTagsPanel({
             })
               .then((r) => r.text())
               .then((html) => {
+                if (printHtmlInApp(txHtml(html))) return
                 const w = window.open('', '_blank')
                 if (w) {
-                  w.document.write(html)
+                  w.document.write(txHtml(html))
                   w.document.close()
                 }
               })

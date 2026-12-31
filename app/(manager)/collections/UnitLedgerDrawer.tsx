@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { toast, asyncHandler, errorMessageFromResponseJson } from '@/lib/errors/error-handler'
@@ -57,7 +58,7 @@ const METHOD_OPTIONS = [
 function formatDateHe(iso: string | null): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleDateString('he-IL', {
+    return new Date(iso).toLocaleDateString(uiIntlLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

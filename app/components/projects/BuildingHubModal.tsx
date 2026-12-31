@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * BuildingHubModal — centered building hub (replaces detail side Drawer on /projects).
@@ -487,7 +488,7 @@ export function BuildingHubModal({
                             <span style={styles.mutedMeta}>
                               נסגרה:{' '}
                               {ticket.closed_at
-                                ? new Date(ticket.closed_at).toLocaleString('he-IL')
+                                ? new Date(ticket.closed_at).toLocaleString(uiIntlLocale())
                                 : '—'}
                             </span>
                           </button>

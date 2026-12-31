@@ -3,6 +3,7 @@
 import { isPasswordPromptQueued, PASSWORD_PROMPT_EVENT } from '@/lib/account/login-link'
 import { MARKETING_WA_DEMO_PHONE_DEFAULT } from '@/lib/marketing/marketing-copy'
 import { useEffect, useId, useRef, useState } from 'react'
+import { tx } from '@/lib/i18n/runtime'
 import Link from 'next/link'
 import { GUIDE_SCENES } from './GuideIllustrations'
 import s from './guide.module.css'
@@ -15,13 +16,18 @@ const STEPS = [
 ] as const
 
 export function residentReportShareText(reportLink: string, buildingName?: string) {
-  const place = buildingName?.trim() ? ` בבניין ${buildingName.trim()}` : ''
-  return `שלום, לדיווח תקלה${place}:\n${reportLink}\nאפשר גם לסרוק את הקוד בלובי.`
+  const place = buildingName?.trim()
+  const intro = tx(place ? `שלום, לדיווח תקלה בבניין ${place}:` : 'שלום, לדיווח תקלה:')
+  return `${intro}\n${reportLink}\n${tx('אפשר גם לסרוק את הקוד בלובי.')}`
 }
 
 export function connectWhatsAppHref(companyName?: string) {
-  const who = companyName?.trim() ? ` עבור ${companyName.trim()}` : ''
-  const text = `שלום, פתחתי חשבון ב-BINO${who} ואשמח לחבר מספר וואטסאפ לדיירים.`
+  const who = companyName?.trim()
+  const text = tx(
+    who
+      ? `שלום, פתחתי חשבון ב-BINO עבור ${who} ואשמח לחבר מספר וואטסאפ לדיירים.`
+      : 'שלום, פתחתי חשבון ב-BINO ואשמח לחבר מספר וואטסאפ לדיירים.'
+  )
   return `https://wa.me/${MARKETING_WA_DEMO_PHONE_DEFAULT}?text=${encodeURIComponent(text)}`
 }
 

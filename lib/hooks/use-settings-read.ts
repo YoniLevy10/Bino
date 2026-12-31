@@ -38,6 +38,10 @@ export type SettingsReadRow = {
   icount_paypage_id?: string | null
   icount_api_token_set?: boolean
   collections_payment_provider?: 'grow' | 'icount' | string | null
+  preferred_language?: string | null
+  country?: string | null
+  currency?: string | null
+  timezone?: string | null
   error?: string
 }
 

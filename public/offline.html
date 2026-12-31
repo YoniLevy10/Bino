@@ -28,5 +28,19 @@
   <img src="/bino-mark.png" alt="" width="80" height="80" />
   <h1>אין חיבור לאינטרנט</h1>
   <p>נסה שוב כשהרשת זמינה.</p>
+  <script>
+    (function () {
+      var copy = {"en": ["Bino — Offline", "No internet connection", "Try again when the network is available."], "fr": ["Bino — Hors ligne", "Pas de connexion Internet", "Réessayez lorsque le réseau sera disponible."], "es": ["Bino — Sin conexión", "No hay conexión a Internet", "Inténtalo de nuevo cuando la red esté disponible."], "ru": ["Bino — нет сети", "Нет подключения к интернету", "Попробуйте снова, когда сеть будет доступна."]};
+      var m = /(?:^|;\s*)BINO_LOCALE=(\w+)/.exec(document.cookie);
+      var lang = m ? m[1] : (navigator.language || 'he').slice(0, 2);
+      var c = copy[lang];
+      if (!c) return;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = 'ltr';
+      document.title = c[0];
+      document.querySelector('h1').textContent = c[1];
+      document.querySelector('p').textContent = c[2];
+    })();
+  </script>
 </body>
 </html>

@@ -22,7 +22,7 @@ struct BinoLaunchSplashView: View {
                     .foregroundStyle(Color(red: 26 / 255, green: 26 / 255, blue: 46 / 255))
             }
 
-            Text("טוען נתונים")
+            Text(BinoL10n.t("splash.loading"))
                 .font(.system(size: 11, weight: .medium))
                 .tracking(3.1)
                 .textCase(.uppercase)
@@ -56,7 +56,7 @@ struct BinoLaunchSplashView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BinoColor.background)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("טוען נתונים")
+        .accessibilityLabel(BinoL10n.t("splash.loading"))
         .accessibilityAddTraits(.updatesFrequently)
     }
 

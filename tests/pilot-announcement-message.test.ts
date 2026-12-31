@@ -11,11 +11,14 @@ describe('pilot announcement SMS', () => {
     expect(stripEmojiForSms('hello 😃 world')).toBe('hello  world')
   })
 
-  it('builds multilingual message without emoji', () => {
+  it('builds a single-language message without emoji', () => {
     const msg = buildPilotAnnouncementSms()
     expect(msg).toContain('Bino')
-    expect(msg).toContain('Service & Maintenance Hotline')
-    expect(msg).toContain('Bonjour')
+    expect(msg).not.toContain('Bonjour')
+    expect(buildPilotAnnouncementSms({ locale: 'en' })).toContain('Service & Maintenance Hotline')
+    expect(buildPilotAnnouncementSms({ locale: 'fr' })).toContain('Bonjour')
+    expect(buildPilotAnnouncementSms({ locale: 'es' })).toContain('Hola')
+    expect(buildPilotAnnouncementSms({ locale: 'ru' })).toContain('Здравствуйте')
     expect(msg).not.toMatch(/\p{Extended_Pictographic}/u)
   })
 

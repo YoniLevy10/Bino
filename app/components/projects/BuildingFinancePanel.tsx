@@ -15,6 +15,7 @@ import {
 } from '@/lib/building-finance/budget-math'
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
 import { useTenantClientId } from '@/lib/hooks/use-tenant-client-id'
+import { formatTenantMoney } from '@/lib/i18n/tenant-money'
 import {
   fetchProfessionalsPage,
   type ProfessionalListRow,
@@ -78,7 +79,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 }
 
 function formatIls(n: number): string {
-  return `₪${n.toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+  return formatTenantMoney(n)
 }
 
 function todayIsoDate(): string {

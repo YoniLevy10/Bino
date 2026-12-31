@@ -1,3 +1,5 @@
+import { regionalNotice } from '@/lib/whatsapp/whatsapp-regional-notice'
+import { outboundCopy } from '@/lib/i18n/outbound'
 ﻿import { SupabaseClient } from '@supabase/supabase-js'
 import { resolveClientIdByWhatsAppPhoneNumberId } from '@/lib/tenant/tenant-resolution'
 import {
@@ -31,7 +33,7 @@ import {
   isUniqueWaInboundConflict,
   WhatsAppTicketConfirmationError,
 } from '@/lib/whatsapp-webhook/wa-ticket-idempotency'
-import { resolveMessageForLanguage, normalizeResidentLang, splitTrilingualTemplate, type ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
+import { resolveMessageForLanguage, normalizeResidentLang, type ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import {
   getResidentLanguage,
   prefetchResidentLanguage,
@@ -358,9 +360,8 @@ async function handleInbound(
         WHATSAPP_TEMPLATE_EDITOR_DEFAULTS.choose_language,
         {}
       )
-      const { he, fr, en } = splitTrilingualTemplate(raw)
-      const bodyText = [he, fr, en].filter(Boolean).join('\n')
-      const payload = buildLanguageButtonsPayload(to, bodyText)
+      const bodyText = resolveMessageForLanguage(raw, residentLang) || 'BINO'
+      const payload = buildLanguageButtonsPayload(to, bodyText, residentLang)
       const result = await sendWhatsAppInteractivePayloadWithCredentials(
         creds.phoneNumberId,
         creds.accessToken,
@@ -655,6 +656,7 @@ async function handleInbound(
     /** Fixed host copy, mirrored to the inbox. Never throws. */
     async function sendFixedNotice(body: string): Promise<void> {
       try {
+        body = await regionalNotice(supabaseAdmin, webhookClientId, body)
         const result = await sendWhatsAppTextMessage(waRecipient, body, residentWhatsAppCreds, {
           clientId: webhookClientId,
         })
@@ -725,7 +727,7 @@ async function handleInbound(
             'ticket_opened',
             WHATSAPP_TEMPLATE_EDITOR_DEFAULTS['ticket_opened'],
             {
-              building_line: t.buildingNumber ? `\nבניין: ${t.buildingNumber}` : '',
+              building_line: t.buildingNumber ? outboundCopy(t.lang, `\nבניין: ${t.buildingNumber}`) : '',
               ticket_number: String(t.ticketNumber),
               description: t.description,
               reporter_name: t.reporterName,
@@ -758,7 +760,7 @@ async function handleInbound(
           textBody: ticketOpenedBody,
           templateName: 'ticket_opened',
           templateParams: [String(t.ticketNumber), projectNameForWa || 'הבניין'],
-          templateLanguage: t.lang,
+          recipientLocale: t.lang,
           creds: { phoneNumberId, accessToken },
           failureLog: { clientId: webhookClientId },
           persistOutbound: true,
@@ -1087,7 +1089,7 @@ async function handleInbound(
         if (freeText && !isControlInput(freeText)) {
           const thread = await loadWhatsAppThreadForPhone(supabaseAdmin, webhookClientId, from, 20)
           const lastOut = [...(thread.messages || [])].reverse().find((m) => m.direction === 'out')
-          const waiting = (['he', 'en', 'fr'] as ResidentLang[]).some(
+          const waiting = (['he', 'en', 'fr', 'es', 'ru'] as ResidentLang[]).some(
             (l) => lastOut?.body === humanHandoffResidentReply(l)
           )
           if (waiting) {
@@ -1465,7 +1467,7 @@ async function handleInbound(
 
     // Short status keywords — open tickets for this reporter + tenant
     if (!textBody.toUpperCase().startsWith('START_') && isStatusQuestion(textBody)) {
-      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, webhookClientId, from)
+      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, webhookClientId, from, 5, residentLang)
       try {
         if (lines.length > 0) {
           await sendWa(waRecipient, 'ticket_status_list', residentWhatsAppCreds, {
@@ -2391,19 +2393,22 @@ async function handleInbound(
         logger.warn('WEBHOOK', 'fetch project for notification failed', { err: projectNotificationError.message })
       } else if (projectForNotification) {
         const buildingLine = buildingNumber ? `בניין: ${buildingNumber}\n` : ''
+        const { managerLocaleForClient } = await import('@/lib/i18n/recipient-locale')
+        const managerLang = await managerLocaleForClient(supabaseAdmin, webhookClientId)
         const smsMessage = await resolveSmsTemplateMessage(
           supabaseAdmin, webhookClientId,
           'sms_manager_new_ticket',
           SMS_TEMPLATE_EDITOR_DEFAULTS.sms_manager_new_ticket,
           {
             project_name: projectForNotification.name,
-            building_line: buildingLine,
+            building_line: outboundCopy(managerLang, buildingLine),
             ticket_number: String(createdTicket.ticket_number),
-            description: ticketDescription || 'ללא פירוט',
+            description: ticketDescription || outboundCopy(managerLang, 'ללא פירוט'),
             reporter_name: reporterDisplayName,
             dashboard_url: getPublicTicketsUrl(),
             client_name: clientName,
-          }
+          },
+          managerLang
         )
 
         const managerDestination =

@@ -1,3 +1,5 @@
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
+import { SMS_REGION_UNAVAILABLE } from '@/lib/i18n/tenant-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -34,6 +36,10 @@ export async function POST(req: Request) {
   const rl = await checkAuthenticatedPostRouteLimit(admin, auth.ctx.userId, 'sms-campaign')
   if (rl.isLimited) {
     return NextResponse.json({ error: 'יותר מדי בקשות. נסו שוב בעוד דקה.' }, { status: 429 })
+  }
+
+  if ((await tenantCountry(admin, auth.ctx.clientId)) !== 'IL') {
+    return NextResponse.json({ error: SMS_REGION_UNAVAILABLE }, { status: 409 })
   }
 
   const parsed = smsCampaignBodySchema.safeParse(await req.json())

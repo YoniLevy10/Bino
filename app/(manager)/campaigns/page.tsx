@@ -1,4 +1,5 @@
 'use client'
+import { SmsRegionNotice } from '@/app/components/SmsRegionNotice'
 
 import { Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { PAID_ADDON_KEYS } from '@/lib/addons/paid-addons'
@@ -149,6 +150,7 @@ function CampaignPanel({ projectId, projectName }: { projectId: string; projectN
 
   return (
     <Card title="קמפיין SMS" subtitle="הודעה חופשית לכל דיירי הבניין. בלי אימוג'י.">
+      <SmsRegionNotice />
       <div style={styles.field}>
         <label htmlFor="campaign-name" style={styles.label}>שם קמפיין</label>
         <input id="campaign-name" value={name} onChange={(e) => setName(e.target.value)} style={styles.input} />

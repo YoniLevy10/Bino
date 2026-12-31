@@ -7,7 +7,11 @@ import { listChargesForMembership } from '@/lib/resident-portal/charges'
 import { residentPaymentsEnabledFor } from '@/lib/resident-portal/payments-access'
 import { parseSectorId, residentMidragSearchHref } from '@/lib/resident-portal/midrag'
 import { residentTicketVisibilityOr } from '@/lib/resident-portal/ticket-visibility'
-import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
+import { ticketStatusLabel } from '@/lib/tickets/ticket-status'
+import { outboundCopy } from '@/lib/i18n/outbound'
+import { DEFAULT_LOCALE, type AppLocale } from '@/lib/i18n/locales'
+import { loadTenantLocale } from '@/lib/i18n/recipient-locale'
+import { formatMoney } from '@/lib/i18n/format'
 
 export type BotReply = {
   reply: string
@@ -23,27 +27,27 @@ export type BotReply = {
 
 function classifyScope(text: string): TicketScope {
   const t = text.trim()
-  if (/דירה|בבית שלי|אצלי|בדירה|פרטי/.test(t)) return 'private'
-  if (/לובי|מעלית|חניה|גינה|גג|משותף|בניין|מחסן משותף|חדר מדרגות/.test(t)) {
+  if (/דירה|בבית שלי|אצלי|בדירה|פרטי|apartment|my (unit|flat|home|kitchen|bathroom)|private|chez moi|appartement|logement|priv[ée]|apartamento|mi (casa|piso|cocina|baño)|privad|квартир|у меня дома|частн/i.test(t)) return 'private'
+  if (/לובי|מעלית|חניה|גינה|גג|משותף|בניין|מחסן משותף|חדר מדרגות|lobby|elevator|lift\b|parking|garage|garden|\broof|stair|hallway|common|building|ascenseur|jardin|toit|escalier|hall\b|immeuble|commun|ascensor|elevador|estacionamiento|garaje|jard[ií]n|tejado|azotea|escalera|vest[ií]bulo|edificio|com[uú]n|лифт|лестниц|подъезд|лобби|парковк|стоянк|крыш|сад\b|общ|здани/i.test(t)) {
     return 'common'
   }
   return 'unclear'
 }
 
 function wantsTicketStatus(text: string): boolean {
-  return /סטטוס|מה עם הקריאה|מצב התקלה|מספר קריאה|#\d+/.test(text)
+  return /סטטוס|מה עם הקריאה|מצב התקלה|מספר קריאה|#\d+|\bstatus\b|my (tickets|requests|reports)|ticket (number|#)|what.s happening with|statut|mes (demandes|tickets|signalements)|num[ée]ro de (demande|ticket)|o[uù] en est|\bestado\b|mis (solicitudes|incidencias|reportes|tickets)|n[uú]mero de (solicitud|incidencia)|статус|мои заявки|номер заявки|что с (моей )?заявкой/i.test(text)
 }
 
 function wantsPayments(text: string): boolean {
-  return /תשלום|חיוב|ועד|יתרה|חשבונית|קבלה/.test(text)
+  return /תשלום|חיוב|ועד|יתרה|חשבונית|קבלה|payment|\bpay\b|invoice|receipt|balance|\bdues\b|\bbill|paiement|payer|facture|re[çc]u\b|solde|\bcharges\b|cotisation|\bpagos?\b|pagar|factura|recibo|saldo|cuota|cobro|оплат|плат[её]ж|заплат|сч[её]т|квитанц|задолженн|баланс|взнос/i.test(text)
 }
 
 function wantsAmenities(text: string): boolean {
-  return /בריכה|כושר|מתקן|שעות|מתי פתוח/.test(text)
+  return /בריכה|כושר|מתקן|שעות|מתי פתוח|\bpool\b|\bgym\b|opening hours|\bhours\b|amenit|when is .* open|piscine|salle de sport|horaires?|heures d|piscina|gimnasio|horario|horas de|бассейн|спортзал|тренаж|часы|расписани|график работы/i.test(text)
 }
 
 function wantsAnnouncements(text: string): boolean {
-  return /הודעה|הודעות|מודעה|עדכון מההנהלה/.test(text)
+  return /הודעה|הודעות|מודעה|עדכון מההנהלה|announcement|\bnotices?\b|\bnews\b|annonce|actualit[ée]s|communiqu|anuncio|avisos?\b|comunicado|noticias|объявлен|новост|уведомлен/i.test(text)
 }
 
 /**
@@ -61,11 +65,15 @@ export async function handleResidentBotTurn(
     idempotencyKey?: string | null
     tradeCategory?: string | null
     sectorId?: number | null
+    locale?: AppLocale | null
   }
 ): Promise<BotReply> {
+  const locale = opts.locale ?? DEFAULT_LOCALE
+  const t = (he: string) => outboundCopy(locale, he)
+  const { config: tenant } = await loadTenantLocale(admin, membership.client_id)
   const message = opts.message.trim()
   if (!message) {
-    return { reply: 'כתבו בקצרה במה אפשר לעזור — תקלה, תשלום, הודעות או שעות מתקנים.' }
+    return { reply: t('כתבו בקצרה במה אפשר לעזור — תקלה, תשלום, הודעות או שעות מתקנים.') }
   }
 
   // Persist conversation (best-effort)
@@ -112,9 +120,8 @@ export async function handleResidentBotTurn(
   if (wantsPayments(message)) {
     if (!(await residentPaymentsEnabledFor(admin, membership.client_id))) {
       const out: BotReply = {
-        reply:
-          'תשלומים דרך הפורטל עדיין לא פעילים. אפשר לפתוח תקלה או לעקוב אחרי תקלות קיימות ממסך התקלות.',
-        actions: [{ type: 'none', label: 'למעקב תקלות', href: '/resident/tickets' }],
+        reply: t('תשלומים דרך הפורטל עדיין לא פעילים. אפשר לפתוח תקלה או לעקוב אחרי תקלות קיימות ממסך התקלות.'),
+        actions: [{ type: 'none', label: t('למעקב תקלות'), href: '/resident/tickets' }],
       }
       await persistAssistant(admin, conversationId, out.reply)
       return out
@@ -123,11 +130,11 @@ export async function handleResidentBotTurn(
     const open = charges.filter((c) => c.status === 'sent' || c.status === 'failed').length
     const reply =
       open === 0
-        ? 'אין חיובים פתוחים שפורסמו עבורכם כרגע. היסטוריה מלאה במסך התשלומים.'
-        : `יתרה פתוחה משוערת: ₪${openBalance.toLocaleString('he-IL')} (${open} חיובים). לתשלום עברו למסך התשלומים — הסטטוס מתעדכן רק אחרי אישור שרת.`
+        ? t('אין חיובים פתוחים שפורסמו עבורכם כרגע. היסטוריה מלאה במסך התשלומים.')
+        : t(`יתרה פתוחה משוערת: ${locale === 'he' && tenant.currency === 'ILS' ? `₪${openBalance.toLocaleString('he-IL')}` : formatMoney(openBalance, locale, tenant.currency)} (${open} חיובים). לתשלום עברו למסך התשלומים — הסטטוס מתעדכן רק אחרי אישור שרת.`)
     const out: BotReply = {
       reply,
-      actions: [{ type: 'open_payments', label: 'מעבר לתשלומים', href: '/resident/payments' }],
+      actions: [{ type: 'open_payments', label: t('מעבר לתשלומים'), href: '/resident/payments' }],
     }
     await persistAssistant(admin, conversationId, out.reply)
     return out
@@ -137,8 +144,8 @@ export async function handleResidentBotTurn(
     const list = await listPublishedAnnouncementsForMembership(admin, membership)
     const reply =
       list.length === 0
-        ? 'אין כרגע הודעות שפורסמו לדיירים בפרויקט זה.'
-        : `הודעות אחרונות:\n${list
+        ? t('אין כרגע הודעות שפורסמו לדיירים בפרויקט זה.')
+        : `${t('הודעות אחרונות')}:\n${list
             .slice(0, 3)
             .map((a) => `• ${a.title}`)
             .join('\n')}`
@@ -149,16 +156,16 @@ export async function handleResidentBotTurn(
   if (wantsAmenities(message)) {
     const amenities = await listAmenitiesForMembership(admin, membership)
     if (amenities.length === 0) {
-      const reply = 'לא פורסמו שעות מתקנים לפרויקט זה.'
+      const reply = t('לא פורסמו שעות מתקנים לפרויקט זה.')
       await persistAssistant(admin, conversationId, reply)
       return { reply }
     }
     const lines = amenities.map((a) => {
-      if (a.today.source === 'none') return `• ${a.name}: לא פורסמו שעות להיום`
-      if (a.today.is_closed) return `• ${a.name}: סגור היום`
+      if (a.today.source === 'none') return `• ${a.name}: ${t('לא פורסמו שעות להיום')}`
+      if (a.today.is_closed) return `• ${a.name}: ${t('סגור היום')}`
       return `• ${a.name}: ${a.today.opens_at}–${a.today.closes_at}`
     })
-    const reply = `שעות להיום (שעון ישראל):\n${lines.join('\n')}`
+    const reply = `${t(tenant.timezone === 'Asia/Jerusalem' ? 'שעות להיום (שעון ישראל)' : 'שעות להיום')}:\n${lines.join('\n')}`
     await persistAssistant(admin, conversationId, reply)
     return { reply }
   }
@@ -175,15 +182,15 @@ export async function handleResidentBotTurn(
       .order('opened_at', { ascending: false })
       .limit(5)
     if (!tickets?.length) {
-      const reply = 'לא נמצאו קריאות פתוחות או קריאות שפתחתם בבניין זה.'
+      const reply = t('לא נמצאו קריאות פתוחות או קריאות שפתחתם בבניין זה.')
       await persistAssistant(admin, conversationId, reply)
       return { reply }
     }
     const reply = tickets
-      .map((t) => `#${t.ticket_number}: ${ticketStatusLabelHe(String(t.status))}`)
+      .map((row) => `#${row.ticket_number}: ${ticketStatusLabel(String(row.status), locale)}`)
       .join('\n')
     await persistAssistant(admin, conversationId, reply)
-    return { reply: `הקריאות שלכם:\n${reply}` }
+    return { reply: `${t('הקריאות שלכם')}:\n${reply}` }
   }
 
   const scope = opts.scopeOverride || classifyScope(message)
@@ -194,6 +201,7 @@ export async function handleResidentBotTurn(
         clientId: membership.client_id,
         projectId: membership.project_id,
         description: message,
+        language: locale,
         source: 'portal',
         reporterName: membership.resident_name,
         residentId: membership.resident_id,
@@ -205,14 +213,16 @@ export async function handleResidentBotTurn(
         skipPendingResident: true,
       })
       let reply = created.reused
-        ? `הקריאה כבר נפתחה: מספר ${created.ticketNumber}.`
-        : `נפתחה קריאה מספר ${created.ticketNumber}.`
+        ? t(`הקריאה כבר נפתחה: מספר ${created.ticketNumber}.`)
+        : t(`נפתחה קריאה מספר ${created.ticketNumber}.`)
 
       const actions: BotReply['actions'] = [
-        { type: 'none', label: 'למעקב', href: `/resident/tickets` },
+        { type: 'none', label: t('למעקב'), href: `/resident/tickets` },
       ]
 
-      if (scope === 'private') {
+      if (scope === 'private' && tenant.country !== 'IL') {
+        reply += ` ${t('זו תקלה פרטית — חברת הניהול לא משבצת אותה אוטומטית.')}`
+      } else if (scope === 'private') {
         const city = membership.project_city
         const sectorId = parseSectorId(opts.sectorId ?? opts.tradeCategory, 4)
         const midrag = residentMidragSearchHref({ sectorId, city })
@@ -220,13 +230,13 @@ export async function handleResidentBotTurn(
           actions.unshift({
             type: 'midrag',
             label: midrag.needsCityPicker
-              ? 'בחירת עיר במידרג'
-              : 'חיפוש בעל מקצוע במידרג',
+              ? t('בחירת עיר במידרג')
+              : t('חיפוש בעל מקצוע במידרג'),
             href: midrag.href,
           })
           reply += midrag.cityMapped
-            ? ' זו תקלה פרטית — חברת הניהול לא משבצת אותה אוטומטית. אפשר לחפש בעל מקצוע במידרג.'
-            : ' זו תקלה פרטית. העיר לא ממופה למידרג — בחרו עיר בקישור או הגדירו עיר בפרויקט.'
+            ? ` ${t('זו תקלה פרטית — חברת הניהול לא משבצת אותה אוטומטית. אפשר לחפש בעל מקצוע במידרג.')}`
+            : ` ${t('זו תקלה פרטית. העיר לא ממופה למידרג — בחרו עיר בקישור או הגדירו עיר בפרויקט.')}`
         }
       }
 
@@ -239,11 +249,11 @@ export async function handleResidentBotTurn(
       await persistAssistant(admin, conversationId, out.reply)
       return out
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'פתיחת קריאה נכשלה'
+      const msg = t(e instanceof Error ? e.message : 'פתיחת קריאה נכשלה')
       console.error('[resident-bot] create ticket', e)
       const out: BotReply = {
-        reply: `${msg}. אפשר לפתוח תקלה ידנית בטופס.`,
-        actions: [{ type: 'create_ticket', label: 'טופס תקלה', href: '/resident/tickets' }],
+        reply: `${msg}. ${t('אפשר לפתוח תקלה ידנית בטופס.')}`,
+        actions: [{ type: 'create_ticket', label: t('טופס תקלה'), href: '/resident/tickets' }],
       }
       await persistAssistant(admin, conversationId, out.reply)
       return out
@@ -256,14 +266,14 @@ export async function handleResidentBotTurn(
       : scope === 'private'
         ? 'בתוך הדירה'
         : 'מיקום לא ברור'
-  const reply = `נשמע כמו תקלה (${scopeLabel}). אפשר לתקן את הסיווג ולאשר פתיחת קריאה. אם השירות נכשל — השתמשו בטופס התקלות.`
+  const reply = t(`נשמע כמו תקלה (${scopeLabel}). אפשר לתקן את הסיווג ולאשר פתיחת קריאה. אם השירות נכשל — השתמשו בטופס התקלות.`)
   const out: BotReply = {
     reply,
     suggestedScope: scope,
     actions: [
       {
         type: 'create_ticket',
-        label: 'אישור ופתיחת קריאה',
+        label: t('אישור ופתיחת קריאה'),
         payload: { confirmCreate: true, scope, message },
       },
     ],

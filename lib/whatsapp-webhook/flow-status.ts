@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isTicketInTreatment } from '@/lib/tickets/ticket-status'
-import { statusLabelHe } from '@/lib/whatsapp/whatsapp-intent'
+import { statusLabelForLang } from '@/lib/whatsapp/whatsapp-intent'
+import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 
 export type TicketStatusRow = {
   ticket_number: number
@@ -18,7 +19,8 @@ function workerName(workers: TicketStatusRow['workers']): string | null {
 export async function fetchOpenTicketStatusLines(
   admin: SupabaseClient,
   clientId: string,
-  fromPhone: string
+  fromPhone: string,
+  lang: ResidentLang = 'he'
 ): Promise<string[]> {
   const { data: rows } = await admin
     .from('tickets')
@@ -34,9 +36,28 @@ export async function fetchOpenTicketStatusLines(
 
   return (rows as TicketStatusRow[]).map((row) => {
     const name = workerName(row.workers)
-    let s = `תקלה #${row.ticket_number}: ${statusLabelHe(row.status)}.`
+    const status = statusLabelForLang(row.status, lang)
+    let s =
+      lang === 'en'
+        ? `Request #${row.ticket_number}: ${status}.`
+        : lang === 'fr'
+          ? `Demande #${row.ticket_number} : ${status}.`
+          : lang === 'es'
+            ? `Solicitud #${row.ticket_number}: ${status}.`
+            : lang === 'ru'
+              ? `Заявка #${row.ticket_number}: ${status}.`
+              : `תקלה #${row.ticket_number}: ${status}.`
     if (isTicketInTreatment(row.status) && name) {
-      s += ` מטפל: ${name}.`
+      s +=
+        lang === 'en'
+          ? ` Handler: ${name}.`
+          : lang === 'fr'
+            ? ` Intervenant : ${name}.`
+            : lang === 'es'
+              ? ` Responsable: ${name}.`
+              : lang === 'ru'
+                ? ` Исполнитель: ${name}.`
+                : ` מטפל: ${name}.`
     }
     return s
   })

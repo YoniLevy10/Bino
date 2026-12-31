@@ -1,3 +1,4 @@
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { isStatusQuestion } from '@/lib/whatsapp/whatsapp-intent'
@@ -44,13 +45,13 @@ export async function findRecentOpenTicketForFollowUp(
 export function followUpAckText(lang: ResidentLang, ticketNumber: number): string {
   if (lang === 'fr') return `Merci. La demande #${ticketNumber} est bien ouverte.`
   if (lang === 'en') return `Thanks. Ticket #${ticketNumber} is already open.`
-  return `תודה. תקלה #${ticketNumber} כבר פתוחה.`
+  return hostCopy(lang, `תודה. תקלה #${ticketNumber} כבר פתוחה.`)
 }
 
 export function followUpAppendedText(lang: ResidentLang, ticketNumber: number): string {
   if (lang === 'fr') return `Ajouté à la demande #${ticketNumber}.`
   if (lang === 'en') return `Added to ticket #${ticketNumber}.`
-  return `הוספנו את הפרט לתקלה #${ticketNumber}.`
+  return hostCopy(lang, `הוספנו את הפרט לתקלה #${ticketNumber}.`)
 }
 
 export async function appendFollowUpToTicket(

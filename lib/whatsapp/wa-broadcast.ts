@@ -1,3 +1,5 @@
+import { metaTemplateForLocale, outboundCopy } from '@/lib/i18n/outbound'
+import { residentLocales } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { insertWhatsAppSendFailure } from '@/lib/errors/error-logs-db'
 import { sendRawWhatsAppPayloadWithCredentials, type WhatsAppMetaError } from '@/lib/whatsapp/whatsapp-send'
@@ -132,15 +134,24 @@ export async function runWhatsAppBroadcast(
       ? [{ type: 'body', parameters: safeParams.map((text) => ({ type: 'text', text })) }]
       : []
 
+  const locales = await residentLocales(admin, opts.clientId, list.map((r) => r.resident_id))
   for (const recipient of list) {
     const metaErr: { current?: WhatsAppMetaError } = {}
+    const locale = locales.get(recipient.resident_id) ?? 'he'
+    const tpl = lang === 'he' ? metaTemplateForLocale(metaName, locale) : { name: metaName, language: lang }
+    if (!tpl) {
+      failed++
+      continue
+    }
     const result = await sendRawWhatsAppPayloadWithCredentials(phoneNumberId, accessToken, {
       to: recipient.normalized_phone,
       type: 'template',
       template: {
-        name: metaName,
-        language: { code: lang },
-        components,
+        name: tpl.name,
+        language: { code: tpl.language },
+        components: locale !== 'he' && safeParams.length
+          ? [{ type: 'body', parameters: safeParams.map((text) => ({ type: 'text', text: outboundCopy(locale, text) })) }]
+          : components,
       },
     }, metaErr)
     if (result) {

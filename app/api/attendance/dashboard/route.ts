@@ -1,3 +1,4 @@
+import { regionalDayBounds } from '@/lib/i18n/tenant-scope'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireSessionClientId } from '@/lib/auth-api/api-auth'
 import { checkAuthenticatedReadRouteLimit } from '@/lib/shared/rate-limit'
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'נדרש טווח תאריכים (from, to)' }, { status: 400 })
   }
 
-  const { start: todayStart, end: todayEnd } = todayBounds()
+  const { start: todayStart, end: todayEnd } = (await regionalDayBounds(admin, clientId)) ?? todayBounds()
 
   let eventsQuery = admin
     .from('worker_attendance_events')

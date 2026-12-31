@@ -1,3 +1,5 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
+import { uiTimeZone } from '@/lib/i18n/runtime'
 import { createHash, randomUUID } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ensureLedgerChargeEntry } from '@/lib/unit-ledger'
@@ -9,6 +11,7 @@ import { sendAutomationMessage } from '@/lib/automation/messaging'
 import { coversPeriod, loadUnitRates, unitKey } from '@/lib/automation/unit-rates'
 import { decideAutomation, policyConfig, type AutomationPolicy } from '@/lib/automation/policy'
 import { openException, recordActivity, releaseActivity } from '@/lib/automation/store'
+import { tenantTimezone } from '@/lib/i18n/recipient-locale'
 
 export type CollectionPlan = {
   client_id: string
@@ -29,8 +32,8 @@ export type PlanResident = {
   normalized_phone?: string | null
 }
 
-export function israelToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(now)
+export function israelToday(now = new Date(), timeZone = uiTimeZone()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
 }
 
 export function addDays(isoDate: string, days: number): string {
@@ -72,7 +75,8 @@ export async function createCollectionCycle(
   period: string,
   opts: { actorUserId?: string | null; today?: string } = {}
 ): Promise<{ created: number; skipped: number }> {
-  const today = opts.today ?? israelToday()
+  const today = opts.today ?? israelToday(new Date(), await tenantTimezone(admin, plan.client_id))
+  const currency = await tenantCurrency(admin, plan.client_id)
   const { data: residents, error } = await admin
     .from('residents')
     .select('id, unit_id, apartment_number, is_renter, created_at, full_name, phone, normalized_phone')
@@ -149,7 +153,7 @@ export async function createCollectionCycle(
         unit_id: r.unit_id,
         title: `דמי ועד ${period}`,
         amount,
-        currency: 'ILS',
+        currency,
         status: 'sent',
         sent_at: new Date().toISOString(),
         published_to_portal: true,
@@ -194,7 +198,7 @@ export async function createCollectionCycle(
 
 export async function runCollectionCycles(admin: SupabaseClient, clientId: string, policy: AutomationPolicy) {
   if (policy.mode === 'off') return 0
-  const today = israelToday()
+  const today = israelToday(new Date(), await tenantTimezone(admin, clientId))
   const period = today.slice(0, 7)
   const day = Number(today.slice(8, 10))
   const { data: plans } = await admin
@@ -248,10 +252,11 @@ export type ReminderStep = 'wait' | 'remind' | 'escalate'
 export function nextReminderStep(
   charge: { due_date: string | null; reminder_count: number; gap_reminder_sent_at: string | null; reminder_paused_until?: string | null },
   cfg: { max_reminders: number; reminder_gap_days: number },
-  now = new Date()
+  now = new Date(),
+  timeZone = uiTimeZone()
 ): ReminderStep {
-  if (!charge.due_date || charge.due_date >= israelToday(now)) return 'wait'
-  if (charge.reminder_paused_until && charge.reminder_paused_until > israelToday(now)) return 'wait'
+  if (!charge.due_date || charge.due_date >= israelToday(now, timeZone)) return 'wait'
+  if (charge.reminder_paused_until && charge.reminder_paused_until > israelToday(now, timeZone)) return 'wait'
   const last = charge.gap_reminder_sent_at ? Date.parse(charge.gap_reminder_sent_at) : 0
   if (last && now.getTime() - last < cfg.reminder_gap_days * 86_400_000) return 'wait'
   return charge.reminder_count >= cfg.max_reminders ? 'escalate' : 'remind'
@@ -430,7 +435,7 @@ export async function handleDebtReply(admin: SupabaseClient, clientId: string, c
     .eq('status', 'sent')
   const debt = (data ?? []) as unknown as ReminderCharge[]
   if (!debt.length) return 'תודה, החוב כבר סגור.'
-  const today = israelToday()
+  const today = israelToday(new Date(), await tenantTimezone(admin, clientId))
   const paid = choice === 'paid'
   await admin
     .from('collection_charges')
@@ -476,7 +481,7 @@ async function debtSummary(admin: SupabaseClient, clientId: string, debt: Remind
 export async function runCollectionReminders(admin: SupabaseClient, clientId: string, policy: AutomationPolicy) {
   if (policy.mode === 'off') return 0
   const cfg = policyConfig(policy)
-  const today = israelToday()
+  const today = israelToday(new Date(), await tenantTimezone(admin, clientId))
   const { data } = await admin
     .from('collection_charges')
     .select(REMINDER_SELECT)
@@ -501,7 +506,9 @@ export async function runCollectionReminders(admin: SupabaseClient, clientId: st
     const count = Math.max(...debt.map((c) => c.reminder_count))
     const step = nextReminderStep(
       { due_date: charge.due_date, reminder_count: count, gap_reminder_sent_at: latest.gap_reminder_sent_at, reminder_paused_until: paused },
-      cfg
+      cfg,
+      new Date(),
+      await tenantTimezone(admin, clientId)
     )
     if (step === 'wait') continue
     const r = residentOf(charge)

@@ -4,6 +4,8 @@
  */
 
 import { formatApiErrorBody } from '@/lib/errors/format-zod-error'
+import { localizeError } from '@/lib/i18n/errors'
+import { tx } from '@/lib/i18n/runtime'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -41,7 +43,7 @@ export function showToast(type: ToastType, message: string, duration: number = 4
   toastHandlers.show({
     id,
     type,
-    message,
+    message: type === 'error' ? localizeError(message) : tx(message),
     duration: duration === 0 ? 0 : Math.max(duration, 2000),
   });
 }
@@ -57,6 +59,10 @@ export const toast = {
  * Extract user-friendly error message from various error types
  */
 export function getErrorMessage(error: unknown): string {
+  return localizeError(rawErrorMessage(error))
+}
+
+function rawErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     if (error.message && error.message !== '[object Object]') return error.message
   }
@@ -89,6 +95,10 @@ export function getErrorMessage(error: unknown): string {
 
 /** Parse JSON error field from API responses (string or Zod flatten object). */
 export function errorMessageFromResponseJson(json: { error?: unknown } | null | undefined, fallback: string): string {
+  return localizeError(rawErrorFromResponseJson(json, fallback))
+}
+
+function rawErrorFromResponseJson(json: { error?: unknown } | null | undefined, fallback: string): string {
   if (!json?.error) return fallback
   if (typeof json.error === 'string') return json.error
   if (typeof json.error === 'object' && json.error !== null) {

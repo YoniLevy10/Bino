@@ -29,3 +29,15 @@ Open PRs are not shipped until they are on `main`.
 ## Hebrew (owner intent)
 
 כשהבעלים אומר לדחוף — זה כל הגרסאות העדכניות מ־`main`: האתר, ה־PWA, ומעטפת ה־TestFlight. לא ענף צד, לא Preview, ולא בילד ישן.
+
+## Feature parity with the App Store app
+
+Every product change must also work in the iOS app (`BinoIOS` user agent, WKWebView). Before finishing a user-facing flow:
+
+- Sign-in and verification emails include a code the user can type in the app, and links point to `bino.casa` (`buildLoginLink`) so they open in the app.
+- New entry points that live on marketing pages also get an entry inside the app (for example on `/login`).
+- OAuth uses `oauthRedirect` + `postOAuthURLToNativeShell`.
+- Downloads use `saveGeneratedFile` and print documents use `printHtmlInApp` from `lib/shared/app-file-actions.ts`.
+- Prefer in-page dialogs over `window.confirm` / `prompt` / `alert`; builds up to 7 ignore them.
+- Pages opened from the app need a way back.
+- Check the flow at phone width with the `BinoIOS` user agent.

@@ -176,6 +176,8 @@ const FOREIGN_MARK = {
   he: 'הכתובת שציינתם אינה משויכת למספר הטלפון שלכם',
   en: 'The address you gave is not linked to your phone number',
   fr: "L'adresse indiquée n'est pas associée à votre numéro",
+  es: 'La dirección indicada no está vinculada a su número de teléfono',
+  ru: 'Указанный адрес не привязан к вашему номеру телефона',
 }
 
 export function foreignAddressReply(own: ProjectRow[], lang: ResidentLang): string {
@@ -191,6 +193,12 @@ export function foreignAddressReply(own: ProjectRow[], lang: ResidentLang): stri
   }
   if (lang === 'fr') {
     return `${FOREIGN_MARK.fr}, aucune demande n'a donc été créée. Votre immeuble enregistré : ${list}. Si le problème s'y trouve, décrivez-le à nouveau. Pour un autre immeuble, demandez un conseiller.`
+  }
+  if (lang === 'es') {
+    return `${FOREIGN_MARK.es}, así que no se abrió ninguna solicitud. Su edificio registrado: ${list}. Si el problema está allí, descríbalo de nuevo. Para otro edificio, pida un agente.`
+  }
+  if (lang === 'ru') {
+    return `${FOREIGN_MARK.ru}, поэтому заявка не открыта. Ваше зарегистрированное здание: ${list}. Если проблема там, опишите её ещё раз. По другому зданию позовите оператора.`
   }
   return `${FOREIGN_MARK.he}, ולכן לא נפתחה קריאה. הבניין הרשום עבורכם: ${list}. אם התקלה שם, כתבו אותה שוב. לבניין אחר אפשר לבקש נציג.`
 }

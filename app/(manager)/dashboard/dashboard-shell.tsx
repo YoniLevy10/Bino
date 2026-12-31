@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import { theme } from '@/app/components/ui/theme'
 import { DashboardAddTicketButton } from './dashboard-add-ticket-button'
 
@@ -22,7 +23,7 @@ html[data-bino-dashboard] .dashboard-shell-mobile { display: none; }
  */
 export function DashboardShell() {
   const now = new Date()
-  const dateLabel = now.toLocaleDateString('he-IL', { weekday: 'long', month: 'long', day: 'numeric' })
+  const dateLabel = now.toLocaleDateString(uiIntlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })
   const hour = now.getHours()
   const greeting = hour < 12 ? 'בוקר טוב' : hour < 18 ? 'צהריים טובים' : 'ערב טוב'
 

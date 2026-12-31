@@ -2,8 +2,10 @@
  * ExcelJS-based workbook helpers (replace vulnerable SheetJS `xlsx` / `xlsx-js-style`).
  * Used for manager browser import + export. Hebrew/RTL defaults.
  */
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
 import ExcelJS from 'exceljs'
 import { parseCsvToMatrix } from '@/lib/csv-matrix'
+import { tx, uiDir } from '@/lib/i18n/runtime'
 import {
   ALT_ROW_STYLE,
   DATA_STYLE,
@@ -64,10 +66,10 @@ export function addJsonSheet(
   } = options
 
   const headers = headersFromRows(rows)
-  const ws = wb.addWorksheet(sheetName.slice(0, 31) || 'Sheet1', {
+  const ws = wb.addWorksheet(tx(sheetName).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Sheet1', {
     views: [
       {
-        rightToLeft: true,
+        rightToLeft: uiDir() === 'rtl',
         state: freezeHeader ? 'frozen' : 'normal',
         ySplit: freezeHeader ? 1 : 0,
       },
@@ -79,12 +81,12 @@ export function addJsonSheet(
     return ws
   }
 
-  ws.addRow(headers)
+  ws.addRow(headers.map((h) => tx(h)))
   for (const row of rows) {
     ws.addRow(
       headers.map((h) => {
         const v = row[h]
-        return v === null || v === undefined ? '' : v
+        return v === null || v === undefined ? '' : typeof v === 'string' ? tx(v) : v
       })
     )
   }
@@ -114,11 +116,16 @@ export function addJsonSheet(
   return ws
 }
 
+function cellStyle(style: ExcelCellStyle): ExcelCellStyle {
+  if (uiDir() === 'rtl' || style.alignment?.readingOrder !== 'rtl') return { ...style }
+  return { ...style, alignment: { ...style.alignment, horizontal: 'left', readingOrder: 'ltr' } }
+}
+
 export function applyHeaderStyle(ws: ExcelJS.Worksheet, colCount?: number) {
   const count = colCount ?? ws.columnCount
   const row = ws.getRow(1)
   for (let c = 1; c <= count; c++) {
-    row.getCell(c).style = { ...HEADER_STYLE }
+    row.getCell(c).style = cellStyle(HEADER_STYLE)
   }
 }
 
@@ -129,7 +136,7 @@ export function applyDataStyles(ws: ExcelJS.Worksheet, rowCount: number, colCoun
     const style = excelRow % 2 === 0 ? DATA_STYLE : ALT_ROW_STYLE
     const row = ws.getRow(excelRow)
     for (let c = 1; c <= count; c++) {
-      row.getCell(c).style = { ...style }
+      row.getCell(c).style = cellStyle(style)
     }
   }
 }
@@ -144,7 +151,7 @@ export function setCellStyle(
   col: number,
   style: ExcelCellStyle
 ) {
-  ws.getRow(row + 1).getCell(col + 1).style = { ...style }
+  ws.getRow(row + 1).getCell(col + 1).style = cellStyle(style)
 }
 
 export async function workbookToUint8Array(wb: ExcelJS.Workbook): Promise<Uint8Array> {
@@ -159,15 +166,7 @@ export async function downloadExcelWorkbook(wb: ExcelJS.Workbook, filename: stri
   const blob = new Blob([buffer as BlobPart], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = safe
-  anchor.style.display = 'none'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  saveGeneratedFile(blob, safe)
 }
 
 function looksLikeZip(bytes: Uint8Array): boolean {

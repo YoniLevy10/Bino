@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * דף תוכנית וחיוב – סיכום צריכה ומגבלות המנוי הנוכחי.
@@ -70,12 +71,12 @@ type Summary = {
 }
 
 function formatCap(value: number | null | undefined, used: number): string {
-  if (value == null) return `${used.toLocaleString('he-IL')} / ללא הגבלה`
-  return `${used.toLocaleString('he-IL')} / ${value.toLocaleString('he-IL')}`
+  if (value == null) return `${used.toLocaleString(uiIntlLocale())} / ללא הגבלה`
+  return `${used.toLocaleString(uiIntlLocale())} / ${value.toLocaleString(uiIntlLocale())}`
 }
 
 function formatLimitCell(value: number): string {
-  return value === Infinity ? 'ללא הגבלה' : value.toLocaleString('he-IL')
+  return value === Infinity ? 'ללא הגבלה' : value.toLocaleString(uiIntlLocale())
 }
 
 type PricingPayload = {

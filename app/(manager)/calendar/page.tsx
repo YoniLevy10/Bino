@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * דף יומן משרד — פגישות ועד, אנשי מקצוע ואירועים פנימיים.
@@ -8,6 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, Suspense, type CSSPr
 import { useSearchParams, useRouter } from 'next/navigation'
 import { toast, asyncHandler, errorMessageFromResponseJson } from '@/lib/errors/error-handler'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
+import { isBinoIosShell } from '@/lib/native-shell'
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
 import { TM } from '@/lib/toast-messages'
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
 import { useTenantProjectsList } from '@/lib/hooks/use-projects-list'
@@ -356,6 +359,15 @@ function CalendarPageInner() {
 
   function exportIcal() {
     const url = `/api/calendar/export/ical?from=${encodeURIComponent(fetchRange.from)}&to=${encodeURIComponent(fetchRange.to)}`
+    if (isBinoIosShell()) {
+      void fetchWithTimeout(url)
+        .then(async (res) => {
+          if (!res.ok) throw new Error('ical export failed')
+          saveGeneratedFile(new Blob([await res.text()], { type: 'text/calendar' }), 'bino-calendar.ics')
+        })
+        .catch(() => toast.error('ייצוא היומן נכשל'))
+      return
+    }
     window.open(url, '_blank')
   }
 
@@ -486,7 +498,7 @@ function CalendarPageInner() {
 
               <div style={{ padding: '12px 20px 8px', fontWeight: 600 }}>
                 {selectedDay
-                  ? selectedDay.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+                  ? selectedDay.toLocaleDateString(uiIntlLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
                   : 'אירועים'}
               </div>
               <div
@@ -566,7 +578,7 @@ function CalendarPageInner() {
                       <div style={styles.eventMeta}>
                         {ev.all_day
                           ? 'כל היום'
-                          : `${new Date(ev.starts_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} – ${new Date(ev.ends_at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`}
+                          : `${new Date(ev.starts_at).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })} – ${new Date(ev.ends_at).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })}`}
                         {ev.project_name ? ` · ${ev.project_name}` : ''}
                         {ev.location ? ` · ${ev.location}` : ''}
                       </div>

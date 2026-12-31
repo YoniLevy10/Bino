@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CollectionChargeRow } from '@/lib/collections/collection-charges'
 import {
@@ -174,7 +175,7 @@ export async function processCollectionBulkSendRun(
         title,
         description: row.description,
         amount: item.amount,
-        currency: 'ILS',
+        currency: await tenantCurrency(admin, opts.clientId),
         status: 'draft',
         period_label: row.period_label,
         batch_id: row.batch_id,

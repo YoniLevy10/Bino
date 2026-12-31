@@ -1,6 +1,7 @@
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'רישום דייר',
   description: 'רישום דייר לבניין דרך Bino.',
   robots: { index: false, follow: false },
@@ -9,6 +10,8 @@ export const metadata: Metadata = {
     description: 'טופס קצר לרישום דייר לבניין.',
   },
 }
+
+export const generateMetadata = localizedMetadata(baseMetadata)
 
 export default function IntakeLayout({ children }: { children: React.ReactNode }) {
   return children

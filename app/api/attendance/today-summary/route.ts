@@ -1,3 +1,4 @@
+import { regionalDayBounds } from '@/lib/i18n/tenant-scope'
 import { NextResponse } from 'next/server'
 import { requireSessionClientId } from '@/lib/auth-api/api-auth'
 import { checkAuthenticatedReadRouteLimit } from '@/lib/shared/rate-limit'
@@ -27,7 +28,7 @@ export async function GET() {
   if (!addonCheck.ok) return addonCheck.response
 
   const clientId = auth.ctx.clientId
-  const { start, end } = todayBounds()
+  const { start, end } = (await regionalDayBounds(admin, clientId)) ?? todayBounds()
 
   const [openRes, clockInRes, missingRes] = await Promise.all([
     admin

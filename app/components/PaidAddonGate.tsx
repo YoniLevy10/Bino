@@ -45,7 +45,7 @@ export function PaidAddonGate({ addonKey, children }: Props) {
         <h2 style={styles.title}>תוסף בתשלום — {name}</h2>
         {desc ? <p style={styles.text}>{desc}</p> : null}
         <p style={styles.price}>
-          מחיר: <strong>{formatAddonPriceDisplay(price)}</strong>
+          מחיר: <strong data-currency="ILS">{formatAddonPriceDisplay(price)}</strong>
         </p>
         <p style={styles.hint}>
           להפעלת התוסף פנו לצוות Bino. לאחר ההפעלה תוכלו לגשת לפיצ&apos;ר מהדף תוספים בתשלום.

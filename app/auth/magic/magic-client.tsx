@@ -1,4 +1,5 @@
 'use client'
+import { navigateAfterSignIn } from '@/lib/i18n/client-locale'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -6,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { queuePasswordPrompt, safeNextPath } from '@/lib/account/login-link'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 const EXPIRED = 'הקישור פג או שכבר נוצל. בקשו קישור חדש.'
 
@@ -53,8 +55,7 @@ export function MagicLinkClient() {
       }
 
       if (!cancelled) {
-        router.replace(next)
-        router.refresh()
+        navigateAfterSignIn(router, next)
       }
     }
 
@@ -80,7 +81,10 @@ export function MagicLinkClient() {
   }
 
   return (
-    <main dir="rtl" style={{ padding: 32, fontFamily: 'inherit', textAlign: 'center', marginTop: '15vh' }}>
+    <main style={{ padding: 32, fontFamily: 'inherit', textAlign: 'center', marginTop: '15vh' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+        <LanguageSwitcher compact />
+      </div>
       {tokenHash ? (
         <>
           <h1 style={{ fontSize: 24, margin: '0 0 20px' }}>כניסה ל-BINO</h1>

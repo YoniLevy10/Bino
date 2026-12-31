@@ -2,13 +2,15 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { theme } from './components/ui'
+import { LanguageSwitcher } from './components/LanguageSwitcher'
 
 export default function NotFound() {
+  const t = useTranslations('chrome')
   return (
     <div style={styles.container}>
       <div style={styles.content}>
-        {/* Logo */}
         <div style={styles.logoContainer}>
           <Image
             src="/bino-mark.png"
@@ -19,17 +21,16 @@ export default function NotFound() {
           />
         </div>
 
-        {/* 404 Text */}
         <h1 style={styles.errorCode}>404</h1>
-        <p style={styles.errorMessage}>Page Not Found</p>
-        <p style={styles.description}>
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </p>
+        <p style={styles.errorMessage}>{t('notFoundTitle')}</p>
+        <p style={styles.description}>{t('notFoundBody')}</p>
 
-        {/* Back Button */}
         <Link href="/dashboard" style={styles.backButton}>
-          Back to Dashboard
+          {t('notFoundCta')}
         </Link>
+        <div style={{ marginTop: 20 }}>
+          <LanguageSwitcher />
+        </div>
       </div>
     </div>
   )

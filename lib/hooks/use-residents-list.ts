@@ -1,4 +1,5 @@
 'use client'
+import { withTenantDialCode } from '@/lib/phone/normalize-phone'
 
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
@@ -38,7 +39,7 @@ export function buildResidentsDirectoryFilter(search: string | undefined): strin
   ]
   const digits = q.replace(/\D/g, '')
   if (digits.length >= 9) {
-    const normalized = normalizePhone(digits)
+    const normalized = withTenantDialCode(normalizePhone(digits))
     if (/^\d+$/.test(normalized)) parts.push(`normalized_phone.eq.${normalized}`)
   }
   return parts.join(',')

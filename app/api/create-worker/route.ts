@@ -1,3 +1,4 @@
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { getClientPlanRow, effectiveMaxWorkers } from '@/lib/plans/plan-limits'
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'יותר מדי בקשות. נסו שוב בעוד דקה.', requestId }, { status: 429 })
     }
     const clientId = auth.ctx.clientId
+    const country = await tenantCountry(supabase, clientId)
 
     let rawBody: unknown
     try {
@@ -104,7 +106,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'שם מלא נדרש', requestId }, { status: 400 })
     }
 
-    const phoneParsed = parseWorkerPhone(body.phone, 'מספר טלפון ראשי')
+    const phoneParsed = parseWorkerPhone(body.phone, 'מספר טלפון ראשי', country)
     if (!phoneParsed.ok) {
       return NextResponse.json({ error: phoneParsed.error, requestId }, { status: 400 })
     }
@@ -126,7 +128,7 @@ export async function POST(req: Request) {
     }
 
     const extraRaw = body.extra_phones ?? []
-    const extraSanitized = sanitizeExtraPhones(phoneParsed.normalized, extraRaw)
+    const extraSanitized = sanitizeExtraPhones(phoneParsed.normalized, extraRaw, country)
     if (!extraSanitized.ok) {
       return NextResponse.json({ error: extraSanitized.error, requestId }, { status: 400 })
     }

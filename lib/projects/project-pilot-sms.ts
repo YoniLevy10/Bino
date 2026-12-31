@@ -1,5 +1,6 @@
+import { residentLocales, tenantPreferredLocale } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { resolvePilotSmsMessage } from '@/lib/pilot-announcement-message'
+import { buildPilotAnnouncementSms, isDefaultPilotSms, resolvePilotSmsMessage } from '@/lib/pilot-announcement-message'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
 import { send019StaffSms } from '@/lib/sms/sms'
 
@@ -113,7 +114,9 @@ export async function runProjectPilotSms(params: {
       null
   }
 
-  const message = resolvePilotSmsMessage(params.message, { whatsappBotPhone })
+  const perRecipient = isDefaultPilotSms(params.message, whatsappBotPhone)
+  const locale = await tenantPreferredLocale(params.admin, params.clientId)
+  const message = resolvePilotSmsMessage(perRecipient ? '' : params.message, { whatsappBotPhone, locale })
   const { recipients, skippedNoPhone } = await listPilotSmsRecipients(
     params.admin,
     params.clientId,
@@ -136,10 +139,13 @@ export async function runProjectPilotSms(params: {
 
   if (params.dryRun) return base
 
+  const locales = perRecipient ? await residentLocales(params.admin, params.clientId, recipients.map((r) => r.resident_id)) : null
   for (let i = 0; i < recipients.length; i++) {
     const r = recipients[i]
-    const ok = await send019StaffSms(r.phone, message, params.smsSenderName, {
+    const body = locales ? buildPilotAnnouncementSms({ whatsappBotPhone, locale: locales.get(r.resident_id) ?? locale }) : message
+    const ok = await send019StaffSms(r.phone, body, params.smsSenderName, {
       channel: 'pilot_announcement',
+      verbatim: true,
       clientId: params.clientId,
     })
     if (ok) base.sent++

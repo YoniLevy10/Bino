@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadTenantLocale, saveResidentLocale, storedResidentLocale } from '@/lib/i18n/recipient-locale'
 import { turnScopeOf } from '@/lib/whatsapp-webhook/turn-scope'
 import { normalizeResidentLang, type ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 
@@ -58,7 +59,7 @@ export async function hasExplicitResidentLanguage(
   if (activeSession?.preferred_language?.trim()) return true
   if (await readPendingLanguage(admin, clientId, phone)) return true
   if (await readLastSessionLanguage(admin, clientId, phone)) return true
-  return false
+  return Boolean(await storedResidentLocale(admin, clientId, phone))
 }
 
 /** Resolved language for outbound messages — defaults to Hebrew when unset. */
@@ -75,7 +76,7 @@ export async function getResidentLanguage(
   if (pending) return normalizeResidentLang(pending)
   const last = await readLastSessionLanguage(admin, clientId, phone)
   if (last) return normalizeResidentLang(last)
-  return 'he'
+  return (await storedResidentLocale(admin, clientId, phone)) ?? (await loadTenantLocale(admin, clientId)).language ?? 'he'
 }
 
 export async function saveResidentLanguage(
@@ -86,6 +87,8 @@ export async function saveResidentLanguage(
   activeSessionId?: string | null
 ): Promise<void> {
   if (!activeSessionId && turnScopeOf(admin)?.storedLanguage === lang) return
+  // Keep the resident portal in step with the WhatsApp choice.
+  if (!process.env.VITEST) void saveResidentLocale(admin, clientId, { phone }, lang)
   if (activeSessionId) {
     await admin
       .from('sessions')
@@ -132,5 +135,5 @@ export async function preferredLanguageForNewSession(
   if (pending) return normalizeResidentLang(pending)
   const last = await readLastSessionLanguage(admin, clientId, phone)
   if (last) return normalizeResidentLang(last)
-  return fallback
+  return (await storedResidentLocale(admin, clientId, phone)) ?? fallback
 }

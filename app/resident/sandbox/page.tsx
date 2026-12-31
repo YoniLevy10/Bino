@@ -1,4 +1,6 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useMemo, useState } from 'react'
 import {
@@ -69,6 +71,7 @@ export default function ResidentSandboxPage() {
   return (
     <div className="resident-shell" style={residentShellStyles.root} dir="rtl">
       <ResidentAmbientWash />
+<PageLanguageBar />
 
       <header className="lg-chrome" style={residentShellStyles.header}>
         <div style={residentShellStyles.logoMark}>B</div>
@@ -113,7 +116,7 @@ export default function ResidentSandboxPage() {
           <div style={{ display: 'grid', gap: 14 }}>
             <ResidentCard>
               <div style={{ fontSize: 13, color: residentTheme.colors.textMuted }}>יתרה לתשלום</div>
-              <div style={residentShellStyles.balanceValue}>₪{openBalance.toLocaleString('he-IL')}</div>
+              <div style={residentShellStyles.balanceValue}>₪{openBalance.toLocaleString(uiIntlLocale())}</div>
               {nextCharge ? (
                 <div style={{ marginTop: 8, fontSize: 14, color: residentTheme.colors.textSecondary }}>
                   החיוב הקרוב: {nextCharge.title} · עד {nextCharge.due_date}
@@ -162,7 +165,7 @@ export default function ResidentSandboxPage() {
             <ResidentPageTitle>התשלומים שלי</ResidentPageTitle>
             <ResidentCard>
               יתרה פתוחה:{' '}
-              <strong>₪{openBalance.toLocaleString('he-IL')}</strong>
+              <strong>₪{openBalance.toLocaleString(uiIntlLocale())}</strong>
             </ResidentCard>
             {payToast ? <ResidentAlert tone="warning">{payToast}</ResidentAlert> : null}
             {SANDBOX_CHARGES.map((c) => (
@@ -174,7 +177,7 @@ export default function ResidentSandboxPage() {
                   {c.is_overdue ? ' · באיחור' : ''}
                 </div>
                 <div style={{ ...residentShellStyles.balanceValue, fontSize: 22, marginTop: 8 }}>
-                  ₪{c.amount.toLocaleString('he-IL')}
+                  ₪{c.amount.toLocaleString(uiIntlLocale())}
                 </div>
                 <div style={{ fontSize: 13, marginTop: 4, color: residentTheme.colors.textSecondary }}>
                   סטטוס: {c.status === 'paid' ? 'שולם' : 'ממתין לתשלום'}

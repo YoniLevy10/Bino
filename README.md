@@ -96,7 +96,7 @@ A resident reports a leak. A manager assigns the ticket, and a field worker reco
 ### דרישות
 
 - Node.js 20+ (מומלץ; CI רץ על 20)
-- פרויקט Supabase עם **כל המיגרציות** בתיקייה `supabase/migrations/` (עד `113` (כולל פורטל דיירים + תיקוני ביקורת) ומעלה)
+- פרויקט Supabase עם **כל המיגרציות** בתיקייה `supabase/migrations/` (כולל פורטל דיירים, ביקורת, ו־WhatsApp idempotency)
 
 ### התקנה
 

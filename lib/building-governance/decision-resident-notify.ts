@@ -1,3 +1,4 @@
+import { outboundForResident } from '@/lib/i18n/outbound'
 import { randomBytes } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -319,6 +320,7 @@ export async function notifyDecisionToResidents(
       try {
         const mail = await sendResendEmail({
           to: email,
+          out: await outboundForResident(admin, opts.clientId, resident.id, phone),
           subject: `חתימה על החלטה — ${title}`,
           body,
         })

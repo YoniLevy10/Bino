@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
@@ -161,7 +162,7 @@ export function ResidentPortalDocsPanel({ projectId, isMobile = false }: Props) 
                 <span style={styles.meta}>
                   {formatBytes(doc.file_size)}
                   {doc.published_at
-                    ? ` · פורסם ${new Date(doc.published_at).toLocaleDateString('he-IL')}`
+                    ? ` · פורסם ${new Date(doc.published_at).toLocaleDateString(uiIntlLocale())}`
                     : ''}
                 </span>
                 <span style={styles.badge}>גלוי לדיירים</span>

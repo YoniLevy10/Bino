@@ -1,9 +1,11 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import styles from './onboarding.module.css'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 type DocRow = {
   id: string
@@ -107,8 +109,11 @@ export function OnboardingClient() {
   const copy = STATUS_COPY[status] ?? STATUS_COPY.pending
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page}>
       <div className={styles.card}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <LanguageSwitcher compact />
+        </div>
         <header className={styles.header}>
           <h1>השלמת הרשמה</h1>
           <p className={styles.statusPill} data-status={status}>
@@ -172,7 +177,7 @@ export function OnboardingClient() {
                     <li key={d.id}>
                       <span>{DOC_LABELS[d.doc_type] ?? d.doc_type}</span>
                       <time dateTime={d.created_at}>
-                        {new Date(d.created_at).toLocaleString('he-IL')}
+                        {new Date(d.created_at).toLocaleString(uiIntlLocale())}
                       </time>
                     </li>
                   ))}

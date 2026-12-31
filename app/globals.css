@@ -3,7 +3,7 @@
 @theme inline {
   /* Manager — Color Palette V2 (docs/planning/BINO_COLOR_PALETTE_V2.md) */
   
-  --font-sans: var(--font-heebo), 'Heebo', 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: var(--font-heebo), var(--font-noto), 'Heebo', 'Noto Sans', 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace;
   
   /* Surfaces */
@@ -1597,7 +1597,7 @@ body.wa-sheet-open [data-app-main] {
   font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
-  text-align: right;
+  text-align: start;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -2592,4 +2592,21 @@ html[data-kiss='1'] .lg-glass,
 .kiss-app [data-ui='button']:not(:disabled):active,
 .kiss-app [data-ui='kpi-card'][data-interactive='true']:active {
   transform: translateY(0);
+}
+
+/* LTR locales */
+html[dir='ltr'] .worker-ticket-card__open::after {
+  transform: rotate(135deg);
+}
+html[dir='ltr'] .ops-ltr {
+  text-align: left;
+}
+[data-testid='language-switcher'] select {
+  padding-inline: 8px 28px;
+  background-position: right 8px center;
+  background-size: 14px;
+}
+[dir='rtl'] [data-testid='language-switcher'] select {
+  padding-inline: 8px 28px;
+  background-position: left 8px center;
 }

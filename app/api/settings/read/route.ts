@@ -18,6 +18,23 @@ export async function GET() {
     .eq('id', auth.ctx.clientId)
     .maybeSingle()
 
+  if (
+    error?.message &&
+    /country|currency|timezone|preferred_language/.test(error.message)
+  ) {
+    const fallbackSelect = CLIENT_SETTINGS_READ_SELECT.replace(
+      ', country, currency, timezone',
+      ''
+    )
+    const retryLocale = await auth.ctx.admin
+      .from('clients')
+      .select(fallbackSelect)
+      .eq('id', auth.ctx.clientId)
+      .maybeSingle()
+    data = retryLocale.data
+    error = retryLocale.error
+  }
+
   // Soft fallback until migration 162 is applied on the project.
   if (error?.message?.includes('wa_notify_manager_on_ticket_open')) {
     const retry = await auth.ctx.admin

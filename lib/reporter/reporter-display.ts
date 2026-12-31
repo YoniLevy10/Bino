@@ -1,3 +1,4 @@
+import { formatPhoneUs, withTenantDialCode } from '@/lib/phone/normalize-phone'
 import { formatPhoneLocalIl } from '@/lib/sales-leads/phone'
 
 /** Auto-created stub before manager approval — not a listed resident name. */
@@ -15,7 +16,7 @@ export function formatReporterPhoneForDisplay(phone: string | null | undefined):
   const raw = (phone ?? '').trim()
   if (!raw) return ''
   if (raw.startsWith('wa_test_')) return '(מספר בדיקות)'
-  return formatPhoneLocalIl(raw) || raw
+  return formatPhoneUs(raw) || formatPhoneLocalIl(raw) || raw
 }
 
 /**
@@ -38,5 +39,5 @@ export function normalizeReporterPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '')
   if (digits.startsWith('972')) return digits
   if (digits.startsWith('0')) return `972${digits.slice(1)}`
-  return digits
+  return withTenantDialCode(digits)
 }

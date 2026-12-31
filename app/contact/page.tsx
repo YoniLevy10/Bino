@@ -1,3 +1,7 @@
+import { resolveRequestLocale } from '@/lib/i18n/request-locale'
+import { marketingHref } from '@/lib/marketing/marketing-routes'
+import { MarketingLocaleCookie } from '@/app/components/marketing/MarketingLocaleCookie'
+import { localizedMarketingMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLegalSiteConfig } from '@/lib/legal-site-config'
@@ -11,7 +15,7 @@ import '@/app/components/legal/legal-contact.css'
 
 const origin = getMarketingSiteOrigin()
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'יצירת קשר | BINO',
   description: 'לתיאום הדגמה או לשאלה על BINO — שלחו לנו הודעה בוואטסאפ.',
   alternates: { canonical: `${origin}/contact` },
@@ -24,15 +28,19 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-export default function ContactPage() {
+export const generateMetadata = localizedMarketingMetadata(baseMetadata, 'contact')
+
+export default async function ContactPage() {
+  const { locale } = await resolveRequestLocale()
   const legal = getLegalSiteConfig()
   const { email } = legal
-  const whatsappHref = waDemoUrl('he')
+  const whatsappHref = waDemoUrl(locale)
 
   return (
     <>
       <MarketingAnalytics pagePath="/contact" />
-      <LegalPublicShell backHref="/" backLabel="← חזרה לדף הבית">
+      <LegalPublicShell locale={locale} backHref={marketingHref(locale, '/')} backLabel="← חזרה לדף הבית">
+        {locale !== 'he' ? <MarketingLocaleCookie locale={locale} /> : null}
         <h1 className="legal-contact__h1">יצירת קשר</h1>
         <p className="legal-contact__intro">
           לתיאום הדגמה או לשאלה על BINO — שלחו לנו הודעה, ונשמח לדבר.
@@ -44,7 +52,7 @@ export default function ContactPage() {
             target="_blank"
             rel="noopener noreferrer"
             method="whatsapp_demo"
-            locale="he"
+            locale={locale}
             placement="contact"
             className="legal-contact__whatsapp"
           >
@@ -77,8 +85,8 @@ export default function ContactPage() {
         </div>
 
         <p className="legal-contact__links">
-          <Link href="/terms">תקנון</Link>
-          <Link href="/privacy">מדיניות פרטיות</Link>
+          <Link href={marketingHref(locale, '/terms')}>תקנון</Link>
+          <Link href={marketingHref(locale, '/privacy')}>מדיניות פרטיות</Link>
         </p>
       </LegalPublicShell>
     </>

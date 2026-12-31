@@ -1,3 +1,4 @@
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * AI-powered WhatsApp helpers via Vercel AI Gateway.
  *
@@ -146,7 +147,7 @@ export function parseAiIntakeDecision(
     const parsed = JSON.parse(stripJsonFence(raw)) as Record<string, unknown>
     const languageRaw = String(parsed.language ?? fallbackLang).toLowerCase()
     const language: ResidentLang =
-      languageRaw === 'fr' || languageRaw === 'en' || languageRaw === 'he'
+      languageRaw === 'fr' || languageRaw === 'en' || languageRaw === 'he' || languageRaw === 'es' || languageRaw === 'ru'
         ? languageRaw
         : fallbackLang
 
@@ -178,7 +179,7 @@ export function parseAiIntakeDecision(
           ? 'Un instant, je traite votre demande.'
           : language === 'en'
             ? 'One moment while I process your request.'
-            : 'רגע, מטפל בבקשה שלכם.'),
+            : hostCopy(language, 'רגע, מטפל בבקשה שלכם.')),
       language,
       search_query,
       select_project_id,
@@ -242,7 +243,7 @@ ${candidates}
 החזר JSON עם השדות:
 {
   "reply": string,
-  "language": "he" | "fr" | "en",
+  "language": "he" | "fr" | "en" | "es" | "ru",
   "search_query": string | null,
   "select_project_id": string | null,
   "select_project_index": number | null,
@@ -256,7 +257,7 @@ ${candidates}
 export function looksLikeBuildingSearchText(text: string): boolean {
   const t = text.trim()
   if (!t || t.length < 2 || t.length > 80) return false
-  if (/^(שלום|היי|הי|בוקר\s*טוב|ערב\s*טוב|תודה|ok|okay|hi|hello|bonjour)[!?.…]*$/i.test(t)) {
+  if (/^(שלום|היי|הי|בוקר\s*טוב|ערב\s*טוב|תודה|ok|okay|hi|hello|bonjour|hola|привет|здравствуйте)[!?.…]*$/i.test(t)) {
     return false
   }
   // Pure numeric selection 1..10 is list pick, not a new search.
@@ -264,7 +265,7 @@ export function looksLikeBuildingSearchText(text: string): boolean {
   // Project codes / START_ codes
   if (/^(START_)?BMK\d+/i.test(t)) return true
   // Hebrew / Latin street-like token (with or without house number)
-  if (/[\u0590-\u05FFA-Za-z]{2,}/.test(t)) return true
+  if (/[\u0590-\u05FF\u0400-\u04FFA-Za-z]{2,}/.test(t)) return true
   return false
 }
 
@@ -336,5 +337,6 @@ export function fallbackUnknownResidentPrompt(lang: ResidentLang = 'he'): AiInta
   if (lang === 'en') {
     return emptyAiIntakeDecision('Building address? (street + number)', 'en')
   }
+  if (lang === 'es' || lang === 'ru') return emptyAiIntakeDecision(hostCopy(lang, 'מה כתובת הבניין? (רחוב + מספר)'), lang)
   return emptyAiIntakeDecision('מה כתובת הבניין? (רחוב + מספר)', 'he')
 }

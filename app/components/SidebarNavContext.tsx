@@ -1,6 +1,9 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { useLocale } from 'next-intl'
+import { sidebarNavLabel } from '@/lib/i18n/nav-labels'
+import { normalizeAppLocale } from '@/lib/i18n/locales'
 import { isResidentPortalPath } from '@/lib/is-resident-portal-path'
 import { isWorkerPortalPath } from '@/lib/is-worker-portal-path'
 
@@ -189,6 +192,17 @@ function buildNavItems(
   return applySidebarNavLabels(appendAddonsNavAlways(withPaid), navLabels)
 }
 
+function localizeNavItems(items: SidebarNavItem[], locale: string, custom: SidebarNavLabels): SidebarNavItem[] {
+  const appLocale = normalizeAppLocale(locale)
+  if (appLocale === 'he') return items
+  return items.map((item) => {
+    if (item.id !== 'addons' && item.id !== 'automation' && custom[item.id as SidebarNavItemId]) {
+      return item
+    }
+    return { ...item, label: sidebarNavLabel(item.id, appLocale) }
+  })
+}
+
 type LoadNavOptions = {
   /** Skip localStorage hydration — use after sign-in or explicit refresh. */
   skipCache?: boolean
@@ -206,6 +220,7 @@ function sleep(ms: number) {
 
 export function SidebarNavProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  const locale = useLocale()
   const isWorker = isWorkerPortalPath(pathname)
   const isResident = isResidentPortalPath(pathname)
   const skipManagerNav = isWorker || isResident
@@ -455,14 +470,18 @@ export function SidebarNavProvider({ children }: { children: ReactNode }) {
 
   const navItems = useMemo(
     () =>
-      withAutomationNav(buildNavItems(
-        orderIds,
-        enabledFeatures,
-        enabledAddonKeys,
-        navLabels,
-        palgatePilot || orderIds.includes('parking')
-      ), automationOpen),
-    [orderIds, enabledFeatures, enabledAddonKeys, navLabels, palgatePilot, automationOpen]
+      localizeNavItems(
+        withAutomationNav(buildNavItems(
+          orderIds,
+          enabledFeatures,
+          enabledAddonKeys,
+          navLabels,
+          palgatePilot || orderIds.includes('parking')
+        ), automationOpen),
+        locale,
+        navLabels
+      ),
+    [orderIds, enabledFeatures, enabledAddonKeys, navLabels, palgatePilot, automationOpen, locale]
   )
 
   const { primary: mobileBottomPrimary, more: mobileBottomMore } = useMemo(

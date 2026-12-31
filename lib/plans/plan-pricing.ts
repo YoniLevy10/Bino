@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PLAN_LIMITS, PLAN_PRICES, type PlanTier, normalizeTier } from '@/lib/plans/plan-limits'
 
@@ -19,12 +20,12 @@ export type BillingPlatformSettings = {
 }
 
 export function formatPlanPriceIls(price: number): string {
-  return `₪${price.toLocaleString('he-IL')}`
+  return `₪${price.toLocaleString(uiIntlLocale())}`
 }
 
 export function formatLimitHe(value: number | null | undefined): string {
   if (value == null) return 'ללא הגבלה'
-  return value.toLocaleString('he-IL')
+  return value.toLocaleString(uiIntlLocale())
 }
 
 /** Display string for monthly price (DB row or code fallback). */

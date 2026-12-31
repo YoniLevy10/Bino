@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -171,7 +172,7 @@ export async function PUT(req: Request) {
       period_key: body.period_key,
       category_id: null,
       amount_planned: amountPlanned,
-      currency: 'ILS',
+      currency: await tenantCurrency(admin, auth.ctx.clientId),
       notes: body.notes ?? null,
       created_by: auth.ctx.userId,
       updated_at: nowIso,

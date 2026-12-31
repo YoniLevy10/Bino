@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, Fragment, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -137,7 +138,7 @@ export function AttendanceHistoryTab({ isMobile = false }: AttendanceHistoryTabP
       }))
 
       const wb = createWorkbook()
-      addJsonSheet(wb, 'מידע', [{ חודש: group.label, הופק: new Date().toLocaleString('he-IL') }])
+      addJsonSheet(wb, 'מידע', [{ חודש: group.label, הופק: new Date().toLocaleString(uiIntlLocale()) }])
       addJsonSheet(wb, 'סיכום עובדים', summaryRows)
       addJsonSheet(wb, 'משמרות', detailRows)
       await downloadExcelWorkbook(wb, `bino-attendance-${group.monthKey}.xlsx`)
@@ -165,7 +166,7 @@ export function AttendanceHistoryTab({ isMobile = false }: AttendanceHistoryTabP
       }))
 
       const wb = createWorkbook()
-      addJsonSheet(wb, 'מידע', [{ טווח: range?.label ?? '', הופק: new Date().toLocaleString('he-IL') }])
+      addJsonSheet(wb, 'מידע', [{ טווח: range?.label ?? '', הופק: new Date().toLocaleString(uiIntlLocale()) }])
       addJsonSheet(wb, 'משמרות', detailRows)
       await downloadExcelWorkbook(wb, `bino-attendance-history-${currentMonthKey()}.xlsx`)
       toast.success('הקובץ הורד')

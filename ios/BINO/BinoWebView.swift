@@ -17,7 +17,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
 
         let script = WKUserScript(
             source: """
-            window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:false,mailConnect:true};
+            window.BinoNative={platform:'ios',version:'1.0',push:true,camera:true,opsStrip:false,mailConnect:true,share:true,print:true};
             document.documentElement.setAttribute('data-bino-ios','1');
             (function(){
               var css='html[data-bino-ios] .lg-chrome{padding-top:12px !important;}';
@@ -62,7 +62,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
             if !base.contains("BinoIOS") {
                 webView.customUserAgent = base + " " + AppConfig.userAgentToken
             }
-            webView.load(AppConfig.freshRequest(AppConfig.homeURL))
+            self.model.startInitialLoad()
         }
         return webView
     }
@@ -126,6 +126,7 @@ struct BinoWebRepresentable: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             refreshControl?.endRefreshing()
             Task { @MainActor in
+                self.model.syncLanguage(from: webView)
                 self.model.noteFinished()
             }
         }
@@ -142,6 +143,29 @@ struct BinoWebRepresentable: UIViewRepresentable {
             Task { @MainActor in
                 self.model.noteFailed(error)
             }
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: BinoL10n.t("dialog.ok"), style: .default) { _ in completionHandler() })
+            if !model.present(alert) { completionHandler() }
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: BinoL10n.t("dialog.cancel"), style: .cancel) { _ in completionHandler(false) })
+            alert.addAction(UIAlertAction(title: BinoL10n.t("dialog.ok"), style: .default) { _ in completionHandler(true) })
+            if !model.present(alert) { completionHandler(false) }
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+            let alert = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+            alert.addTextField { $0.text = defaultText }
+            alert.addAction(UIAlertAction(title: BinoL10n.t("dialog.cancel"), style: .cancel) { _ in completionHandler(nil) })
+            alert.addAction(UIAlertAction(title: BinoL10n.t("dialog.ok"), style: .default) { [weak alert] _ in
+                completionHandler(alert?.textFields?.first?.text ?? "")
+            })
+            if !model.present(alert) { completionHandler(nil) }
         }
 
         override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {

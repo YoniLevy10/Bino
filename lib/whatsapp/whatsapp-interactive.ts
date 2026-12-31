@@ -12,18 +12,24 @@ const LIST_LABELS: Record<ResidentLang, { button: string; title: string }> = {
   he: { button: 'בחר בניין', title: 'בניינים' },
   fr: { button: 'Choisir', title: 'Immeubles' },
   en: { button: 'Choose', title: 'Buildings' },
+  es: { button: 'Elegir', title: 'Edificios' },
+  ru: { button: 'Выбрать', title: 'Здания' },
 }
 
 const CONFIRM_LABELS: Record<ResidentLang, { confirm: string; cancel: string }> = {
   he: { confirm: 'פתח תקלה', cancel: 'ביטול' },
   fr: { confirm: 'Ouvrir', cancel: 'Annuler' },
   en: { confirm: 'Open ticket', cancel: 'Cancel' },
+  es: { confirm: 'Abrir ticket', cancel: 'Cancelar' },
+  ru: { confirm: 'Открыть заявку', cancel: 'Отмена' },
 }
 
 const LAST_PROJECT_LABELS: Record<ResidentLang, { same: string; other: string }> = {
   he: { same: 'אותו בניין', other: 'בניין אחר' },
   fr: { same: 'Même immeuble', other: 'Autre' },
   en: { same: 'Same building', other: 'Other' },
+  es: { same: 'Mismo edificio', other: 'Otro' },
+  ru: { same: 'То же здание', other: 'Другое' },
 }
 
 export function parseProjectListReplyId(replyId: string): number | null {
@@ -37,6 +43,8 @@ export function parseLanguageButtonReplyId(replyId: string): ResidentLang | null
   if (replyId === 'lang_he') return 'he'
   if (replyId === 'lang_fr') return 'fr'
   if (replyId === 'lang_en') return 'en'
+  if (replyId === 'lang_es') return 'es'
+  if (replyId === 'lang_ru') return 'ru'
   return null
 }
 
@@ -81,21 +89,33 @@ export function buildLastProjectConfirmButtonsPayload(
   }
 }
 
+const LANGUAGE_PICKER: Record<ResidentLang, string> = { he: 'שפה', en: 'Language', fr: 'Langue', es: 'Idioma', ru: 'Язык' }
+
+/** Five languages exceed WhatsApp's three reply buttons, so this is a list. */
 export function buildLanguageButtonsPayload(
   to: string,
-  bodyText: string
+  bodyText: string,
+  lang: ResidentLang = 'he'
 ): Record<string, unknown> {
   return {
     to,
     type: 'interactive',
     interactive: {
-      type: 'button',
+      type: 'list',
       body: { text: bodyText.slice(0, 1024) },
       action: {
-        buttons: [
-          { type: 'reply', reply: { id: 'lang_he', title: 'עברית' } },
-          { type: 'reply', reply: { id: 'lang_fr', title: 'Français' } },
-          { type: 'reply', reply: { id: 'lang_en', title: 'English' } },
+        button: LANGUAGE_PICKER[lang],
+        sections: [
+          {
+            title: LANGUAGE_PICKER[lang],
+            rows: [
+              { id: 'lang_he', title: 'עברית' },
+              { id: 'lang_en', title: 'English' },
+              { id: 'lang_fr', title: 'Français' },
+              { id: 'lang_es', title: 'Español' },
+              { id: 'lang_ru', title: 'Русский' },
+            ],
+          },
         ],
       },
     },

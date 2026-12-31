@@ -4,7 +4,8 @@ import { translateTicketBodySchema } from '@/lib/api-body-schemas'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
 import { getLogger } from '@/lib/shared/logging'
 import { requireSessionWriteAccess } from '@/lib/auth-api/api-auth'
-import { translateToHebrew } from '@/lib/google/google-translate'
+import { translateToLocale } from '@/lib/google/google-translate'
+import { ensureRequestLocale } from '@/lib/i18n/request-locale'
 
 export async function POST(req: Request) {
   const logger = getLogger()
@@ -38,7 +39,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'טקסט ריק', requestId }, { status: 400 })
     }
 
-    const translation = await translateToHebrew(text)
+    const locale = validated.data.target_lang || (await ensureRequestLocale())
+    const translation = await translateToLocale(text, locale)
 
     if (!translation) {
       return NextResponse.json({ error: 'לא התקבל תרגום', requestId }, { status: 502 })

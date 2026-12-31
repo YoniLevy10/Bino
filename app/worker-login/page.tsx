@@ -1,11 +1,15 @@
 'use client'
 
 import type { CSSProperties } from 'react'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
 
 export default function WorkerLoginPage() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <LanguageSwitcher compact />
+        </div>
         <h1 style={styles.title}>עובדי שטח (קישור)</h1>
         <p style={styles.subtitle}>שולחים לכם SMS עם קישור אישי — מכאן רואים תקלות, מעדכנים סטטוס ושולחים הודעות.</p>
         <p style={styles.note}>
@@ -27,7 +31,7 @@ const styles: Record<string, CSSProperties> = {
     justifyContent: 'center',
     background: '#F8FAFC',
     padding: '24px',
-    direction: 'rtl',
+    direction: 'inherit',
     fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
   },
   card: {

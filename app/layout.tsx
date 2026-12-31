@@ -1,6 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Heebo, Noto_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "next-intl/server";
 import "./globals.css";
+import { LocaleDocumentSync } from "./components/LocaleDocumentSync";
+import { dirForLocale } from "@/lib/i18n/locales";
+import { catalogVersion } from "@/lib/i18n/gettext";
+import { localizedMetadata } from "@/lib/i18n/metadata";
+import { resolveRequestLocale } from "@/lib/i18n/request-locale";
 import { ToastContainer } from "./components/ToastContainer";
 import { RegisterServiceWorker } from "./components/RegisterServiceWorker";
 import { ClearAppBadgeOnActivate } from "./components/ClearAppBadgeOnActivate";
@@ -29,6 +36,13 @@ const heebo = Heebo({
   display: "swap",
 });
 
+const notoSans = Noto_Sans({
+  variable: "--font-noto",
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
+  preload: false,
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -42,7 +56,7 @@ export const viewport: Viewport = {
 
 const siteOrigin = getMarketingSiteOrigin();
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: {
     default: BINO_MARKETING_TITLE,
@@ -126,33 +140,48 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export const generateMetadata = localizedMetadata(baseMetadata);
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   initializeLogger({ defaultCategory: 'APP' });
+  const { locale, tenant, persistCookie, autoCookie } = await resolveRequestLocale();
+  const messages = await getMessages();
+  const dir = dirForLocale(locale);
 
   return (
     <html
-      lang="he"
-      dir="rtl"
-      className={`${heebo.variable} font-sans antialiased bg-background`}
+      lang={locale}
+      dir={dir}
+      className={`${heebo.variable} ${notoSans.variable} font-sans antialiased bg-background`}
     >
-      <body className="min-h-screen flex flex-col bg-background text-foreground" dir="rtl">
-        <StagingBanner />
-        <RegisterServiceWorker />
-        <ClearAppBadgeOnActivate />
-        <PwaSessionResume />
-        <MagicLinkHashCatcher />
-        <OfflineIndicator />
-        <InstallPromptBanner />
-        <AppProviders>
-          {children}
-        </AppProviders>
-        <WorkTimer />
-        <ToastContainer />
-        <ShellAwareVercelTelemetry />
+      {locale !== "he" ? (
+        <head>
+          {/* eslint-disable-next-line @next/next/no-sync-scripts -- catalog must exist before hydration */}
+          <script src={`/api/public/i18n/catalog/${locale}?v=${catalogVersion()}`} />
+        </head>
+      ) : null}
+      <body className="min-h-screen flex flex-col bg-background text-foreground" dir={dir}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <LocaleDocumentSync locale={locale} tenant={tenant} persistCookie={persistCookie} autoCookie={autoCookie}>
+          <StagingBanner />
+          <RegisterServiceWorker />
+          <ClearAppBadgeOnActivate />
+          <PwaSessionResume />
+          <MagicLinkHashCatcher />
+          <OfflineIndicator />
+          <InstallPromptBanner />
+          <AppProviders>
+            {children}
+          </AppProviders>
+          <WorkTimer />
+          <ToastContainer />
+          <ShellAwareVercelTelemetry />
+          </LocaleDocumentSync>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -138,12 +138,15 @@ async function tryResidentSmsFallback(
   }
 
   const smsSenderName = (clientRow as { sms_sender_name?: string | null } | null)?.sms_sender_name ?? null
+  const { residentPreferredLocale } = await import('@/lib/i18n/recipient-locale')
+  const lang = await residentPreferredLocale(supabaseAdmin, clientId, reporterPhone)
   const smsBody = await resolveSmsTemplateMessage(
     supabaseAdmin,
     clientId,
     'sms_resident_ticket_closed',
     SMS_TEMPLATE_EDITOR_DEFAULTS.sms_resident_ticket_closed,
-    { project_name: projectName, ticket_number: ticketNumber }
+    { project_name: projectName, ticket_number: ticketNumber },
+    lang
   )
 
   const smsSent = await sendResidentSMS(reporterPhone, smsBody, smsSenderName, clientId)

@@ -1,3 +1,5 @@
+import { residentPreferredLocale } from '@/lib/i18n/recipient-locale'
+import { resolveMessageForLanguage } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resolveWhatsAppTemplateMessage } from '@/lib/whatsapp/whatsapp-templates'
 import { getLogger } from '@/lib/shared/logging'
@@ -6,7 +8,7 @@ import {
   metaTemplateNameTicketStatusInProgress,
   metaTemplateNameTicketStatusWaitingParts,
 } from '@/lib/whatsapp/meta-whatsapp-pending-actions'
-import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
+import { ticketStatusLabel, ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
 import type { WhatsAppTemplateKey } from '@/lib/whatsapp/whatsapp-template-keys'
 
 /** Statuses that may trigger a resident WhatsApp when the settings toggle is on. */
@@ -156,7 +158,9 @@ export async function notifyReporterOnStatusChange(
   const fallback = fallbackBody(newStatus, projectName, ticketNumber)
 
   try {
-    const waBody = await resolveWhatsAppTemplateMessage(
+    const lang = await residentPreferredLocale(supabaseAdmin, clientId, reporterPhone)
+    const statusLabel = lang === 'he' ? statusHe : ticketStatusLabel(newStatus, lang)
+    const waRaw = await resolveWhatsAppTemplateMessage(
       supabaseAdmin,
       clientId,
       tplKey,
@@ -164,16 +168,18 @@ export async function notifyReporterOnStatusChange(
       {
         project_name: projectName,
         ticket_number: String(ticketNumber),
-        description: statusHe,
+        description: statusLabel,
       }
     )
+    const waBody = resolveMessageForLanguage(waRaw, lang)
 
     const send = await sendResidentTextOrTemplate(supabaseAdmin, {
       clientId,
       phone: reporterPhone,
       textBody: waBody,
+      recipientLocale: lang,
       templateName: metaTemplateForStatus(newStatus),
-      templateParams: [projectName, String(ticketNumber), statusHe],
+      templateParams: [projectName, String(ticketNumber), statusLabel],
       creds: { phoneNumberId, accessToken },
       failureLog: { clientId },
       persistOutbound: true,

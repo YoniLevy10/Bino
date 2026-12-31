@@ -1,4 +1,5 @@
 'use client'
+import { navigateAfterSignIn } from '@/lib/i18n/client-locale'
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Image from 'next/image'
@@ -14,10 +15,13 @@ import {
   postOAuthURLToNativeShell,
 } from '@/lib/native-shell'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
-import { queuePasswordPrompt } from '@/lib/account/login-link'
+import { queuePasswordPrompt, readPendingSignup } from '@/lib/account/login-link'
 import { clearTenantBrowserCaches } from '@/lib/tenant/tenant-browser-cache'
 import { unsubscribeManagerPushBestEffort } from '@/lib/manager-push-client'
-import { TENANT_ACCESS_DENIED_HE, TENANT_MULTI_CLIENT_DENIED_HE } from '@/lib/tenant/tenant-access'
+import { TENANT_MULTI_CLIENT_DENIED_HE } from '@/lib/tenant/tenant-access'
+import { LanguageSwitcher } from '@/app/components/LanguageSwitcher'
+import { useLocale, useTranslations } from 'next-intl'
+import { dirForLocale, normalizeAppLocale } from '@/lib/i18n/locales'
 
 function GoogleIcon() {
   return (
@@ -58,6 +62,8 @@ type OAuthProvider = 'google' | 'apple'
 export function LoginClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const locale = normalizeAppLocale(useLocale())
+  const tAuth = useTranslations('auth')
 
   const authError = searchParams.get('error')
   const redirectTo = searchParams.get('redirectTo') || '/dashboard'
@@ -76,13 +82,15 @@ export function LoginClient() {
       : authError === 'multi_tenant'
         ? TENANT_MULTI_CLIENT_DENIED_HE
         : authError === 'no_access'
-          ? TENANT_ACCESS_DENIED_HE
+          ? 'עדיין אין חשבון BINO לכתובת הזו. אפשר לפתוח חשבון חדש, או לבקש הזמנה ממנהל המשרד.'
           : ''
   )
 
   useEffect(() => {
     setShowApple(isBinoIosShell() || isIosWebClient())
-  }, [])
+    // iOS may relaunch the app while a new user fetches the signup code from Mail.
+    if (isBinoIosShell() && !authError && readPendingSignup()) router.replace('/signup')
+  }, [authError, router])
 
   // iOS PWA: if session cookies survived, skip the login form instead of
   // forcing Google/password again (signIn* also called signOut and wiped them).
@@ -97,8 +105,7 @@ export function LoginClient() {
       redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
     const goIfSession = (session: unknown) => {
       if (cancelled || !session) return
-      router.replace(next)
-      router.refresh()
+      navigateAfterSignIn(router, next)
     }
     const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
       goIfSession(session)
@@ -183,8 +190,7 @@ export function LoginClient() {
       }
       const next =
         redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
-      router.replace(next)
-      router.refresh()
+      navigateAfterSignIn(router, next)
     } catch (err) {
       const msg =
         err && typeof err === 'object' && 'message' in err
@@ -250,19 +256,29 @@ export function LoginClient() {
     queuePasswordPrompt(signedIn.user?.user_metadata)
     const next =
       redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/dashboard'
-    router.replace(next)
-    router.refresh()
+    navigateAfterSignIn(router, next)
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir={dirForLocale(locale)}>
       <div className={styles.shell}>
         <section className={styles.formPanel} aria-labelledby="login-title">
           <div className={styles.formContent}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+              <LanguageSwitcher />
+            </div>
             <div className={styles.formHeading}>
-              <p className={styles.eyebrow}>כניסה למערכת BINO</p>
+              <p className={styles.eyebrow}>{tAuth('subtitle')}</p>
               <h1 id="login-title" className={styles.formTitle}>שמחים לראות אותך שוב</h1>
               <p className={styles.formDescription}>התחברו לחשבון הניהול כדי להמשיך.</p>
+              {linkSentTo ? null : (
+                <div className={styles.signupHint}>
+                  <span>עדיין אין לכם חשבון?</span>
+                  <Link href="/signup" className={styles.signupLink}>
+                    פתיחת חשבון חדש
+                  </Link>
+                </div>
+              )}
             </div>
 
             {linkSentTo ? (
@@ -393,12 +409,6 @@ export function LoginClient() {
               </p>
             ) : null}
 
-            <p className={styles.signupHint}>
-              עדיין אין לכם חשבון?{' '}
-              <Link href="/signup" className={styles.signupLink}>
-                פתיחת חשבון
-              </Link>
-            </p>
           </div>
         </section>
 

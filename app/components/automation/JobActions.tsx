@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -33,6 +34,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <main dir="rtl" style={job.shell}>
       <div style={job.card}>
+<PageLanguageBar center />
         <p style={job.brand}>Bino</p>
         {children}
       </div>

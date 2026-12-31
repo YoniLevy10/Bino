@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type AppLocale } from '@/lib/i18n/locales'
+import { translate } from '@/lib/i18n/messages'
+
 /**
  * Ticket workflow statuses — single source of truth for UI, API, WhatsApp, exports.
  */
@@ -94,3 +97,13 @@ export const OPEN_TICKET_STATUS_FILTER_OPTIONS: { label: string; value: string }
     value,
   })),
 ]
+
+/** Status label in an explicit locale (outbound messages to a recipient). */
+export function ticketStatusLabel(
+  status: string,
+  locale: AppLocale = DEFAULT_LOCALE,
+  opts?: { feminine?: boolean }
+): string {
+  if (locale === 'he' || !isTicketStatus(status)) return ticketStatusLabelHe(status, opts)
+  return translate(locale, opts?.feminine ? `status.${status}_f` : `status.${status}`)
+}

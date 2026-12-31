@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * Combined week grid: calendar events + maintenance tasks by due_at.
@@ -157,9 +158,9 @@ export function TasksWeekBoard({ anchor, onChanged }: Props) {
           שבוע קודם
         </Button>
         <span style={styles.rangeLabel}>
-          {weekStart.toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
+          {weekStart.toLocaleDateString(uiIntlLocale(), { day: 'numeric', month: 'short' })}
           {' – '}
-          {addDays(weekStart, 6).toLocaleDateString('he-IL', {
+          {addDays(weekStart, 6).toLocaleDateString(uiIntlLocale(), {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
@@ -193,7 +194,7 @@ export function TasksWeekBoard({ anchor, onChanged }: Props) {
                 onDrop={(e) => onDropDay(e, day)}
               >
                 <div style={styles.colHead}>
-                  {day.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric' })}
+                  {day.toLocaleDateString(uiIntlLocale(), { weekday: 'short', day: 'numeric' })}
                 </div>
                 {dayEvents.map((ev) => (
                   <Link key={ev.id} href="/calendar" style={styles.eventChip}>

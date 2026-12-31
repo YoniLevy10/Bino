@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { sanitizeId } from '@/lib/api-validation'
 import { resolveWorkerFromToken } from '@/lib/worker/worker-token-auth'
-import { translateToHebrew } from '@/lib/google/google-translate'
+import { translateToLocale } from '@/lib/google/google-translate'
+import { ensureRequestLocale } from '@/lib/i18n/request-locale'
 
 type Body = { token?: unknown; text?: unknown }
 
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'אין גישה' }, { status: 401 })
     }
 
-    const translation = await translateToHebrew(text)
+    const locale = await ensureRequestLocale()
+    const translation = await translateToLocale(text, locale)
     if (!translation) {
       return NextResponse.json({ error: 'לא התקבל תרגום' }, { status: 502 })
     }

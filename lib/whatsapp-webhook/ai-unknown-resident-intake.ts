@@ -1,3 +1,4 @@
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * AI intake for unknown (unregistered) WhatsApp residents.
  * Replaces language→building FSM when WHATSAPP_AI_ENABLED=true + AI Gateway auth.
@@ -104,7 +105,7 @@ function formatBuildingList(projects: ProjectRow[], lang: ResidentLang): string 
   })
   if (lang === 'fr') return `${lines.join('\n')}\nRépondez 1, 2, …`
   if (lang === 'en') return `${lines.join('\n')}\nReply 1, 2, …`
-  return `${lines.join('\n')}\nהשיבו 1, 2, …`
+  return `${lines.join('\n')}\n${hostCopy(lang, 'השיבו 1, 2, …')}`
 }
 
 async function sendAiText(args: {
@@ -222,7 +223,7 @@ function resolveNumericCandidatePick(text: string, candidates: ProjectRow[]): Pr
 function defaultAskIssuePrompt(lang: ResidentLang, _buildingName: string): string {
   if (lang === 'fr') return 'Quelle est la panne ?'
   if (lang === 'en') return 'What is the issue?'
-  return 'מה התקלה?'
+  return hostCopy(lang, 'מה התקלה?')
 }
 
 /**
@@ -375,7 +376,7 @@ export async function runUnknownResidentAiIntake(
           ? 'Immeuble introuvable. Rue + numéro, ou QR.'
           : lang === 'en'
             ? 'Building not found. Street + number, or QR.'
-            : 'לא מצאתי. רחוב + מספר, או QR.'
+            : hostCopy(lang, 'לא מצאתי. רחוב + מספר, או QR.')
       await sendAiText({
         supabaseAdmin,
         clientId,
@@ -415,7 +416,7 @@ export async function runUnknownResidentAiIntake(
             ? 'Technical error. Please try again or scan the building QR.'
             : lang === 'fr'
               ? 'Erreur technique. Réessayez ou scannez le QR.'
-              : 'תקלה טכנית. נסו שוב או סרקו את קוד ה-QR בבניין.',
+              : hostCopy(lang, 'תקלה טכנית. נסו שוב או סרקו את קוד ה-QR בבניין.'),
         waCreds,
       })
       return { kind: 'handled' }

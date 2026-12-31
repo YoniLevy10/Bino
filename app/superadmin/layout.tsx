@@ -1,3 +1,5 @@
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata, Viewport } from 'next'
 import './superadmin.css'
 
@@ -9,7 +11,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'Super Admin — Bino',
   description: 'ניהול לקוחות, חבילות, מכסות ותוספים',
   applicationName: 'Bino Super Admin',
@@ -26,6 +28,11 @@ export const metadata: Metadata = {
   },
 }
 
+export const generateMetadata = localizedMetadata(baseMetadata)
+
 export default function SuperadminLayout({ children }: { children: React.ReactNode }) {
-  return <div className="sa-root">{children}</div>
+  return <div className="sa-root">
+      <PageLanguageBar />
+      {children}
+    </div>
 }

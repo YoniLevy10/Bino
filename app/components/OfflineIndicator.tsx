@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 export function OfflineIndicator() {
+  const t = useTranslations('chrome')
   const [offline, setOffline] = useState(false)
   const [visible, setVisible] = useState(false)
 
@@ -42,12 +44,12 @@ export function OfflineIndicator() {
         textAlign: 'center',
         fontWeight: 600,
         fontSize: '14px',
-        direction: 'rtl',
+        direction: 'inherit',
         boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
         transition: 'background 0.3s',
       }}
     >
-      {offline ? '📵 אין חיבור לאינטרנט' : '✅ החיבור חזר'}
+      {offline ? t('offline') : t('online')}
     </div>
   )
 }

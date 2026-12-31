@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   if (q.length >= 2) {
     const digits = q.replace(/\D/g, '')
     if (digits.length >= 4) {
-      const phoneKey = normalizePhone(digits.startsWith('972') ? digits : `0${digits}`)
+      const phoneKey = normalizePhone(digits.startsWith('972') || /^[1-9]/.test(digits) ? digits : `0${digits}`)
       query = query.or(
         `full_name.ilike.%${q}%,apartment_number.ilike.%${q}%,normalized_phone.ilike.%${phoneKey}%`
       )

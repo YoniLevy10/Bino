@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
@@ -31,7 +32,7 @@ function whenLabel(ticket: HistoryTicket): string {
   const raw = ticket.closed_at || ticket.created_at
   const date = new Date(raw)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('he-IL')
+  return date.toLocaleDateString(uiIntlLocale())
 }
 
 export function WorkerTicketHistoryPanel({ token, colors, refreshKey = 0 }: Props) {

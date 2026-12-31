@@ -1,3 +1,4 @@
+import { metaTemplateForLocale, outboundFor } from '@/lib/i18n/outbound'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkAuthenticatedPostRouteLimit } from '@/lib/shared/rate-limit'
@@ -71,15 +72,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'WhatsApp לא מוגדר ללקוח' }, { status: 400 })
   }
 
-  const templateName = catalog.resolveMetaName()
-  const bodyParams = parsed.data.params.map((p) => p.trim())
+  const out = await outboundFor(admin, auth.ctx.clientId, { phone })
+  const tpl = metaTemplateForLocale(catalog.resolveMetaName(), out.locale)
+  if (!tpl) {
+    return NextResponse.json(
+      { error: 'אין עדיין תבנית Meta מאושרת בשפת הנמען. אפשר לשלוח הודעה חופשית כשהנמען כותב, או לפנות ב-SMS.', code: 'WA_TEMPLATE_LANGUAGE' },
+      { status: 409 }
+    )
+  }
+  const templateName = tpl.name
+  const bodyParams = parsed.data.params.map((p) => out.t(p.trim()))
 
   const result = await sendWhatsAppTemplateMessageWithCredentials(
     phone,
     templateName,
     bodyParams,
     { phoneNumberId, accessToken },
-    catalog.language,
+    tpl.language,
     { clientId: auth.ctx.clientId }
   )
 

@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * Dashboard — today's calendar only (maintenance list lives on /tasks).
@@ -33,7 +34,7 @@ function localDayBounds(now = new Date()) {
 
 function formatTimeHe(iso: string): string {
   try {
-    return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })
   } catch {
     return ''
   }

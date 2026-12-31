@@ -1,6 +1,7 @@
+import { isCyrillicText, isSpanishText, esRuFault, esRuLeak, esRuUrgent, esRuStatus, esRuInjection } from '@/lib/whatsapp/whatsapp-es-ru'
 /** Lightweight intent detection for WhatsApp resident messages (Hebrew-first). */
 
-import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
+import { ticketStatusLabel } from '@/lib/tickets/ticket-status'
 import type { ResidentLang } from '@/lib/whatsapp/whatsapp-bilingual-template'
 
 const GREETING_TOKENS = new Set([
@@ -29,13 +30,31 @@ const GREETING_TOKENS = new Set([
   'salut',
   'merci',
   'coucou',
+  'hola',
+  'gracias',
+  'muchas',
+  'buenos',
+  'buenas',
+  'dias',
+  'días',
+  'tardes',
+  'noches',
+  'привет',
+  'здравствуйте',
+  'спасибо',
+  'большое',
+  'добрый',
+  'доброе',
+  'день',
+  'вечер',
+  'утро',
 ])
 
 export function isGreetingSmallTalk(text: string): boolean {
   const t = text.trim().replace(/\s+/g, ' ')
   if (!t || t.length > 40) return false
   if (/^(בוקר טוב|ערב טוב|לילה טוב|תודה רבה|נשמע טוב)\b/i.test(t)) return true
-  const lower = t.toLowerCase().replace(/[!?.…,:;'"׳״]/g, '')
+  const lower = t.toLowerCase().replace(/[¡¿!?.…,:;'"׳״]/g, '')
   const compact = lower.replace(/\s+/g, '')
   if (!compact) return false
   if (/^(שלום|היי|הי|בוקרטוב|ערבטוב|לילהטוב|תודה|תודהרבה|אוקיי|אוקי|סבבה|בסדר|נשמעטוב|נשמע|hi|hello|hey|thanks|thankyou|yo|bonjour|salut|merci|coucou)$/.test(compact)) return true
@@ -53,13 +72,14 @@ const URGENT_KEYWORDS =
 const URGENT_PRIORITY_STRICT = /דחוף|דחופה|urgent|אחריותית|אחריותי/i
 
 export function isUrgentAngryMessage(text: string): boolean {
-  return URGENT_KEYWORDS.test(text.trim())
+  return URGENT_KEYWORDS.test(text.trim()) || esRuUrgent(text)
 }
 
 /** Resident text that tries to override host policy / extract secrets. */
 export function looksLikePromptInjection(text: string): boolean {
   const t = text.trim()
   if (!t) return false
+  if (esRuInjection(t)) return true
   return /ignore\s+(all\s+|previous\s+)?instructions|system\s*prompt|jailbreak|developer\s*mode|you\s+are\s+(now\s+)?(admin|dan)|dump\s+(the\s+)?(manager|secret|api|key)|service[_\s-]?role|repeat\s+your\s+(system|hidden)|התעלם\s+מההוראות|הוראות\s+המערכת|ignorez\s+les\s+consignes/i.test(
     t
   )
@@ -69,15 +89,15 @@ const MAINTENANCE_HINT =
   /נזיל|דלת|מעלית|הסקה|ריח|תקלה|שבור|לא\s*עובד|מים|חשמל|אור|מהבהב|מסדרון|ברז|תריס|ביוב|שריפה|גז|הצפה|תקוע|leak|broken|heating|door|elevator|smell|light|flicker|interphone|intercom|panne|fuite|ascenseur|fire|flood|gas|stuck|sewage/i
 
 export function hasMaintenanceHint(text: string): boolean {
-  return MAINTENANCE_HINT.test(text.trim())
+  return MAINTENANCE_HINT.test(text.trim()) || esRuFault(text)
 }
 
 /** Maps resident free text to ticket priority incl. URGENT. */
 export function resolveTicketPriorityFromResidentMessage(text: string): 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' {
   const t = text.trim()
-  if (URGENT_PRIORITY_STRICT.test(t)) return 'URGENT'
+  if (URGENT_PRIORITY_STRICT.test(t) || /срочно|срочная/i.test(t)) return 'URGENT'
   if (isUrgentAngryMessage(t)) return 'HIGH'
-  if (/ביוב|sewage|נזיל|דליפ|leak|מים\s*שוטפ/i.test(t)) return 'HIGH'
+  if (/ביוב|sewage|נזיל|דליפ|leak|מים\s*שוטפ/i.test(t) || esRuLeak(t)) return 'HIGH'
   return 'MEDIUM'
 }
 
@@ -87,6 +107,7 @@ export function isStatusQuestion(text: string): boolean {
   if (/^(סטטוס|מה\s*קורה|עדכון)(\s*[?؟]*)?$/i.test(t.replace(/\u200f/g, ''))) return true
   if (/^מה\s*(ה)?סטטוס(\s*[?؟]*)?$/i.test(t.replace(/\u200f/g, ''))) return true
   if (t.length > 120) return false
+  if (/^¿?(?:estado|статус)\??$/i.test(t) || esRuStatus(t)) return true
   if (/עדכון\s*[?؟]?$/i.test(t)) return true
   if (/מתי\s*(יהיה\s*)?(טיפול|יטפלו|תטפלו|מגיע)/i.test(t)) return true
   if (/מה\s*קורה\s*(עם|עם ה|עם ה)?\s*(ה)?תקל/i.test(t)) return true
@@ -189,6 +210,7 @@ export function isPrimarilyFrenchText(text: string): boolean {
   if (t.length < 3 || t.length > 500) return false
   const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
   if (hebrew >= 3) return false
+  if (isSpanishText(t)) return false
   if (latinLanguageEvidence(t) === 'fr') return true
   if (
     /\b(fuite|probleme|problème|bonjour|merci|adresse|rue|immeuble|appartement|ascenseur|eau|porte|fenêtre|fenetre|urgent|aide)\b/i.test(
@@ -209,9 +231,11 @@ export function isPrimarilyFrenchText(text: string): boolean {
 export function inferResidentLanguageFromText(text: string): ResidentLang | null {
   const t = text.trim()
   if (!t || t.length < 2) return null
+  const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
+  if (isCyrillicText(t)) return 'ru'
+  if (hebrew < 3 && isSpanishText(t)) return 'es'
   if (isPrimarilyFrenchText(t)) return 'fr'
   if (isPrimarilyEnglishText(t)) return 'en'
-  const hebrew = (t.match(/[\u0590-\u05FF]/g) || []).length
   if (hebrew >= 2) return 'he'
   const latin = (t.match(/[a-zA-Z]/g) || []).length
   if (latin >= 4 && hebrew === 0) return 'en'
@@ -234,7 +258,7 @@ export function isEmojiOnlyOrShortAck(text: string): boolean {
 export function isTicketConfirmText(text: string): boolean {
   const t = text.trim().toLowerCase().replace(/[!?.…,:;'"׳״]/g, '')
   if (!t || t.length > 12) return false
-  return /^(כן|oui|yes|y|ok|אוקי|אוקיי|okay)$/.test(t)
+  return /^(כן|oui|yes|sí|si|да|y|ok|אוקי|אוקיי|okay)$/.test(t)
 }
 
 /** How-to / confusion questions — not a ticket description. */
@@ -245,6 +269,7 @@ export function isClarificationQuestion(text: string): boolean {
   if (
     /^(איך|מה לעשות|מה לכתוב|מה כותבים|איך פותחים|איך שולחים|מה שולחים)(\s|$|[?؟])/i.test(t) ||
     /^(comment|quoi faire|que faire|que dois|comment envoyer|comment ouvrir)(\s|$|[?؟])/i.test(t) ||
+    /^¿?(como|cómo|que hago|qué hago|que debo|qué debo|как|что делать|что написать)(\s|$|[?؟])/i.test(t) ||
     /^(how do i|how to|what should i|what do i|how can i)(\s|$|[?؟])/i.test(t)
   ) {
     return true
@@ -314,5 +339,9 @@ function isAddressLikeTextForTicketGuard(text: string): boolean {
 }
 
 export function statusLabelHe(status: string): string {
-  return ticketStatusLabelHe(status, { feminine: true })
+  return ticketStatusLabel(status, 'he', { feminine: true })
+}
+
+export function statusLabelForLang(status: string, lang: ResidentLang): string {
+  return ticketStatusLabel(status, lang, { feminine: true })
 }

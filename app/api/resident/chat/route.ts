@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server'
 import { requireResidentContext } from '@/lib/resident-portal/context'
 import { handleResidentBotTurn } from '@/lib/resident-portal/bot'
 import type { TicketScope } from '@/lib/resident-portal/types'
+import { ensureRequestLocale } from '@/lib/i18n/request-locale'
 
 export async function POST(req: Request) {
+  const locale = await ensureRequestLocale()
   const auth = await requireResidentContext({ request: req })
   if (!auth.ok) return auth.response
 
@@ -40,6 +42,7 @@ export async function POST(req: Request) {
       tradeCategory:
         typeof body.trade_category === 'string' ? body.trade_category : null,
       sectorId: typeof body.sector_id === 'number' ? body.sector_id : null,
+      locale,
     })
     return NextResponse.json(result)
   } catch (e) {

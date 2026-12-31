@@ -1,3 +1,4 @@
+import { withTenantScope } from '@/lib/i18n/tenant-scope'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLogger } from '@/lib/shared/logging'
 
@@ -55,7 +56,7 @@ export async function runJob(admin: SupabaseClient, job: AutomationJob, handlers
     return 'failed'
   }
   try {
-    const out = await handler(admin, job)
+    const out = await withTenantScope(admin, job.client_id, async () => handler(admin, job))
     if (out?.retryAt) {
       // Deferral is not a failure, so it does not consume an attempt.
       await finish(admin, job, { status: 'pending', run_at: out.retryAt.toISOString(), attempts: Math.max(0, job.attempts - 1) })

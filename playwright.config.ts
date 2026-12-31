@@ -14,6 +14,8 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL,
+    // Existing specs assert Hebrew copy; i18n.spec.ts covers the other languages.
+    locale: 'he-IL',
     trace: 'on-first-retry',
   },
 

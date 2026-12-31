@@ -19,26 +19,34 @@ const add = (kind: Kind, lang: ResidentLang, ...words: string[]) => words.forEac
 add('greet', 'he', 'שלום', 'היי', 'הי', 'בוקר טוב', 'ערב טוב')
 add('greet', 'en', 'hi', 'hello', 'hey')
 add('greet', 'fr', 'bonjour', 'salut', 'coucou')
+add('greet', 'es', 'hola', 'buenos dias', 'buenas tardes')
+add('greet', 'ru', 'привет', 'здравствуйте', 'добрый день')
 add('thanks', 'he', 'תודה', 'תודה רבה')
 add('thanks', 'en', 'thanks', 'thank you')
 add('thanks', 'fr', 'merci')
+add('thanks', 'es', 'gracias')
+add('thanks', 'ru', 'спасибо')
 
-const HELLO: Record<ResidentLang, string> = { he: 'שלום!', en: 'Hello!', fr: 'Bonjour !' }
+const HELLO: Record<ResidentLang, string> = { he: 'שלום!', en: 'Hello!', fr: 'Bonjour !', es: '¡Hola!', ru: 'Здравствуйте!' }
 const HELP: Record<ResidentLang, string> = {
   he: 'איך אפשר לעזור? אפשר לתאר תקלה בשטחים המשותפים או לבקש את הקישור לאזור הדיירים.',
   en: 'How can I help? You can describe a problem in a shared area or ask for the resident-area link.',
   fr: 'Comment puis-je aider ? Vous pouvez décrire une panne dans les parties communes ou demander le lien résidents.',
+  es: '¿En qué puedo ayudar? Puede describir un problema en una zona común o pedir el enlace del área de residentes.',
+  ru: 'Чем могу помочь? Опишите проблему в местах общего пользования или запросите ссылку на кабинет жильца.',
 }
 const WELCOME: Record<ResidentLang, string> = {
   he: 'בשמחה! אם צריך משהו נוסף, אפשר לכתוב כאן.',
   en: "You're welcome! If you need anything else, just write here.",
   fr: 'Avec plaisir ! Si vous avez besoin d’autre chose, écrivez ici.',
+  es: '¡De nada! Si necesita algo más, escríbalo aquí.',
+  ru: 'Пожалуйста! Если нужно что-то ещё, напишите сюда.',
 }
 
 function lookup(text: string) {
   const t = text.trim()
   if (!isControlInput(t) || !isGreetingSmallTalk(t)) return undefined
-  return LIST.get(t.toLowerCase().replace(/[!.]+$/, '').replace(/\s+/g, ' ').trim())
+  return LIST.get(t.toLowerCase().replace(/^¡/, '').replace(/[!.]+$/, '').replace(/\s+/g, ' ').trim())
 }
 
 function copy(kind: Kind, lang: ResidentLang, project: { name: string } | null): string {
@@ -60,7 +68,7 @@ export function fixedSmallTalkDecision(input: {
   const hit = lookup(input.text)
   if (!hit) return null
   // Any other recent exchange may be an open clarification: let the model see it.
-  const langs: ResidentLang[] = ['he', 'en', 'fr']
+  const langs: ResidentLang[] = ['he', 'en', 'fr', 'es', 'ru']
   const ours = new Set(langs.flatMap((l) => [copy('greet', l, input.project), copy('thanks', l, input.project)]))
   if (!input.history.every((h) => (h.role === 'user' ? Boolean(lookup(h.text)) : ours.has(h.text)))) return null
 

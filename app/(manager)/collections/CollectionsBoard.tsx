@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import {
   useCallback,
@@ -95,7 +96,7 @@ type BulkPreviewRow = ResidentOption & { amount: string; selected: boolean }
 function formatDateHe(iso: string | null): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleDateString('he-IL', {
+    return new Date(iso).toLocaleDateString(uiIntlLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

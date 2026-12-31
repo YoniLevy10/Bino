@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 import { useEffect, useState, Suspense, type CSSProperties } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -85,6 +86,7 @@ function PaySuccessInner() {
   return (
     <main dir="rtl" style={styles.shell}>
       <div style={styles.panel}>
+<PageLanguageBar center />
         <p style={styles.brand}>{payload?.client?.name || 'Bino'}</p>
         <h1 style={styles.title}>
           {paid ? 'התשלום התקבל' : pending ? 'בודקים את התשלום…' : 'התשלום התקבל'}

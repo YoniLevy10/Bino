@@ -1,3 +1,4 @@
+import { SEO_GUIDES_EN } from '@/lib/seo/seo-guides-en'
 import type { MetadataRoute } from 'next'
 import { SEO_GUIDES_HE } from '@/lib/seo/seo-guides-he'
 import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
@@ -28,6 +29,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 1,
     },
+    ...(['en', 'fr', 'es', 'ru'] as const).map((locale) => ({
+      url: `${origin}/${locale}`,
+      lastModified,
+      changeFrequency: 'weekly' as const,
+      priority: 0.95,
+    })),
+    ...(['en', 'fr', 'es', 'ru'] as const).flatMap((locale) =>
+      ['contact', 'terms', 'privacy'].map((sub) => ({ url: `${origin}/${locale}/${sub}`, lastModified, changeFrequency: 'monthly' as const, priority: 0.5 }))
+    ),
+    ...['/en/guides', ...SEO_GUIDES_EN.map((g) => `/en/guides/${g.slug}`)].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     ...guides,
     {
       url: `${origin}/developers`,

@@ -7,19 +7,19 @@ struct BinoOpsStripView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                stripButton(title: "דשבורד", systemImage: "house.fill") {
+                stripButton(title: BinoL10n.t("ops.dashboard"), systemImage: "house.fill") {
                     model.navigateToPath("/dashboard")
                 }
-                stripButton(title: "תקלות", systemImage: "wrench.and.screwdriver.fill") {
+                stripButton(title: BinoL10n.t("ops.tickets"), systemImage: "wrench.and.screwdriver.fill") {
                     model.navigateToPath("/tickets")
                     Task { await model.refreshOpsStrip() }
                 }
-                stripButton(title: "צלם", systemImage: "camera.fill") {
+                stripButton(title: BinoL10n.t("ops.camera"), systemImage: "camera.fill") {
                     model.beginCameraForSelectedOrPrompt()
                 }
                 Spacer(minLength: 0)
                 if model.opsTickets.isEmpty == false {
-                    Text("\(model.opsTickets.count) פתוחות")
+                    Text(String(format: BinoL10n.t("ops.openCount"), model.opsTickets.count))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

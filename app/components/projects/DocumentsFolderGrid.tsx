@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import {
   useCallback,
@@ -75,7 +76,7 @@ function formatRelativeHe(iso: string | null): string {
   if (!iso) return 'אין קבצים'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return `עודכן ${d.toLocaleDateString('he-IL')}`
+  return `עודכן ${d.toLocaleDateString(uiIntlLocale())}`
 }
 
 function FolderCardButton({

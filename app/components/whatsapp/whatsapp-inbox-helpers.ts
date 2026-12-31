@@ -1,3 +1,5 @@
+import { formatPhoneUs } from '@/lib/phone/normalize-phone'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import { formatWhatsAppInboxDisplayLabel } from '@/lib/whatsapp/whatsapp-inbox-display'
 import { formatPhoneLocalIl } from '@/lib/sales-leads/phone'
 
@@ -52,7 +54,7 @@ export function waAvatarColor(seed: string): string {
 }
 
 export function waClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 export function waListTime(iso: string): string {
@@ -62,7 +64,7 @@ export function waListTime(iso: string): string {
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return 'אתמול'
-  return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })
+  return date.toLocaleDateString(uiIntlLocale(), { day: 'numeric', month: 'numeric' })
 }
 
 export function waDayLabel(iso: string): string {
@@ -72,11 +74,11 @@ export function waDayLabel(iso: string): string {
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return 'אתמול'
-  return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })
+  return date.toLocaleDateString(uiIntlLocale(), { day: 'numeric', month: 'long' })
 }
 
 export function displayPhone(phone: string): string {
-  return formatPhoneLocalIl(phone) ?? phone
+  return formatPhoneUs(phone) ?? formatPhoneLocalIl(phone) ?? phone
 }
 
 export function formatInboxMessageBody(m: WhatsAppInboxMessage): string {

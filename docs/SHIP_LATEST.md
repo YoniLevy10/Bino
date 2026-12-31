@@ -23,6 +23,14 @@ The iOS shell used to open `https://bino.casa/` (the public marketing site). Pro
 
 Installed TestFlight builds already send user-agent `BinoIOS`. After this ships to Production, those installs are redirected from marketing to `/login` without waiting for a new IPA. The next native build also opens `/dashboard` and reloads ignoring local cache.
 
+## Feature parity in the iOS app
+
+Web changes reach installed apps with Production, but some flows need care inside WKWebView:
+
+- Email verification includes a typed code; links use `buildLoginLink` on `bino.casa`.
+- Generated files go through `saveGeneratedFile`, print documents through `printHtmlInApp`.
+- Build 8 adds native confirm/prompt dialogs, the share sheet, printing, and keeps a link that cold-starts the app. Older builds ignore `window.confirm`.
+
 ## Push checklist (owner said push)
 
 1. Confirm `HEAD` is the intended latest, based on `origin/main` (no leftover side-branch-only work).

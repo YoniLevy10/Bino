@@ -1,3 +1,4 @@
+import { readLocaleCookie } from '@/lib/i18n/runtime'
 import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   if ((await checkRateLimit(admin, `login-link:email:${emailKey}`, 5, HOUR)).isLimited) return limited()
 
   // Sent after responding so timing does not reveal which addresses exist.
-  await runAfterResponse('login-link', () => sendLoginLink(admin, email, safeNextPath(parsed.data.next)), {
+  await runAfterResponse('login-link', () => sendLoginLink(admin, email, safeNextPath(parsed.data.next), readLocaleCookie(req.headers.get('cookie'))), {
     alertOps: true,
     alertTitle: 'שליחת קישור כניסה נכשלה',
   })

@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LoadingButton } from '@/app/components/LoadingButton'
@@ -588,11 +589,11 @@ export function SalesLeadsPanel({ secret }: { secret?: string }) {
               <span>הצעות פתוחות</span>
             </div>
             <div title="פוטנציאל — לא הכנסה בפועל">
-              <strong>₪{fc.potentialSetupFeeIls.toLocaleString('he-IL')}</strong>
+              <strong>₪{fc.potentialSetupFeeIls.toLocaleString(uiIntlLocale())}</strong>
               <span>פוטנציאל הקמה</span>
             </div>
             <div title="פוטנציאל — לא הכנסה בפועל">
-              <strong>₪{fc.potentialMrrIls.toLocaleString('he-IL')}</strong>
+              <strong>₪{fc.potentialMrrIls.toLocaleString(uiIntlLocale())}</strong>
               <span>פוטנציאל MRR</span>
             </div>
             <div>
@@ -940,7 +941,7 @@ export function SalesLeadsPanel({ secret }: { secret?: string }) {
             {runs.map((r) => (
               <li key={r.id}>
                 <span className="sa-runs-main">
-                  {new Date(r.started_at).toLocaleString('he-IL')} · {r.city} · {r.status}
+                  {new Date(r.started_at).toLocaleString(uiIntlLocale())} · {r.city} · {r.status}
                   {typeof r.found_count === 'number' ? ` · נמצאו ${r.found_count}` : ''}
                   {typeof r.created_count === 'number' ? ` · נוצרו ${r.created_count}` : ''}
                 </span>

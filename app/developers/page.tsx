@@ -1,3 +1,6 @@
+import { resolveRequestLocale } from '@/lib/i18n/request-locale'
+import { marketingGuidesHref, marketingHome } from '@/lib/marketing/marketing-routes'
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MarketingAnalytics } from '@/app/components/marketing/MarketingAnalytics'
@@ -20,7 +23,7 @@ import {
 
 const origin = getMarketingSiteOrigin()
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: DEVELOPERS_TITLE_HE,
   description: DEVELOPERS_DESCRIPTION_HE,
   keywords: [
@@ -58,9 +61,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-export default function DevelopersPage() {
+export const generateMetadata = localizedMetadata(baseMetadata)
+
+export default async function DevelopersPage() {
+  const { locale } = await resolveRequestLocale()
+  const guidesHref = marketingGuidesHref(locale)
   const jsonLd = buildDevelopersJsonLd()
-  const whatsappHref = waDemoUrl('he')
+  const whatsappHref = waDemoUrl(locale)
 
   return (
     <>
@@ -69,7 +76,7 @@ export default function DevelopersPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SeoGuideShell backHref="/" backLabel="דף הבית">
+      <SeoGuideShell locale={locale} backHref={marketingHome(locale)} backLabel="דף הבית">
         <div className="bino-guide__article bino-dev" lang="he" dir="rtl">
           <p className="bino-guide__kicker">Open platform · MCP · Partner API</p>
           <h1 className="bino-guide__h1">
@@ -142,19 +149,24 @@ export default function DevelopersPage() {
               target="_blank"
               rel="noopener noreferrer"
               method="whatsapp_demo"
-              locale="he"
+              locale={locale}
               placement="developers"
             >
               לתיאום גישת שותף / הדגמה
             </MarketingLeadLink>
+            {locale === 'he' ? (
+              <>
             <Link className="bino-guide__cta-secondary" href="/guides/mcp-api-binyanim">
               מדריך MCP / API בעברית
             </Link>
             <Link className="bino-guide__cta-secondary" href="/guides/tachzuka-ai-binyanim">
               תחזוקה AI לבניינים
             </Link>
+              </>
+            ) : null}
           </div>
 
+          {locale === 'he' ? (
           <section id="en" className="bino-dev__en" lang="en" dir="ltr" aria-labelledby="dev-en-heading">
             <h2 id="dev-en-heading">{DEVELOPERS_TITLE_EN.replace(' | BINO', '')}</h2>
             <p>
@@ -172,19 +184,24 @@ export default function DevelopersPage() {
               {DEVELOPERS_CAPABILITIES.map((c) => c.titleEn).join(' · ')}.
             </p>
           </section>
+          ) : null}
 
           <nav className="bino-guide__related" aria-label="קישורים נוספים">
             <h2>המשך גילוי</h2>
             <ul>
-              <li>
-                <Link href="/guides">מדריכים לחברות ניהול</Link>
-              </li>
+              {guidesHref ? (
+                <li>
+                  <Link href={guidesHref}>מדריכים לחברות ניהול</Link>
+                </li>
+              ) : null}
               <li>
                 <Link href="/savings-report">דוח חיסכון לדוגמה</Link>
               </li>
-              <li>
-                <Link href="/en">English marketing</Link>
-              </li>
+              {locale === 'he' ? (
+                <li>
+                  <Link href="/en">English marketing</Link>
+                </li>
+              ) : null}
             </ul>
           </nav>
         </div>

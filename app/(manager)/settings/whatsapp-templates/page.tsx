@@ -12,7 +12,6 @@ import {
   WHATSAPP_TEMPLATE_VAR_NAMES,
   WHATSAPP_TEMPLATE_JOURNEY,
   WHATSAPP_TEMPLATE_WHEN_SENT,
-  WHATSAPP_ALL_LANGS_PREVIEW_KEYS,
   SMS_TEMPLATE_KEYS,
   type SmsTemplateKey,
   SMS_TEMPLATE_LABELS,
@@ -31,6 +30,8 @@ import {
   type ResidentLang,
 } from '@/lib/whatsapp/whatsapp-bilingual-template'
 import { toast } from '@/lib/errors/error-handler'
+import { readClientLocale } from '@/lib/i18n/client-locale'
+import { APP_LOCALES, LOCALE_LABELS, dirForLocale } from '@/lib/i18n/locales'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { getIsMobileViewport } from '@/lib/shared/mobile-viewport'
 import { TM } from '@/lib/toast-messages'
@@ -65,16 +66,18 @@ const STEP_COLORS = [
   theme.colors.error,
 ]
 
-const PREVIEW_LANG_TABS: { id: ResidentLang; label: string }[] = [
-  { id: 'he', label: 'עברית' },
-  { id: 'fr', label: 'Français' },
-  { id: 'en', label: 'English' },
-]
+const PREVIEW_LANG_TABS: { id: ResidentLang; label: string }[] = APP_LOCALES.map((id) => ({ id, label: LOCALE_LABELS[id] }))
 
-const LANG_FIELD_STYLES: Record<ResidentLang, CSSProperties> = {
-  he: { borderRight: `4px solid ${theme.colors.primary}` },
-  fr: { borderRight: `4px solid ${theme.colors.navySoft}` },
-  en: { borderRight: `4px solid ${theme.colors.success}` },
+type Defaults = { wa: Record<WhatsAppTemplateKey, string>; sms: Record<SmsTemplateKey, string>; samples: Record<ResidentLang, Record<string, string>> }
+
+function joinParts(p: TrilingualTemplateParts): string {
+  return joinTrilingualTemplate(p.he, p.fr, p.en, p.es, p.ru)
+}
+
+function sampleFor<T extends Record<string, string>>(vars: T, lang: ResidentLang, defaults: Defaults | null): T {
+  const dict = defaults?.samples[lang]
+  if (!dict) return vars
+  return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, dict[v] ?? v])) as T
 }
 
 function buildWaTrilingualFromDrafts(
@@ -119,6 +122,7 @@ export default function WhatsappTemplatesPage() {
   const [smsDrafts, setSmsDrafts] = useState<Record<SmsTemplateKey, string>>(() => ({
     ...SMS_TEMPLATE_EDITOR_DEFAULTS,
   }))
+  const [smsParts, setSmsParts] = useState<Partial<Record<SmsTemplateKey, TrilingualTemplateParts>>>({})
   const [savingKey, setSavingKey] = useState<WhatsAppTemplateKey | null>(null)
   const [smsSavingKey, setSmsSavingKey] = useState<SmsTemplateKey | null>(null)
   const [savingAll, setSavingAll] = useState(false)
@@ -127,24 +131,10 @@ export default function WhatsappTemplatesPage() {
   const [extraDrafts, setExtraDrafts] = useState<Record<string, string>>({})
   const [extraExpandedKeys, setExtraExpandedKeys] = useState<Set<string>>(new Set())
   const [extraSavingKey, setExtraSavingKey] = useState<string | null>(null)
-  const [previewLang, setPreviewLang] = useState<ResidentLang>('he')
-  const waHeRefs = useRef<Partial<Record<WhatsAppTemplateKey, HTMLTextAreaElement | null>>>({})
-  const waFrRefs = useRef<Partial<Record<WhatsAppTemplateKey, HTMLTextAreaElement | null>>>({})
-  const waEnRefs = useRef<Partial<Record<WhatsAppTemplateKey, HTMLTextAreaElement | null>>>({})
-  const waFocusRef = useRef<Partial<Record<WhatsAppTemplateKey, 'he' | 'fr' | 'en'>>>({})
+  const [previewLang, setPreviewLang] = useState<ResidentLang>(() => readClientLocale())
+  const [defaults, setDefaults] = useState<Defaults | null>(null)
+  const waRefs = useRef<Partial<Record<WhatsAppTemplateKey, HTMLTextAreaElement | null>>>({})
   const smsTextareaRefs = useRef<Partial<Record<SmsTemplateKey, HTMLTextAreaElement | null>>>({})
-
-  const setWaHeRef = useCallback((key: WhatsAppTemplateKey) => (el: HTMLTextAreaElement | null) => {
-    waHeRefs.current[key] = el
-  }, [])
-
-  const setWaFrRef = useCallback((key: WhatsAppTemplateKey) => (el: HTMLTextAreaElement | null) => {
-    waFrRefs.current[key] = el
-  }, [])
-
-  const setWaEnRef = useCallback((key: WhatsAppTemplateKey) => (el: HTMLTextAreaElement | null) => {
-    waEnRefs.current[key] = el
-  }, [])
 
   const setSmsRef = useCallback((key: SmsTemplateKey) => (el: HTMLTextAreaElement | null) => {
     smsTextareaRefs.current[key] = el
@@ -174,8 +164,15 @@ export default function WhatsappTemplatesPage() {
           throw error
         }
 
-        const next = { ...WHATSAPP_TEMPLATE_EDITOR_DEFAULTS }
-        const smsNext = { ...SMS_TEMPLATE_EDITOR_DEFAULTS }
+        const loaded = (await fetchWithTimeout('/api/settings/whatsapp-templates')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)) as Defaults | null
+        if (cancelled) return
+        const waDefaults = loaded?.wa ?? WHATSAPP_TEMPLATE_EDITOR_DEFAULTS
+        const smsDefaults = loaded?.sms ?? SMS_TEMPLATE_EDITOR_DEFAULTS
+        setDefaults(loaded)
+        const next = { ...waDefaults }
+        const smsNext = { ...smsDefaults }
         const extras: Record<string, string> = {}
         for (const row of (data || []) as { template_key: string; template_text: string }[]) {
           const k = row.template_key as WhatsAppTemplateKey
@@ -183,16 +180,17 @@ export default function WhatsappTemplatesPage() {
           if (WHATSAPP_TEMPLATE_KEYS.includes(k)) {
             next[k] = mergeTrilingualWithDefaults(
               row.template_text,
-              WHATSAPP_TEMPLATE_EDITOR_DEFAULTS[k]
+              waDefaults[k]
             )
           }
-          else if ((SMS_TEMPLATE_KEYS as readonly string[]).includes(row.template_key)) smsNext[sk] = row.template_text
+          else if ((SMS_TEMPLATE_KEYS as readonly string[]).includes(row.template_key)) smsNext[sk] = mergeTrilingualWithDefaults(row.template_text, smsDefaults[sk])
           else if (row.template_key?.trim()) extras[row.template_key] = row.template_text
         }
         if (!cancelled) {
           setDrafts(next)
           setWaTrilingual(buildWaTrilingualFromDrafts(next))
           setSmsDrafts(smsNext)
+          setSmsParts(Object.fromEntries(SMS_TEMPLATE_KEYS.map((k) => [k, splitTrilingualTemplate(smsNext[k])])))
           setExtraDrafts(extras)
         }
       } catch (e) {
@@ -283,20 +281,17 @@ export default function WhatsappTemplatesPage() {
     const m = {} as Record<WhatsAppTemplateKey, TrilingualTemplateParts>
     for (const k of WHATSAPP_TEMPLATE_KEYS) {
       const vars = whatsAppTemplatePreviewVars(k)
-      const { he, fr, en } = splitTrilingualTemplate(drafts[k] || '')
-      m[k] = {
-        he: interpolateWhatsAppTemplate(he, vars),
-        fr: fr ? interpolateWhatsAppTemplate(fr, vars) : '',
-        en: en ? interpolateWhatsAppTemplate(en, vars) : '',
-      }
+      const parts = splitTrilingualTemplate(drafts[k] || '')
+      m[k] = { ...parts }
+      for (const l of APP_LOCALES) m[k][l] = parts[l] ? interpolateWhatsAppTemplate(parts[l], sampleFor(vars, l, defaults)) : ''
     }
     return m
-  }, [drafts])
+  }, [drafts, defaults])
 
-  function updateWaTrilingual(key: WhatsAppTemplateKey, part: 'he' | 'fr' | 'en', value: string) {
+  function updateWaTrilingual(key: WhatsAppTemplateKey, part: ResidentLang, value: string) {
     setWaTrilingual((prev) => {
       const pair = { ...prev[key], [part]: value }
-      const combined = joinTrilingualTemplate(pair.he, pair.fr, pair.en)
+      const combined = joinTrilingualTemplate(pair.he, pair.fr, pair.en, pair.es, pair.ru)
       setDrafts((d) => ({ ...d, [key]: combined }))
       return { ...prev, [key]: pair }
     })
@@ -305,10 +300,16 @@ export default function WhatsappTemplatesPage() {
   const smsPreviews = useMemo(() => {
     const m: Record<SmsTemplateKey, string> = { ...smsDrafts }
     for (const k of SMS_TEMPLATE_KEYS) {
-      m[k] = interpolateSmsTemplate(smsDrafts[k] || '', SMS_PREVIEW_SAMPLE)
+      m[k] = interpolateSmsTemplate(smsParts[k]?.[previewLang] || '', sampleFor(SMS_PREVIEW_SAMPLE, previewLang, defaults))
     }
     return m
-  }, [smsDrafts])
+  }, [smsDrafts, smsParts, previewLang, defaults])
+
+  function updateSms(key: SmsTemplateKey, value: string) {
+    const parts = { he: '', fr: '', en: '', es: '', ru: '', ...smsParts[key], [previewLang]: value }
+    setSmsParts((prev) => ({ ...prev, [key]: parts }))
+    setSmsDrafts((d) => ({ ...d, [key]: joinParts(parts) }))
+  }
 
   function toggleExpand(key: WhatsAppTemplateKey) {
     setExpandedKeys((prev) => {
@@ -338,7 +339,7 @@ export default function WhatsappTemplatesPage() {
   }
 
   function resetKeyToDefaults(key: WhatsAppTemplateKey) {
-    const def = WHATSAPP_TEMPLATE_EDITOR_DEFAULTS[key]
+    const def = (defaults?.wa ?? WHATSAPP_TEMPLATE_EDITOR_DEFAULTS)[key]
     setDrafts((d) => ({ ...d, [key]: def }))
     setWaTrilingual((prev) => ({ ...prev, [key]: splitTrilingualTemplate(def) }))
     toast.success('הוחזר לברירת מחדל — לחצו שמור כדי לעדכן את המסד')
@@ -346,43 +347,36 @@ export default function WhatsappTemplatesPage() {
 
   function renderWaPreviewBubbles(key: WhatsAppTemplateKey) {
     const parts = previewPairs[key]
-    const showAll = WHATSAPP_ALL_LANGS_PREVIEW_KEYS.includes(key)
-    const langs: { id: ResidentLang; label: string; text: string; dir: 'rtl' | 'ltr' }[] = showAll
-      ? [
-          { id: 'he', label: 'עברית', text: parts.he, dir: 'rtl' },
-          { id: 'fr', label: 'Français', text: parts.fr, dir: 'ltr' },
-          { id: 'en', label: 'English', text: parts.en, dir: 'ltr' },
-        ]
-      : [
-          {
-            id: previewLang,
-            label: PREVIEW_LANG_TABS.find((t) => t.id === previewLang)?.label ?? previewLang,
-            text: parts[previewLang] || parts.he,
-            dir: previewLang === 'he' ? 'rtl' : 'ltr',
-          },
-        ]
+    const langs = [{
+      id: previewLang,
+      label: LOCALE_LABELS[previewLang],
+      text: parts[previewLang],
+      dir: dirForLocale(previewLang),
+    }]
     return langs.map(({ id, label, text, dir }) => (
       <div key={id} style={{ ...styles.waBubble, marginTop: id === langs[0]?.id ? 0 : 8 }}>
-        <span style={styles.waLangTag}>{label}</span>
-        <p style={{ ...styles.waText, direction: dir, textAlign: dir === 'rtl' ? 'right' : 'left' }}>
-          {text || '(לא הוגדר)'}
-        </p>
+        <span style={styles.waLangTag} translate="no">{label}</span>
+        {text ? (
+          <p translate="no" dir={dir} style={{ ...styles.waText, direction: dir, textAlign: dir === 'rtl' ? 'right' : 'left' }}>
+            {text}
+          </p>
+        ) : (
+          <p style={styles.waText}>(לא הוגדר)</p>
+        )}
         <span style={styles.waTime}>14:02</span>
       </div>
     ))
   }
 
   function chip(token: string, key: WhatsAppTemplateKey) {
-    const part = waFocusRef.current[key] ?? 'he'
-    const ref =
-      part === 'he' ? waHeRefs.current[key] : part === 'fr' ? waFrRefs.current[key] : waEnRefs.current[key]
+    const part = previewLang
     const current = waTrilingual[key]?.[part] ?? ''
     return (
       <button
         key={token + key}
         type="button"
         onClick={() =>
-          insertVarAtCursor(ref ?? null, current, token, (next) => updateWaTrilingual(key, part, next))
+          insertVarAtCursor(waRefs.current[key] ?? null, current, token, (next) => updateWaTrilingual(key, part, next))
         }
         style={styles.chip}
       >
@@ -390,6 +384,26 @@ export default function WhatsappTemplatesPage() {
       </button>
     )
   }
+
+  const langTabs = (
+    <div style={styles.previewLangTabs} role="tablist">
+      {PREVIEW_LANG_TABS.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={previewLang === tab.id}
+          translate="no"
+          onClick={() => setPreviewLang(tab.id)}
+          style={{ ...styles.previewLangTab, ...(previewLang === tab.id ? styles.previewLangTabActive : {}) }}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+  const editDir = dirForLocale(previewLang)
+  const editStyle: CSSProperties = { ...styles.textarea, direction: editDir, textAlign: editDir === 'rtl' ? 'right' : 'left' }
 
   return (
     <>
@@ -420,30 +434,13 @@ export default function WhatsappTemplatesPage() {
         )}
 
         <p style={styles.editHint}>
-          כל הודעת WhatsApp/SMS מהמערכת ניתנת לעריכה כאן. אחרי שמירה — הטקסט השמור נשלח לדיירים.
-          לרוב התבניות: הדייר מקבל <strong>רק את השפה שבחר</strong> (עברית / צרפתית / אנגלית) — השתמשו
-          ב«תצוגה מקדימה לפי שפה» למטה. חריג: <code style={styles.inlineCode}>choose_language</code>{' '}
-          מציג את שלוש השפות יחד לפני הבחירה.
+          כל הודעת WhatsApp/SMS מהמערכת ניתנת לעריכה כאן, בכל אחת מחמש השפות. כל נמען מקבל את ההודעה בשפה שלו בלבד.
         </p>
 
         {!loading ? (
           <div style={styles.previewLangBar}>
-            <span style={styles.previewLangLabel}>תצוגה מקדימה לפי שפה (מה שהדייר יראה):</span>
-            <div style={styles.previewLangTabs}>
-              {PREVIEW_LANG_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setPreviewLang(tab.id)}
-                  style={{
-                    ...styles.previewLangTab,
-                    ...(previewLang === tab.id ? styles.previewLangTabActive : {}),
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <span style={styles.previewLangLabel}>שפת התבניות:</span>
+            {langTabs}
           </div>
         ) : null}
 
@@ -482,13 +479,14 @@ export default function WhatsappTemplatesPage() {
                       <div style={styles.previewStrip}>
                         <div style={styles.smsChrome}>
                           <div style={styles.smsBubble}>
-                            <p style={styles.smsText}>{smsPreviews[key]}</p>
+                            <p style={{ ...styles.smsText, direction: editDir, textAlign: editStyle.textAlign }} translate="no" dir={editDir}>{smsPreviews[key]}</p>
                           </div>
                         </div>
                       </div>
 
                       {isOpen && (
                         <div style={styles.editPanel}>
+                          {langTabs}
                           <div style={styles.chipsRow}>
                             <span style={styles.chipsLabel}>הוספת משתנה:</span>
                             {SMS_TEMPLATE_VAR_NAMES.map((v) => (
@@ -496,8 +494,8 @@ export default function WhatsappTemplatesPage() {
                                 key={v + key}
                                 type="button"
                                 onClick={() =>
-                                  insertVarAtCursor(smsTextareaRefs.current[key] ?? null, smsDrafts[key] || '', `{{${v}}}`, (next) =>
-                                    setSmsDrafts((d) => ({ ...d, [key]: next }))
+                                  insertVarAtCursor(smsTextareaRefs.current[key] ?? null, smsParts[key]?.[previewLang] || '', `{{${v}}}`, (next) =>
+                                    updateSms(key, next)
                                   )
                                 }
                                 style={styles.chip}
@@ -508,11 +506,13 @@ export default function WhatsappTemplatesPage() {
                           </div>
                           <textarea
                             ref={setSmsRef(key)}
-                            dir="rtl"
-                            value={smsDrafts[key] || ''}
-                            onChange={(e) => setSmsDrafts((d) => ({ ...d, [key]: e.target.value }))}
+                            dir={editDir}
+                            translate="no"
+                            aria-label={LOCALE_LABELS[previewLang]}
+                            value={smsParts[key]?.[previewLang] || ''}
+                            onChange={(e) => updateSms(key, e.target.value)}
                             rows={6}
-                            style={styles.textarea}
+                            style={editStyle}
                           />
                           <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
                             <Button
@@ -576,58 +576,26 @@ export default function WhatsappTemplatesPage() {
                         {/* Edit panel — only when expanded */}
                         {isOpen && (
                           <div style={styles.editPanel}>
+                            {langTabs}
                             <div style={styles.chipsRow}>
-                              <span style={styles.chipsLabel}>הוספת משתנה (לשדה בפוקוס):</span>
+                              <span style={styles.chipsLabel}>הוספת משתנה:</span>
                               {WHATSAPP_TEMPLATE_VAR_NAMES.map((v) => chip(`{{${v}}}`, key))}
                             </div>
                             {key === 'resident_prompt' ? (
                               <p style={styles.varHint}>
                                 הודעה קצרה כשהבניין כבר זוהה — הדייר רק מתאר את הבעיה.
                               </p>
-                            ) : WHATSAPP_ALL_LANGS_PREVIEW_KEYS.includes(key) ? (
-                              <p style={styles.varHint}>
-                                תצוגה מקדימה: שלוש השפות יחד (לפני שהדייר בוחר שפה). אחרי הבחירה —
-                                רק השדה הרלוונטי.
-                              </p>
                             ) : null}
-                            <div style={{ ...styles.bilingualBlock, ...LANG_FIELD_STYLES.he }}>
-                              <label style={styles.langLabel}>🇮🇱 עברית — נשלח לדייר שבחר עברית</label>
-                              <textarea
-                                ref={setWaHeRef(key)}
-                                dir="rtl"
-                                value={waTrilingual[key]?.he ?? ''}
-                                onFocus={() => { waFocusRef.current[key] = 'he' }}
-                                onChange={(e) => updateWaTrilingual(key, 'he', e.target.value)}
-                                rows={5}
-                                style={styles.textarea}
-                              />
-                            </div>
-                            <div style={{ ...styles.bilingualBlock, ...LANG_FIELD_STYLES.fr }}>
-                              <label style={styles.langLabelEn}>🇫🇷 Français — envoyé si langue = fr</label>
-                              <textarea
-                                ref={setWaFrRef(key)}
-                                dir="ltr"
-                                value={waTrilingual[key]?.fr ?? ''}
-                                onFocus={() => { waFocusRef.current[key] = 'fr' }}
-                                onChange={(e) => updateWaTrilingual(key, 'fr', e.target.value)}
-                                rows={4}
-                                placeholder="Envoyé après l'hébreu dans le même message WhatsApp"
-                                style={{ ...styles.textarea, direction: 'ltr', textAlign: 'left' }}
-                              />
-                            </div>
-                            <div style={{ ...styles.bilingualBlock, ...LANG_FIELD_STYLES.en }}>
-                              <label style={styles.langLabelEn}>🇬🇧 English — sent when lang = en</label>
-                              <textarea
-                                ref={setWaEnRef(key)}
-                                dir="ltr"
-                                value={waTrilingual[key]?.en ?? ''}
-                                onFocus={() => { waFocusRef.current[key] = 'en' }}
-                                onChange={(e) => updateWaTrilingual(key, 'en', e.target.value)}
-                                rows={4}
-                                placeholder="Sent after French in the same WhatsApp message"
-                                style={{ ...styles.textarea, direction: 'ltr', textAlign: 'left' }}
-                              />
-                            </div>
+                            <textarea
+                              ref={(el) => { waRefs.current[key] = el }}
+                              dir={editDir}
+                              translate="no"
+                              aria-label={LOCALE_LABELS[previewLang]}
+                              value={waTrilingual[key]?.[previewLang] ?? ''}
+                              onChange={(e) => updateWaTrilingual(key, previewLang, e.target.value)}
+                              rows={5}
+                              style={editStyle}
+                            />
                             <div style={{ display: 'flex', justifyContent: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                               <Button
                                 variant="primary"
@@ -685,7 +653,7 @@ export default function WhatsappTemplatesPage() {
                           {isOpen ? (
                             <div style={styles.editPanel}>
                               <textarea
-                                dir="rtl"
+                                dir="auto"
                                 value={extraDrafts[key] || ''}
                                 onChange={(e) => setExtraDrafts((d) => ({ ...d, [key]: e.target.value }))}
                                 rows={6}

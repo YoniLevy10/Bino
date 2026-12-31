@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 /**
  * Client-level bank OS — business account for the whole tenant (not per building).
@@ -8,6 +9,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import Link from 'next/link'
+import { formatTenantMoney } from '@/lib/i18n/tenant-money'
 import {
   fetchWithTimeout,
   LONG_RUNNING_FETCH_TIMEOUT_MS,
@@ -84,7 +86,7 @@ type MerchantRow = {
 }
 
 function formatIls(n: number): string {
-  return `₪${n.toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+  return formatTenantMoney(n)
 }
 
 /** Financy receivables amounts are minor units (agorot). */
@@ -95,7 +97,7 @@ function formatMinorIls(minor: number): string {
 function formatSyncedAt(iso: string | undefined | null): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleString('he-IL', {
+    return new Date(iso).toLocaleString(uiIntlLocale(), {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',

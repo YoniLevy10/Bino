@@ -1,3 +1,5 @@
+import { outboundCopy } from '@/lib/i18n/outbound'
+import { ensureRequestLocale } from '@/lib/i18n/request-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { sendWhatsAppTextMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
@@ -76,7 +78,7 @@ export async function POST(req: Request) {
       phoneNumberId,
       accessToken,
       waTo,
-      `✅ בדיקת חיבור מהמערכת — ${(client as { name?: string | null }).name || 'המערכת'}`
+      outboundCopy(await ensureRequestLocale(), `✅ בדיקת חיבור מהמערכת — ${(client as { name?: string | null }).name || 'המערכת'}`)
     )
     if (!sent) {
       return NextResponse.json({ error: 'שליחת וואטסאפ נכשלה — בדקו לוגים', requestId }, { status: 502 })

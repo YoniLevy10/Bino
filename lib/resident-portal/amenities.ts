@@ -1,3 +1,4 @@
+import { tenantTimezone } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ResidentPortalMembershipView } from '@/lib/resident-portal/types'
 import { jerusalemTodayParts } from '@/lib/resident-portal/jerusalem-time'
@@ -27,7 +28,7 @@ export async function listAmenitiesForMembership(
   admin: SupabaseClient,
   membership: ResidentPortalMembershipView
 ): Promise<AmenityTodayHours[]> {
-  const { dateStr, dayOfWeek } = jerusalemTodayParts()
+  const { dateStr, dayOfWeek } = jerusalemTodayParts(new Date(), await tenantTimezone(admin, membership.client_id))
 
   const { data, error } = await admin
     .from('project_amenities')

@@ -1,4 +1,7 @@
 'use client'
+import { readClientLocale } from '@/lib/i18n/client-locale'
+import { contentNeedsTranslation } from '@/lib/i18n/locales'
+import { uiCountry, uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
@@ -318,7 +321,7 @@ export function TicketDetailDrawer({
   const priority = (onPriorityChange ? draftPriority : selectedTicket?.priority) || selectedTicket?.priority || ''
   const priorityLabel = PRIORITY_OPTIONS.find((o) => o.value === priority)?.label
   const descriptionText = (descriptionReadOnly ? selectedTicket?.description : draftDescription) || ''
-  const needsTranslation = /[A-Za-zÀ-ÿЀ-ӿ؀-ۿ]{3,}/.test(descriptionText)
+  const needsTranslation = contentNeedsTranslation(descriptionText, readClientLocale())
   const assignedName = draftWorkerId ? workersMap[draftWorkerId] : ''
 
   const badges = selectedTicket ? (
@@ -396,12 +399,12 @@ export function TicketDetailDrawer({
               onClick={() => void translateDescriptionInternal()}
               style={styles.linkButton}
             >
-              תרגם לעברית
+              תרגם לשפה שלי
             </Button>
           ) : null}
         </div>
         {descriptionReadOnly ? (
-          <p style={styles.descriptionText}>{selectedTicket.description || '—'}</p>
+          <p style={styles.descriptionText} translate="no" dir="auto">{selectedTicket.description || '—'}</p>
         ) : (
           <textarea
             value={draftDescription}
@@ -414,7 +417,7 @@ export function TicketDetailDrawer({
         {translation ? (
           <div style={styles.translationBox}>
             <div style={styles.translationLabel}>תרגום</div>
-            {translation}
+            <span translate="no">{translation}</span>
           </div>
         ) : null}
       </section>
@@ -509,7 +512,7 @@ export function TicketDetailDrawer({
           <dt style={styles.drawerLabel}>נפתחה</dt>
           <dd style={styles.drawerValue}>
             {selectedTicket.created_at
-              ? new Date(selectedTicket.created_at).toLocaleDateString('he-IL', {
+              ? new Date(selectedTicket.created_at).toLocaleDateString(uiIntlLocale(), {
                   day: 'numeric',
                   month: 'long',
                   hour: '2-digit',
@@ -573,7 +576,7 @@ export function TicketDetailDrawer({
                   onClick={() => void translateDescriptionInternal()}
                   style={styles.secondaryAction}
                 >
-                  תרגם לעברית
+                  תרגם לשפה שלי
                 </Button>
               )}
               {showRecover && (
@@ -636,9 +639,11 @@ export function TicketDetailDrawer({
                   professionals={professionals}
                   onForwarded={onTicketForwarded}
                 />
-                <div id="ticket-midrag-block">
-                  <TicketMidragBlock ticketId={selectedTicket.id} isMobile={isMobile} />
-                </div>
+                {uiCountry() === 'IL' ? (
+                  <div id="ticket-midrag-block">
+                    <TicketMidragBlock ticketId={selectedTicket.id} isMobile={isMobile} />
+                  </div>
+                ) : null}
               </>
             )}
 
@@ -683,7 +688,7 @@ export function TicketDetailDrawer({
               <div style={styles.logHeader}>
                 <span style={styles.logAction}>{formatLogTitle(log.action_type)}</span>
                 <span style={styles.logTime}>
-                  {new Date(log.created_at).toLocaleDateString('he-IL', {
+                  {new Date(log.created_at).toLocaleDateString(uiIntlLocale(), {
                     day: 'numeric',
                     month: 'short',
                     hour: '2-digit',

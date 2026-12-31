@@ -1,3 +1,4 @@
+import { tenantTimezone } from '@/lib/i18n/recipient-locale'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { sanitizeId } from '@/lib/api-validation'
@@ -50,11 +51,13 @@ export async function GET(req: NextRequest) {
     if (error) return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 })
 
     const { isMaintenanceTaskForToday } = await import('@/lib/maintenance/maintenance-task-day')
+    const timeZone = todayOnly ? await tenantTimezone(admin, worker.client_id) : undefined
     const tasks = (data || []).filter((row) =>
       todayOnly
         ? isMaintenanceTaskForToday({
             dueAt: (row as { due_at?: string | null }).due_at,
             status: (row as { status: string }).status,
+            timeZone,
           })
         : true
     )

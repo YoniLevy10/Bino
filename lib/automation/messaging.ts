@@ -1,3 +1,5 @@
+import { outboundFor, type OutboundLocale } from '@/lib/i18n/outbound'
+import { withTenantScope } from '@/lib/i18n/tenant-scope'
 import { createHmac, randomUUID, timingSafeEqual } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
@@ -103,11 +105,12 @@ export function publicLink(path: string): string {
 /** 019SMS rejects emoji and some symbols. */
 export function toSmsText(s: string): string {
   return s
-    .replace(/₪/g, 'ש"ח')
+    .replace(/₪/g, /[\u05d0-\u05ea]/.test(s) ? 'ש"ח' : 'ILS')
     .replace(/[־–—]/g, '-')
     .replace(/[״“”]/g, '"')
     .replace(/[׳‘’]/g, "'")
-    .replace(/[^\n\x20-\x7E\u0590-\u05FF]/g, '')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/[^\n\x20-\x7E\u0590-\u05FF\u00c0-\u024f\u0400-\u04ff¡¿«»№]/g, '')
     .trim()
 }
 
@@ -153,7 +156,22 @@ export async function setOptOut(admin: SupabaseClient, clientId: string, phone: 
  * Send one automation message: WhatsApp first, SMS as fallback.
  * The dedupe key guarantees a single delivery per logical message.
  */
+const audienceOf = (a: string) => (a === 'resident' ? 'resident' : a === 'worker' ? 'worker' : undefined)
+
+function localizeMessage(out: OutboundLocale, input: AutomationMessageInput) {
+  const tpl: AutomationTemplate = AUTOMATION_TEMPLATES[input.template]
+  const params = input.params.map((p) => out.t(p))
+  const body = out.locale !== 'he'
+    ? out.t(tpl.body).replace(/\{\{(\d+)\}\}/g, (_, n) => params[Number(n) - 1] ?? '')
+    : out.t(renderTemplate(input.template, input.params))
+  return { params, body }
+}
+
 export async function sendAutomationMessage(admin: SupabaseClient, input: AutomationMessageInput): Promise<SendResult> {
+  return withTenantScope(admin, input.clientId, () => deliver(admin, input))
+}
+
+async function deliver(admin: SupabaseClient, input: AutomationMessageInput): Promise<SendResult> {
   const phone = normalizePhone(input.phone.trim())
   if (!phone || phone.length < 9) return { ok: false, status: 'failed', error: 'מספר טלפון לא תקין' }
   const settings = await loadSettings(admin, input.clientId)
@@ -175,12 +193,14 @@ export async function sendAutomationMessage(admin: SupabaseClient, input: Automa
 
   const id = randomUUID()
   const tpl: AutomationTemplate = AUTOMATION_TEMPLATES[input.template]
-  const options: ReplyOption[] =
+  const out = await outboundFor(admin, input.clientId, { phone, audience: audienceOf(input.audience) })
+  const options: ReplyOption[] = (
     input.reply?.options ?? (input.reply ? (tpl.buttons ?? []).map((label, i) => ({ key: `o${i}`, label })) : [])
-  const body = renderTemplate(input.template, input.params)
-  let sms = toSmsText(input.smsBody ?? body)
+  ).map((o) => ({ ...o, label: out.t(o.label) }))
+  const { params, body } = localizeMessage(out, input)
+  let sms = toSmsText(input.smsBody ? out.t(input.smsBody) : body)
   const replyLink = input.reply && options.length ? publicLink(`/pay/reply/${replyLinkToken(id)}`) : null
-  if (replyLink) sms += `\nלמענה: ${replyLink}`
+  if (replyLink) sms += `\n${toSmsText(out.t(`למענה: ${replyLink}`))}`
 
   const { data: claimed, error } = await admin
     .from('automation_messages')
@@ -222,7 +242,8 @@ export async function sendAutomationMessage(admin: SupabaseClient, input: Automa
       phone,
       textBody: body,
       templateName: approved ?? '',
-      templateParams: input.params.map((p, i) => (replyLink && i === tpl.linkParam ? replyLink : p.replace(/\s+/g, ' ').trim().slice(0, 300) || '-')),
+      recipientLocale: out.locale,
+      templateParams: params.map((p, i) => (replyLink && i === tpl.linkParam ? replyLink : p.replace(/\s+/g, ' ').trim().slice(0, 300) || '-')),
       creds: { phoneNumberId: ch.whatsapp_phone_number_id, accessToken: ch.whatsapp_access_token },
       persistOutbound: true,
       outboundSource: 'automation',
@@ -305,6 +326,8 @@ export async function askInSession(
   if (!ch.whatsapp_phone_number_id || !ch.whatsapp_access_token) return false
   const id = randomUUID()
   const phone = normalizePhone(input.phone)
+  const out = await outboundFor(admin, input.clientId, { phone, audience: audienceOf(input.audience) })
+  input = { ...input, body: out.t(input.body), options: input.options.map((o) => ({ ...o, label: out.t(o.label) })) }
   const { error } = await admin.from('automation_messages').insert({
     id,
     client_id: input.clientId,
@@ -325,6 +348,7 @@ export async function askInSession(
     clientId: input.clientId,
     phone,
     textBody: input.body,
+    recipientLocale: out.locale,
     templateName: '',
     templateParams: [],
     creds: { phoneNumberId: ch.whatsapp_phone_number_id, accessToken: ch.whatsapp_access_token },

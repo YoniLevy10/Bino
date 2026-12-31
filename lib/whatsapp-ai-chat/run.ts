@@ -1,3 +1,5 @@
+import { regionalNotice } from '@/lib/whatsapp/whatsapp-regional-notice'
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Opt-in WhatsApp chatbot for one client.
  * Replies, attaches a server-built resident-portal link, or hands a
@@ -349,13 +351,13 @@ function formatBuildingChoices(projects: ProjectRow[], lang: ResidentLang): stri
       ? 'Plusieurs immeubles correspondent :'
       : lang === 'en'
         ? 'Several buildings match:'
-        : 'נמצאו כמה בניינים:'
+        : hostCopy(lang, 'נמצאו כמה בניינים:')
   const tail =
     lang === 'fr'
       ? "Répondez avec le nom de l'immeuble."
       : lang === 'en'
         ? 'Reply with the building name.'
-        : 'השיבו עם שם הבניין.'
+        : hostCopy(lang, 'השיבו עם שם הבניין.')
   return `${head}\n${lines.join('\n')}\n${tail}`
 }
 
@@ -466,7 +468,7 @@ export async function runClientWhatsAppAiChat(
         phoneTail: from.slice(-4),
       })
     }
-    await sendTextRaw(sanitized.text)
+    await sendTextRaw(await regionalNotice(supabaseAdmin, clientId, sanitized.text))
   }
 
   const text = textBody.trim()
@@ -658,7 +660,7 @@ export async function runClientWhatsAppAiChat(
 
   if (turn.kind === 'ticket_status') {
     try {
-      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from)
+      const lines = await loadOpenTicketsStatusLines(supabaseAdmin, clientId, from, 5, turn.language)
       await sendText(formatOpenTicketsStatusReply(lines, turn.language), turn.language)
       await rememberLanguage(supabaseAdmin, clientId, from, turn.language, null)
     } catch (e) {
@@ -718,7 +720,7 @@ export async function runClientWhatsAppAiChat(
           ? 'Erreur technique. Réessayez dans un instant.'
           : turn.language === 'en'
             ? 'Technical error. Please try again in a moment.'
-            : 'תקלה טכנית. נסו שוב עוד רגע.',
+            : hostCopy(turn.language, 'תקלה טכנית. נסו שוב עוד רגע.'),
         turn.language
       )
     } catch (e) {

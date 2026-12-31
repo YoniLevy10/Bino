@@ -2,6 +2,9 @@
 
 import type { CSSProperties } from 'react'
 import { theme } from '@/app/components/ui/theme'
+import { readClientLocale } from '@/lib/i18n/client-locale'
+import { dirForLocale } from '@/lib/i18n/locales'
+import { translate } from '@/lib/i18n/messages'
 
 type Props = {
   title?: string
@@ -17,33 +20,37 @@ type Props = {
  * No stack traces, no technical dumps.
  */
 export function RouteErrorFallback({
-  title = 'משהו השתבש',
-  message = 'לא הצלחנו לטעון את המסך. אפשר לנסות שוב או לחזור ללוח הבקרה.',
+  title,
+  message,
   onRetry,
   showDashboardLink = true,
   linkAsAnchor = false,
 }: Props) {
+  const locale = readClientLocale()
+  const dir = dirForLocale(locale)
+  const resolvedTitle = title ?? translate(locale, 'chrome.errorTitle')
+  const resolvedMessage = message ?? translate(locale, 'chrome.errorBody')
   return (
-    <main dir="rtl" style={shellStyle} role="alert">
-      <div style={cardStyle}>
+    <main dir={dir} style={shellStyle} role="alert">
+      <div style={{ ...cardStyle, textAlign: dir === 'rtl' ? 'right' : 'left' }}>
         <p style={brandStyle}>BINO</p>
-        <h1 style={titleStyle}>{title}</h1>
-        <p style={msgStyle}>{message}</p>
+        <h1 style={titleStyle}>{resolvedTitle}</h1>
+        <p style={msgStyle}>{resolvedMessage}</p>
         <div style={actionsStyle}>
           {onRetry ? (
             <button type="button" onClick={onRetry} style={primaryBtnStyle}>
-              נסה שוב
+              {translate(locale, 'chrome.errorRetry')}
             </button>
           ) : null}
           {showDashboardLink ? (
             linkAsAnchor ? (
               <a href="/dashboard" style={secondaryBtnStyle}>
-                חזרה ללוח הבקרה
+                {translate(locale, 'chrome.errorDashboard')}
               </a>
             ) : (
               // eslint-disable-next-line @next/next/no-html-link-for-pages -- works inside error.tsx without Link context
               <a href="/dashboard" style={secondaryBtnStyle}>
-                חזרה ללוח הבקרה
+                {translate(locale, 'chrome.errorDashboard')}
               </a>
             )
           ) : null}

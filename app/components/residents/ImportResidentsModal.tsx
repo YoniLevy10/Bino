@@ -1,4 +1,7 @@
 'use client'
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
+import { getRuntimeLocale, getRuntimeTenant } from '@/lib/i18n/runtime'
+import { residentsImportTemplate } from '@/lib/i18n/import-template'
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button, theme } from '../ui'
@@ -273,14 +276,9 @@ export function ImportResidentsModal({
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
-                const csv = 'שם מלא,טלפון,דירה,קוד בניין\nישראל ישראלי,0501234567,12,BMK1\n'
+                const csv = residentsImportTemplate(getRuntimeLocale(), getRuntimeTenant().country)
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = 'bino-residents-template.csv'
-                a.click()
-                URL.revokeObjectURL(url)
+                saveGeneratedFile(blob, 'bino-residents-template.csv')
               }}
               style={{
                 marginTop: 8,

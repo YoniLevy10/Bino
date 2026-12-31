@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import type { UsageAnalyticsReport } from '@/lib/usage-analytics'
 import { addJsonSheet, createWorkbook, downloadExcelWorkbook } from '@/lib/excel/excel-workbook'
 import { exportDateSuffix } from '@/lib/shared/export-filename'
@@ -17,7 +18,7 @@ export function usageAnalyticsExportFilename(lookbackDays: number, date = new Da
 export async function downloadUsageAnalyticsExcel(report: UsageAnalyticsReport): Promise<string> {
   const metaRows = [
     {
-      'הופק בתאריך': new Date(report.generated_at).toLocaleString('he-IL'),
+      'הופק בתאריך': new Date(report.generated_at).toLocaleString(uiIntlLocale()),
       'חלון ימים': report.lookback_days,
       'מספר לקוחות': report.client_count,
       'page views זמין': report.page_views.available ? 'כן' : 'לא',
@@ -57,7 +58,7 @@ export async function downloadUsageAnalyticsExcel(report: UsageAnalyticsReport):
       מזהה: c.client_id,
       מסלול: c.plan_tier ?? '',
       'תקלה אחרונה': c.last_ticket_at
-        ? new Date(c.last_ticket_at).toLocaleDateString('he-IL')
+        ? new Date(c.last_ticket_at).toLocaleDateString(uiIntlLocale())
         : '',
       'פיצרים פעילים': c.active_features.join(', '),
       'תוספים בלי שימוש': c.unused_enabled_addons.join(', '),

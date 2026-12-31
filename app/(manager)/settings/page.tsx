@@ -1,4 +1,7 @@
 'use client'
+import { SmsRegionNotice } from '@/app/components/SmsRegionNotice'
+import { APP_LOCALES, LOCALE_LABELS, normalizeAppLocale } from '@/lib/i18n/locales'
+import { US_TIMEZONES, normalizeTenantLocale } from '@/lib/i18n/tenant-locale'
 
 /**
  * Settings: Next.js 16 / React 19 / TypeScript / Supabase / inline CSS (theme from ui), RTL Hebrew UI.
@@ -111,6 +114,11 @@ function SettingsPageInner() {
 
   const [managerPhone, setManagerPhone] = useState('')
   const [defaultWorkerPhone, setDefaultWorkerPhone] = useState('')
+  const [preferredLanguage, setPreferredLanguage] = useState('he')
+  const [tenantCountry, setTenantCountry] = useState<'IL' | 'US'>('IL')
+  const [tenantCurrency, setTenantCurrency] = useState<'ILS' | 'USD'>('ILS')
+  const [tenantTimezone, setTenantTimezone] = useState('Asia/Jerusalem')
+  const [savedRegion, setSavedRegion] = useState<{ language: string; region: string | null }>({ language: 'he', region: null })
   const [smsSenderName, setSmsSenderName] = useState('')
   const [smsOnOpen, setSmsOnOpen] = useState(true)
   const [smsOnClose, setSmsOnClose] = useState(true)
@@ -240,6 +248,13 @@ function SettingsPageInner() {
 
     setManagerPhone(row.manager_phone || '')
     setDefaultWorkerPhone(row.default_worker_phone || '')
+    const language = normalizeAppLocale(row.preferred_language)
+    const region = normalizeTenantLocale(row)
+    setPreferredLanguage(language)
+    setTenantCountry(region.country)
+    setTenantCurrency(region.currency)
+    setTenantTimezone(region.timezone)
+    setSavedRegion({ language, region: row.country ? `${region.country}|${region.currency}|${region.timezone}` : null })
     setSmsSenderName(row.sms_sender_name || '')
     setSmsOnOpen(row.sms_on_ticket_open !== false)
     setSmsOnClose(row.sms_on_ticket_close !== false)
@@ -402,9 +417,12 @@ function SettingsPageInner() {
     setSavingGeneral(true)
     await asyncHandler(
       async () => {
+        const regionChanged = savedRegion.region !== null && savedRegion.region !== `${tenantCountry}|${tenantCurrency}|${tenantTimezone}`
         const payload = {
           manager_phone: managerPhone.trim() || null,
           default_worker_phone: defaultWorkerPhone.trim() || null,
+          ...(preferredLanguage !== savedRegion.language ? { preferred_language: preferredLanguage } : {}),
+          ...(regionChanged ? { country: tenantCountry, currency: tenantCurrency, timezone: tenantTimezone } : {}),
         }
         const res = await fetchWithTimeout(
           '/api/settings/update',
@@ -418,6 +436,11 @@ function SettingsPageInner() {
         const json = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error((json as { error?: string }).error || 'שמירה נכשלה')
         toast.success(TM.settingsSaved)
+        if (regionChanged) {
+          // Currency, timezone and phone rules are resolved per page load.
+          window.location.reload()
+          return true
+        }
         await load()
         return true
       },
@@ -433,6 +456,7 @@ function SettingsPageInner() {
     }
     const senderTrimmed = smsSenderName.trim()
     if (
+      tenantCountry === 'IL' &&
       senderTrimmed &&
       !/^(\+?972|0)?5\d{8}$/.test(senderTrimmed.replace(/[\s-]/g, ''))
     ) {
@@ -443,7 +467,7 @@ function SettingsPageInner() {
     await asyncHandler(
       async () => {
         const payload = {
-          sms_sender_name: senderTrimmed || null,
+          ...(tenantCountry === 'IL' ? { sms_sender_name: senderTrimmed || null } : {}),
           sms_on_ticket_open: smsOnOpen,
           sms_on_ticket_close: smsOnClose,
           wa_notify_resident_on_status_change: waOnStatusChange,
@@ -1068,6 +1092,47 @@ function SettingsPageInner() {
                     </div>
                   </div>
                   <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>שפה ואזור</label>
+                    <p style={styles.fieldHint}>ברירת המחדל של הממשק, המטבע ואזור הזמן לחברה.</p>
+                    <label style={styles.formLabel} htmlFor="tenant-language">שפת ברירת מחדל</label>
+                    <select id="tenant-language" value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)} style={styles.input}>
+                      {APP_LOCALES.map((l) => (
+                        <option key={l} value={l} translate="no">{LOCALE_LABELS[l]}</option>
+                      ))}
+                    </select>
+                    {savedRegion.region !== null ? (
+                      <>
+                        <label style={{ ...styles.formLabel, marginTop: 12 }} htmlFor="tenant-country">מדינה</label>
+                        <select
+                          id="tenant-country"
+                          value={tenantCountry}
+                          onChange={(e) => {
+                            const next = normalizeTenantLocale({ country: e.target.value })
+                            setTenantCountry(next.country)
+                            setTenantCurrency(next.currency)
+                            setTenantTimezone(next.timezone)
+                          }}
+                          style={styles.input}
+                        >
+                          <option value="IL">ישראל</option>
+                          <option value="US">ארצות הברית</option>
+                        </select>
+                        <label style={{ ...styles.formLabel, marginTop: 12 }} htmlFor="tenant-currency">מטבע</label>
+                        <select id="tenant-currency" value={tenantCurrency} onChange={(e) => setTenantCurrency(e.target.value === 'USD' ? 'USD' : 'ILS')} style={styles.input}>
+                          <option value="ILS">ILS</option>
+                          <option value="USD">USD</option>
+                        </select>
+                        <label style={{ ...styles.formLabel, marginTop: 12 }} htmlFor="tenant-timezone">אזור זמן</label>
+                        <select id="tenant-timezone" value={tenantTimezone} onChange={(e) => setTenantTimezone(e.target.value)} style={styles.input} dir="ltr">
+                          {[...new Set([tenantTimezone, ...(tenantCountry === 'US' ? US_TIMEZONES : ['Asia/Jerusalem'])])].map((tz) => (
+                            <option key={tz} value={tz}>{tz}</option>
+                          ))}
+                        </select>
+                        <SmsRegionNotice show={tenantCountry !== 'IL'} />
+                      </>
+                    ) : null}
+                  </div>
+                  <div style={styles.formGroup}>
                     <label style={styles.formLabel}>טלפון מנהל</label>
                     <input
                       type="tel"
@@ -1104,6 +1169,7 @@ function SettingsPageInner() {
             {activeTab === 'notifications' && (
               <Card noPadding>
                 <div style={styles.cardInner}>
+                  <SmsRegionNotice />
                   <label style={styles.checkboxLabel}>
                     <input
                       type="checkbox"
@@ -1148,6 +1214,7 @@ function SettingsPageInner() {
                     כבוי כברירת מחדל — מנהלים מקבלים SMS בלבד (כמו במקור). כשדולק — נשלחת גם הודעת
                     WhatsApp למספר המנהל בנוסף ל-SMS.
                   </p>
+                  {tenantCountry === 'IL' ? (
                   <div style={styles.formGroup}>
                     <label style={styles.formLabel}>מספר שולח SMS — אופציונלי</label>
                     <input
@@ -1170,6 +1237,7 @@ function SettingsPageInner() {
                       </p>
                     )}
                   </div>
+                  ) : null}
                   <div>
                     <label style={styles.formLabel}>
                       {inIosShell ? 'התראות במכשיר' : 'התראות דחיפה (PWA)'}

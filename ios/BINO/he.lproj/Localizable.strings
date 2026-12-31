@@ -1,0 +1,14 @@
+"splash.loading" = "טוען נתונים";
+"offline.title" = "אין חיבור ל-BINO";
+"offline.body" = "בדקו את הרשת ונסו שוב.";
+"offline.retry" = "נסו שוב";
+"ops.dashboard" = "דשבורד";
+"ops.tickets" = "תקלות";
+"ops.camera" = "צלם";
+"ops.openCount" = "%d פתוחות";
+"camera.noTickets" = "אין תקלות פתוחות לצירוף תמונה. פתחו תקלה ואז צלמו.";
+"camera.saveFailed" = "שמירת התמונה נכשלה";
+"camera.attached" = "התמונה צורפה לתקלה";
+"camera.uploadFailed" = "העלאת התמונה נכשלה — בדקו התחברות";
+"dialog.ok" = "אישור";
+"dialog.cancel" = "ביטול";

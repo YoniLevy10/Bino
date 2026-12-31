@@ -1,5 +1,6 @@
 import { matchTicketTopic } from '@/lib/recommendations/topic-keywords'
 import { isIsraeliHoliday, israelParts } from '@/lib/automation/schedule'
+import { uiCountry } from '@/lib/i18n/runtime'
 import { tradeMatches } from '@/lib/automation/trades'
 
 export type WorkerProfile = {
@@ -17,12 +18,12 @@ export type WorkerProfile = {
 export const PROFILE_SELECT = 'worker_id, trades, project_ids, work_days, start_hour, end_hour, max_open, available, on_call'
 
 export function defaultProfile(workerId: string): WorkerProfile {
-  return { worker_id: workerId, trades: [], project_ids: [], work_days: [0, 1, 2, 3, 4], start_hour: 8, end_hour: 17, max_open: 10, available: true, on_call: false }
+  return { worker_id: workerId, trades: [], project_ids: [], work_days: uiCountry() === 'US' ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4], start_hour: 8, end_hour: 17, max_open: 10, available: true, on_call: false }
 }
 
 export function isOnShift(p: WorkerProfile, now = new Date()): boolean {
   const { weekday, hour } = israelParts(now)
-  return p.work_days.includes(weekday) && hour >= p.start_hour && hour < p.end_hour && !isIsraeliHoliday(now)
+  return p.work_days.includes(weekday) && hour >= p.start_hour && hour < p.end_hour && (uiCountry() === 'US' || !isIsraeliHoliday(now))
 }
 
 export type HistoryTicket = {

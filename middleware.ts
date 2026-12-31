@@ -258,6 +258,8 @@ export async function middleware(req: NextRequest) {
     // Public landing social-proof aggregates (no PII) — guests must not get 401.
     pathname === '/api/marketing/public-stats' ||
     pathname === '/en' ||
+    // Localized public marketing pages (no tenant data).
+    /^\/(en|fr|es|ru)(\/|$)/.test(pathname) ||
     pathname === '/guides' ||
     pathname.startsWith('/guides/') ||
     pathname === '/developers' ||

@@ -1,10 +1,14 @@
 'use client'
+import { TranslateContent } from '@/app/components/TranslateContent'
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { useIsMobile } from '@/lib/hooks/use-is-mobile'
-import { ticketStatusLabelHe } from '@/lib/tickets/ticket-status'
+import { ticketStatusLabel } from '@/lib/tickets/ticket-status'
+import { useFormatMoney } from '@/app/components/TenantLocaleContext'
+import { useLocale } from 'next-intl'
+import type { AppLocale } from '@/lib/i18n/locales'
 import {
   ResidentAlert,
   ResidentMuted,
@@ -73,6 +77,8 @@ function shortDescription(text: string | null | undefined): string {
 }
 
 export default function ResidentHomePage() {
+  const formatMoney = useFormatMoney()
+  const locale = useLocale() as AppLocale
   const isMobile = useIsMobile()
   const [data, setData] = useState<HomePayload | null>(null)
   const [error, setError] = useState('')
@@ -133,7 +139,7 @@ export default function ResidentHomePage() {
               className="resident-home-balance-value"
               style={{ ...residentShellStyles.balanceValue, color: '#fff' }}
             >
-              ₪{balance.toLocaleString('he-IL')}
+              {formatMoney(balance)}
             </div>
             {data.nextCharge ? (
               <p className="resident-home-balance-meta">
@@ -163,7 +169,7 @@ export default function ResidentHomePage() {
                 {openTickets.slice(0, 3).map((t) => (
                   <li key={t.id}>
                     <span className="resident-home-ops-ticket">
-                      #{t.ticket_number ?? '—'} · {ticketStatusLabelHe(t.status)}
+                      #{t.ticket_number ?? '—'} · {ticketStatusLabel(t.status, locale)}
                     </span>
                     <span className="resident-home-ops-desc">{shortDescription(t.description)}</span>
                   </li>
@@ -245,6 +251,7 @@ export default function ResidentHomePage() {
             <>
               <div className="resident-home-announcement-title">{data.pinnedAnnouncement.title}</div>
               <p className="resident-home-announcement-body">{data.pinnedAnnouncement.body}</p>
+              <TranslateContent parts={[data.pinnedAnnouncement.title, data.pinnedAnnouncement.body]} />
             </>
           ) : (
             <ResidentMuted>אין הודעות שפורסמו כרגע</ResidentMuted>

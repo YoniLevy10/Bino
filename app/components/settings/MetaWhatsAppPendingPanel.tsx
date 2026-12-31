@@ -1,4 +1,5 @@
 'use client'
+import { APP_LOCALES, LOCALE_LABELS, type AppLocale } from '@/lib/i18n/locales'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { theme } from '../ui'
@@ -11,6 +12,7 @@ import {
 import {
   META_WHATSAPP_TEMPLATE_SPECS,
   formatMetaTemplateSpecForCopy,
+  type MetaTemplateSpec,
 } from '@/lib/whatsapp/meta-whatsapp-template-specs'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
 import { toast } from '@/lib/errors/error-handler'
@@ -90,6 +92,23 @@ export function MetaWhatsAppPendingPanel() {
   const [connectedAccountId, setConnectedAccountId] = useState<string | null>(null)
   const [nameSuffix, setNameSuffix] = useState('')
   const [creatingId, setCreatingId] = useState<string | null>(null)
+  const [specLang, setSpecLang] = useState<AppLocale>('he')
+  const [drafts, setDrafts] = useState<MetaTemplateSpec[]>([])
+  const specs = specLang === 'he' ? META_WHATSAPP_TEMPLATE_SPECS : drafts
+
+  async function pickSpecLang(lang: AppLocale) {
+    setSpecLang(lang)
+    setDrafts([])
+    if (lang === 'he') return
+    try {
+      const res = await fetchWithTimeout(`/api/superadmin/meta-templates?drafts=${lang}`)
+      const json = (await res.json()) as { specs?: MetaTemplateSpec[]; error?: string }
+      if (!res.ok) throw new Error(json.error || 'טעינת התבניות נכשלה')
+      setDrafts(json.specs ?? [])
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'טעינת התבניות נכשלה')
+    }
+  }
 
   const refreshStatus = useCallback(async () => {
     setSyncLoading(true)
@@ -119,7 +138,7 @@ export function MetaWhatsAppPendingPanel() {
   }, [refreshStatus])
 
   async function copySpec(id: string) {
-    const spec = META_WHATSAPP_TEMPLATE_SPECS.find((s) => s.id === id)
+    const spec = specs.find((s) => s.id === id)
     if (!spec) return
     const text = formatMetaTemplateSpecForCopy(spec)
     try {
@@ -219,8 +238,24 @@ export function MetaWhatsAppPendingPanel() {
         />
       </label>
 
+      <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' }}>
+        {APP_LOCALES.map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="tab"
+            aria-selected={specLang === l}
+            translate="no"
+            style={{ ...styles.copyBtn, fontWeight: specLang === l ? 700 : 400, opacity: specLang === l ? 1 : 0.7 }}
+            onClick={() => void pickSpecLang(l)}
+          >
+            {LOCALE_LABELS[l]}
+          </button>
+        ))}
+      </div>
+
       <div style={styles.specList}>
-        {META_WHATSAPP_TEMPLATE_SPECS.map((spec) => {
+        {specs.map((spec) => {
           const open = expandedId === spec.id
           const syncRow = rowBySpecId.get(spec.id)
           return (
@@ -242,15 +277,15 @@ export function MetaWhatsAppPendingPanel() {
                     <dt>קטגוריה</dt>
                     <dd>{spec.category}</dd>
                     <dt>שפה</dt>
-                    <dd>{spec.languageLabel}</dd>
+                    <dd translate="no">{spec.languageLabel}</dd>
                     <dt>גוף ההודעה</dt>
                     <dd>
-                      <pre style={styles.pre}>{spec.body}</pre>
+                      <pre style={styles.pre} translate="no" dir={spec.language === 'he' ? 'rtl' : 'ltr'}>{spec.body}</pre>
                     </dd>
                     {spec.variables.map((v) => (
                       <div key={v.index}>
                         <dt>{`{{${v.index}}} — ${v.label}`}</dt>
-                        <dd>דוגמה: {v.sample}</dd>
+                        <dd>דוגמה: <span translate="no">{v.sample}</span></dd>
                       </div>
                     ))}
                   </dl>
@@ -261,7 +296,7 @@ export function MetaWhatsAppPendingPanel() {
                       ))}
                     </ul>
                   )}
-                  <button
+                  {spec.language === 'he' && <button
                     type="button"
                     style={styles.primaryBtn}
                     disabled={creatingId === spec.id || syncRow?.composable === false}
@@ -272,7 +307,7 @@ export function MetaWhatsAppPendingPanel() {
                       : syncRow?.composable === false
                         ? 'דורש יצירה ידנית'
                         : 'צור / שלח ל-Meta (Composio)'}
-                  </button>
+                  </button>}
                   <button type="button" style={styles.copyBtn} onClick={() => void copySpec(spec.id)}>
                     {copiedId === spec.id ? 'הועתק ✓' : 'העתק הכל ל-Meta'}
                   </button>

@@ -259,6 +259,33 @@ describe('webhook scope and reliability (AI chat on)', () => {
     expect(activeSessions()).toHaveLength(0)
   })
 
+  describe('Spanish and Russian residents', () => {
+    it.each([
+      ['es', 'La luz del vestíbulo no funciona en la planta baja', /solicitud|incidencia|avería|abierta|registrad/i],
+      ['ru', 'Не работает свет в холле на первом этаже', /заявк|неисправность/i],
+    ])('confirms a ticket in %s', async (lang, text, expected) => {
+      addResident('p1')
+      modelSays('open_ticket', '', lang)
+      expect(await post(text)).toBe(200)
+      expect(table('tickets')).toHaveLength(1)
+      expect(h.sent).toHaveLength(1)
+      expect(h.sent[0]).not.toMatch(/[א-ת]/)
+      expect(h.sent[0]).toMatch(expected)
+    })
+
+    it.each([
+      ['Hay un incendio en el edificio', /emergencia|bomberos/i],
+      ['В подъезде пожар', /пожарн/i],
+    ])('answers the emergency %s in the same language', async (text, expected) => {
+      addResident('p1')
+      await post(text)
+      expect(h.sent).toHaveLength(1)
+      expect(h.sent[0]).toMatch(expected)
+      expect(h.sent[0]).not.toMatch(/[א-ת]/)
+      expect(table('tickets')).toHaveLength(0)
+    })
+  })
+
   describe('emergency → fixed notice only', () => {
     const expectNotice = (tickets = 0) => {
       expect(h.sent).toHaveLength(1)

@@ -1,3 +1,4 @@
+import { regionalDayBounds } from '@/lib/i18n/tenant-scope'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { requireSessionClientId } from '@/lib/auth-api/api-auth'
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
 
   const todayStart = new Date()
   todayStart.setHours(0, 0, 0, 0)
-  const todayIso = todayStart.toISOString()
+  const todayIso = (await regionalDayBounds(admin, clientId))?.start ?? todayStart.toISOString()
 
   const { count: clockInsToday } = await admin
     .from('worker_attendance_events')

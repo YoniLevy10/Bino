@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 /** Collection charge statuses — גביית ועד via Grow payment request. */
 
 export const COLLECTION_CHARGE_STATUSES = [
@@ -137,7 +138,7 @@ export function isCollectionChargeStatus(v: unknown): v is CollectionChargeStatu
 }
 
 export function formatChargeAmountIls(amount: number): string {
-  return `₪${Number(amount).toLocaleString('he-IL', {
+  return `₪${Number(amount).toLocaleString(uiIntlLocale(), {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`

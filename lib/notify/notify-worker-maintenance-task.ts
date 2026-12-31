@@ -1,3 +1,6 @@
+import { outboundCopy } from '@/lib/i18n/outbound'
+import { workerUiLocale } from '@/lib/i18n/recipient-locale'
+import type { AppLocale } from '@/lib/i18n/locales'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendWorkerSMSAll } from '@/lib/sms/sms-send'
 import { collectWorkerPhones } from '@/lib/worker/worker-phones'
@@ -31,7 +34,8 @@ async function notifyMaintenanceTaskPush(
   workerId: string,
   clientId: string,
   taskId: string,
-  title: string
+  title: string,
+  lang: AppLocale = 'he'
 ): Promise<void> {
   if (!initWebPush()) return
   const { data: rows, error } = await admin
@@ -42,8 +46,8 @@ async function notifyMaintenanceTaskPush(
   if (error || !rows?.length) return
 
   const payload = JSON.stringify({
-    title: 'משימת אחזקה חדשה',
-    body: title.trim().slice(0, 80) || 'שויכת לך משימה',
+    title: outboundCopy(lang, 'משימת אחזקה חדשה'),
+    body: outboundCopy(lang, title.trim()).slice(0, 80) || outboundCopy(lang, 'שויכת לך משימה'),
     url: '/worker',
     badge: 1,
     tag: `worker-task-${taskId}`,
@@ -108,9 +112,10 @@ export async function notifyWorkerMaintenanceTaskAssigned(
   const portalUrl = w.access_token?.trim() ? getWorkerPortalUrl(w.access_token) : null
   const ticketBit =
     typeof ticketNumber === 'number' && ticketNumber > 0 ? ` (תקלה #${ticketNumber})` : ''
-  const message = portalUrl
+  const lang = await workerUiLocale(admin, workerId, clientId)
+  const message = outboundCopy(lang, portalUrl
     ? `שויכת למשימת אחזקה${ticketBit}: ${title}. האזור האישי: ${portalUrl}`
-    : `שויכת למשימת אחזקה${ticketBit}: ${title}. בקשו מהמשרד קישור לאזור האישי.`
+    : `שויכת למשימת אחזקה${ticketBit}: ${title}. בקשו מהמשרד קישור לאזור האישי.`)
 
   const jobs: Promise<unknown>[] = []
 
@@ -119,7 +124,7 @@ export async function notifyWorkerMaintenanceTaskAssigned(
   }
 
   if (wantPush) {
-    jobs.push(notifyMaintenanceTaskPush(admin, workerId, clientId, taskId, title))
+    jobs.push(notifyMaintenanceTaskPush(admin, workerId, clientId, taskId, title, lang))
   }
 
   if (wantWa && phones.length > 0) {

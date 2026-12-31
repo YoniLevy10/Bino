@@ -37,10 +37,7 @@ export function ResidentWhatsAppFlowGuide() {
     <div style={styles.wrap}>
       <h2 style={styles.title}>מפת זרימה — דייר ב-WhatsApp</h2>
       <p style={styles.sub}>
-        לכל שלב יש תבנית לעריכה למטה. אחרי שהדייר בוחר שפה,{' '}
-        <strong>רק השדה של אותה שפה</strong> נשלח (עברית / Français / English).
-        תבנית <code style={styles.code}>choose_language</code> היא יוצאת דופן — שלוש השפות יחד
-        לפני הבחירה.
+        לכל שלב יש תבנית לעריכה למטה. אחרי שהדייר בוחר שפה, נשלח רק הנוסח של אותה שפה. החריגה היחידה היא רשימת חמש השפות שמוצגת לפני הבחירה.
       </p>
       <div style={styles.grid}>
         {FLOWS.map((flow) => (

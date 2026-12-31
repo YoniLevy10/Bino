@@ -1,3 +1,5 @@
+import { esRuHandoff } from '@/lib/whatsapp/whatsapp-es-ru'
+import { hostCopy } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Resident asked for a human — silence bot and ping manager (throttled).
  */
@@ -21,6 +23,7 @@ export const MANAGER_HANDOFF_THROTTLE_MS = 30 * 60 * 1000
 export function isHumanHandoffRequest(text: string): boolean {
   const t = text.trim()
   if (!t || t.length > 200) return false
+  if (esRuHandoff(t)) return true
   if (
     /נציג|מנהל[ת]?|אדם|בן\s*אדם|מישהו\s*(אנושי|אמיתי)|דבר[ו]?י?\s*עם|לדבר\s*עם|מענה\s*אנושי|שירות\s*לקוחות/i.test(
       t
@@ -48,7 +51,7 @@ export function humanHandoffResidentReply(lang: ResidentLang): string {
   if (lang === 'en') {
     return 'I passed this to your building manager. They will reply here on WhatsApp.'
   }
-  return 'העברתי למנהלת — היא תענה כאן בוואטסאפ.'
+  return hostCopy(lang, 'העברתי למנהלת — היא תענה כאן בוואטסאפ.')
 }
 
 async function shouldThrottleHandoff(

@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import type { MaintenanceCadence } from '@/lib/maintenance/maintenance-cadence'
 
 export const WEEKDAY_OPTIONS = [
@@ -89,12 +90,12 @@ export function scheduleSummary(cadence: MaintenanceCadence, iso: string | null 
   if (!iso) return ''
   const due = new Date(iso)
   if (Number.isNaN(due.getTime())) return ''
-  const time = due.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+  const time = due.toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })
   if (cadence === 'weekly') {
     return `${WEEKDAY_OPTIONS[due.getDay()]?.label || ''} · ${time}`
   }
   if (cadence === 'one_off') {
-    return due.toLocaleString('he-IL', {
+    return due.toLocaleString(uiIntlLocale(), {
       day: 'numeric',
       month: 'short',
       hour: '2-digit',

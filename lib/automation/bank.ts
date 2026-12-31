@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { runMatchPassForProject } from '@/lib/bank-match/run-match-pass'
 import { payerTokens, suggestPayerName } from '@/lib/bank-match/known-payers'
 import { addDays, israelToday } from '@/lib/automation/collections'
+import { tenantTimezone } from '@/lib/i18n/recipient-locale'
 import { decideAutomation, policyConfig, type AutomationPolicy } from '@/lib/automation/policy'
 import { openException, recordActivity, resolveExceptionsFor } from '@/lib/automation/store'
 
@@ -15,7 +16,7 @@ async function buildingsWithBank(admin: SupabaseClient, clientId: string): Promi
 
 export async function runBankMatching(admin: SupabaseClient, clientId: string, policy: AutomationPolicy) {
   if (policy.mode === 'off') return 0
-  const since = addDays(israelToday(), -45)
+  const since = addDays(israelToday(new Date(), await tenantTimezone(admin, clientId)), -45)
   let handled = 0
   for (const projectId of await buildingsWithBank(admin, clientId)) {
     const pass = await runMatchPassForProject({
@@ -185,7 +186,7 @@ export async function ignoreBankDebit(
 
 export async function runExpenseReconcile(admin: SupabaseClient, clientId: string, policy: AutomationPolicy) {
   if (policy.mode === 'off') return 0
-  const today = israelToday()
+  const today = israelToday(new Date(), await tenantTimezone(admin, clientId))
   const missingBefore = addDays(today, -policyConfig(policy).missing_days)
   let handled = 0
   for (const projectId of await buildingsWithBank(admin, clientId)) {

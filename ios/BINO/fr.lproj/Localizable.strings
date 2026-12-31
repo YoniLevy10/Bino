@@ -1,0 +1,14 @@
+"splash.loading" = "Chargement des données";
+"offline.title" = "Pas de connexion à BINO";
+"offline.body" = "Vérifiez le réseau et réessayez.";
+"offline.retry" = "Réessayer";
+"ops.dashboard" = "Tableau de bord";
+"ops.tickets" = "Tickets";
+"ops.camera" = "Photo";
+"ops.openCount" = "%d ouverts";
+"camera.noTickets" = "Aucun ticket ouvert pour joindre une photo. Ouvrez un ticket, puis photographiez.";
+"camera.saveFailed" = "Impossible d’enregistrer la photo";
+"camera.attached" = "Photo jointe au ticket";
+"camera.uploadFailed" = "Échec de l’envoi de la photo — vérifiez la connexion";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Annuler";

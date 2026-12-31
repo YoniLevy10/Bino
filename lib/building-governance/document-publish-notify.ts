@@ -1,3 +1,5 @@
+import { outboundCopy } from '@/lib/i18n/outbound'
+import { managerLocaleForClient, pushDeviceLocales } from '@/lib/i18n/recipient-locale'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
 import { isBuildingGovernanceAutoNotifyEnabled } from '@/lib/building-governance/auto-notify-gate'
@@ -29,17 +31,17 @@ async function notifyManagersPush(
 
     if (!rows?.length) return false
 
-    const payload = JSON.stringify({
-      title,
-      body,
-      url: '/projects',
-      tag,
-    })
+    const [fallback, locales] = await Promise.all([
+      managerLocaleForClient(admin, clientId),
+      pushDeviceLocales(admin, clientId, 'push_subscriptions'),
+    ])
 
     await Promise.allSettled(
       rows.map(async (row) => {
         const sub = (row as { subscription?: unknown }).subscription
         if (!sub || typeof sub !== 'object') return
+        const locale = locales.get((row as { id: string }).id) ?? fallback
+        const payload = JSON.stringify({ title: outboundCopy(locale, title), body: outboundCopy(locale, body), url: '/projects', tag })
         try {
           await webpush.sendNotification(sub as webpush.PushSubscription, payload, {
             TTL: 86400,

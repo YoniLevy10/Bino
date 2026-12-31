@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { formatTenantMoney } from '@/lib/i18n/tenant-money'
 import {
   fetchWithTimeout,
   MUTATION_FETCH_TIMEOUT_MS,
@@ -65,7 +66,7 @@ type KnownPayerRow = {
 }
 
 function formatIls(n: number): string {
-  return `₪${n.toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+  return formatTenantMoney(n)
 }
 
 function residentLabel(c: ChargeRow): string {

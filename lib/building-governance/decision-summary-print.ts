@@ -1,3 +1,5 @@
+import { printHtmlInApp } from '@/lib/shared/app-file-actions'
+import { uiIntlLocale, txHtml } from '@/lib/i18n/runtime'
 /**
  * Print/PDF-ready HTML for building decision summary (manager/vaad protocol view).
  */
@@ -22,7 +24,7 @@ function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return esc(iso)
-  return esc(d.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }))
+  return esc(d.toLocaleString(uiIntlLocale(), { dateStyle: 'short', timeStyle: 'short' }))
 }
 
 function choiceLabel(choice: VoteChoice | null, status: string): string {
@@ -153,10 +155,11 @@ export function buildDecisionSummaryPrintHtml(payload: DecisionSummaryPayload): 
 export function openDecisionSummaryPrint(payload: DecisionSummaryPayload): boolean {
   if (typeof window === 'undefined') return false
   const html = buildDecisionSummaryPrintHtml(payload)
-  const w = window.open('', '_blank', 'noopener,noreferrer,width=960,height=720')
+  if (printHtmlInApp(txHtml(html))) return true
+  const w = window.open('', '_blank', 'width=960,height=720')
   if (!w) return false
   w.document.open()
-  w.document.write(html)
+  w.document.write(txHtml(html))
   w.document.close()
   const trigger = () => {
     try {

@@ -45,16 +45,18 @@ const HANDOFF_COMMANDS = new Set([
   'מנהל', 'מנהלת', 'נציג', 'נציגה', 'מענה אנושי', 'אני רוצה לדבר עם נציג', 'אני רוצה לדבר עם מנהל',
   'human', 'agent', 'talk to a manager', 'speak to a manager', 'i want to speak to a manager',
   'humain', 'conseiller',
+  'agente', 'operador', 'оператор',
 ])
 const CONTROL = new Set([
   'כן', 'לא', 'לא נכון', 'מאשר', 'מאשרת', 'אשר', 'מעולה', 'יופי',
   'yes', 'no', 'ok', 'okay', 'confirm', 'confirmed', 'ty',
   'oui', 'non', "d'accord", 'daccord',
+  'si', 'confirmo', 'да', 'нет', 'подтверждаю', 'estado', 'статус',
   'סטטוס', 'מה הסטטוס', 'מה קורה', 'עדכון', 'status', 'statut',
   ...HANDOFF_COMMANDS,
 ])
 
-const controlKey = (t: string) => normalizeScopeText(t).replace(/[!?.…,]+$/g, '').trim()
+const controlKey = (t: string) => normalizeScopeText(t).replace(/^[¡¿]+|[!?.…,]+$/g, '').trim()
 
 /** Exact handoff command. Carries no content that could hide an emergency. */
 export function isHandoffCommand(text: string): boolean {
@@ -126,6 +128,16 @@ const HELD: Record<ResidentLang, { head: string; retry: string; human: string }>
     head: "BINO gère uniquement l'entretien des parties communes et ne répond pas aux urgences. En cas d'urgence appelez maintenant : police 100, ambulance 101, pompiers 102. Ce message n'a pas pu être traité automatiquement, aucune demande n'a donc été créée ni modifiée et personne n'a été alerté.",
     retry: 'Vous pouvez réessayer dans quelques minutes.',
     human: 'Pour joindre la gestion, répondez seulement « conseiller ».',
+  },
+  es: {
+    head: 'BINO solo gestiona el mantenimiento de las zonas comunes del edificio y no atiende emergencias. En una emergencia llame ahora: policía 100, ambulancia 101, bomberos 102. Este mensaje no se pudo procesar automáticamente, así que no se abrió ni actualizó ninguna solicitud y nadie fue alertado.',
+    retry: 'Puede intentar enviarlo de nuevo en unos minutos.',
+    human: 'Para hablar con el administrador, responda solo "agente".',
+  },
+  ru: {
+    head: 'BINO обслуживает только места общего пользования здания и не принимает экстренные вызовы. При чрезвычайной ситуации звоните сейчас: полиция 100, скорая 101, пожарные 102. Это сообщение не удалось обработать автоматически, поэтому заявка не открыта и никто не уведомлён.',
+    retry: 'Можно отправить сообщение ещё раз через несколько минут.',
+    human: 'Чтобы связаться с управляющим, ответьте только «оператор».',
   },
 }
 

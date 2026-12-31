@@ -1,4 +1,5 @@
 'use client'
+import { SmsRegionNotice } from '@/app/components/SmsRegionNotice'
 
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
@@ -176,6 +177,7 @@ function ResidentJoinInner() {
       <ResidentMuted style={{ margin: '10px 0 22px' }}>
         הזינו את מספר הטלפון הרשום אצל חברת הניהול. בכל כניסה נשלחת סיסמה מספרית חד־פעמית.
       </ResidentMuted>
+      <SmsRegionNotice />
 
       {step === 'phone' ? (
         <form onSubmit={requestCode}>

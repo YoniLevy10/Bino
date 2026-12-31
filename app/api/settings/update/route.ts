@@ -17,6 +17,9 @@ import {
   normalizeIcountPaypageId,
 } from '@/lib/payments/icount-credentials'
 import { normalizePhone019 } from '@/lib/sms/sms-019-core'
+import { residentPhoneForTenant } from '@/lib/phone/normalize-phone'
+import { SMS_REGION_UNAVAILABLE, normalizeTenantLocale } from '@/lib/i18n/tenant-locale'
+import { clearTenantLocaleCache, tenantCountry } from '@/lib/i18n/recipient-locale'
 
 export async function POST(req: Request) {
   const auth = await requireSessionWriteAccess()
@@ -56,12 +59,56 @@ export async function POST(req: Request) {
       payload.icount_api_token as string | null | undefined
     )
   }
+  const touchesRegion = 'country' in payload || 'currency' in payload || 'timezone' in payload
+  if (touchesRegion) {
+    const { data: current, error: regionErr } = await admin
+      .from('clients')
+      .select('country, currency, timezone')
+      .eq('id', clientId)
+      .maybeSingle()
+    if (regionErr || !current) {
+      return NextResponse.json({ error: 'הגדרות האזור עדיין לא זמינות בשרת' }, { status: 409 })
+    }
+    const prev = normalizeTenantLocale(current as Record<string, string | null>)
+    const switched = typeof payload.country === 'string' && payload.country !== prev.country
+    const next = normalizeTenantLocale({
+      ...(switched ? {} : prev),
+      ...(payload as { country?: string; currency?: string; timezone?: string }),
+    })
+    if (typeof payload.timezone === 'string' && payload.timezone.trim() !== next.timezone) {
+      return NextResponse.json({ error: 'אזור זמן לא תקין' }, { status: 400 })
+    }
+    Object.assign(payload, next)
+  }
+
+  const phoneKeys = ['manager_phone', 'default_worker_phone', 'whatsapp_business_phone'].filter(
+    (k) => typeof payload[k] === 'string' && (payload[k] as string).trim()
+  )
+  const country =
+    typeof payload.country === 'string'
+      ? payload.country
+      : phoneKeys.length || payload.sms_sender_name
+        ? await tenantCountry(admin, clientId)
+        : 'IL'
+  if (country === 'US') {
+    for (const k of phoneKeys) {
+      const raw = payload[k] as string
+      const digits = raw.replace(/\D/g, '')
+      const normalized = digits ? residentPhoneForTenant(raw, digits, 'US') : null
+      if (!normalized) {
+        return NextResponse.json({ error: 'מספר טלפון לא תקין — השתמשו בפורמט (555) 123-4567 או +1 555 123 4567' }, { status: 400 })
+      }
+      payload[k] = `+${normalized}`
+    }
+  }
+
   // 019SMS rejects alphanumeric senders (status 515). Persist only normalized phones.
   if ('sms_sender_name' in payload) {
     const raw = payload.sms_sender_name
     if (raw == null || String(raw).trim() === '') {
       payload.sms_sender_name = null
     } else {
+      if (country !== 'IL') return NextResponse.json({ error: SMS_REGION_UNAVAILABLE }, { status: 400 })
       const normalized = normalizePhone019(String(raw))
       if (!normalized) {
         return NextResponse.json(
@@ -201,6 +248,8 @@ export async function POST(req: Request) {
     console.error('[settings/update] supabase error:', error.message)
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
+
+  clearTenantLocaleCache(clientId)
 
   await logAudit({
     clientId,

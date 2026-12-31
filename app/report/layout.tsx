@@ -1,6 +1,7 @@
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'דיווח תקלה',
   description: 'דיווח תקלה לבניין דרך Bino. בלי אפליקציה.',
   robots: { index: false, follow: false },
@@ -9,6 +10,8 @@ export const metadata: Metadata = {
     description: 'פתחו את הקישור, תארו מה קרה ושלחו. בלי אפליקציה.',
   },
 }
+
+export const generateMetadata = localizedMetadata(baseMetadata)
 
 export default function ReportLayout({ children }: { children: React.ReactNode }) {
   return children

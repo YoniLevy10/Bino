@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { QRCodeCanvas } from 'qrcode.react'
 import { fetchWithTimeout, MUTATION_FETCH_TIMEOUT_MS } from '@/lib/shared/fetch-with-timeout'
 import { resolveBinoClientIdForBrowser } from '@/lib/bamakor-client'
 import { getClientPublicOrigin } from '@/lib/shared/public-origin'
 import { toast } from '@/lib/errors/error-handler'
-import { ResidentReportGuide, shareReportHref, wasResidentGuideSeen } from '@/app/components/onboarding/ResidentReportGuide'
+import { isBinoIosShell } from '@/lib/native-shell'
+import { saveGeneratedFile } from '@/lib/shared/app-file-actions'
+import { ResidentReportGuide, residentReportShareText, shareReportHref, wasResidentGuideSeen } from '@/app/components/onboarding/ResidentReportGuide'
 import { Button, Card, PageHeader, theme } from '@/app/components/ui'
 import { useTenantProjectsList } from '@/lib/hooks/use-projects-list'
 
@@ -27,8 +29,11 @@ export function FirstBuildingSetupClient() {
   const [created, setCreated] = useState<CreatedProject | null>(null)
   const [clientId, setClientId] = useState('')
   const [guide, setGuide] = useState<'auto' | 'open' | 'closed'>('auto')
+  const [canShare, setCanShare] = useState(false)
+  const qrRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    setCanShare(typeof navigator.share === 'function' && (isBinoIosShell() || navigator.maxTouchPoints > 0))
     void resolveBinoClientIdForBrowser().then(setClientId).catch(() => setClientId(''))
   }, [])
 
@@ -140,7 +145,7 @@ export function FirstBuildingSetupClient() {
           <div style={{ display: 'grid', gap: 16, justifyItems: 'center', textAlign: 'center' }}>
             <p style={{ margin: 0, fontWeight: 600 }}>{activeProject.name}</p>
             {reportLink ? (
-              <QRCodeCanvas value={reportLink} size={220} includeMargin level="M" />
+              <QRCodeCanvas ref={qrRef} value={reportLink} size={220} includeMargin level="M" />
             ) : null}
             <p style={{ margin: 0, fontSize: 14, color: theme.colors.textMuted, wordBreak: 'break-all' }}>
               {reportLink}
@@ -152,6 +157,28 @@ export function FirstBuildingSetupClient() {
               <Button type="button" onClick={() => void copyLink()}>
                 העתקת קישור
               </Button>
+              {canShare && reportLink ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void navigator.share({ text: residentReportShareText(reportLink, activeProject.name) }).catch(() => {})}
+                >
+                  שיתוף
+                </Button>
+              ) : null}
+              {reportLink ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    const png = qrRef.current?.toDataURL('image/png')
+                    const name = activeProject.name.replace(/[\\/:*?"<>|]+/g, '').trim() || 'building'
+                    if (png) saveGeneratedFile(png, `${name}-qr.png`)
+                  }}
+                >
+                  שמירת QR
+                </Button>
+              ) : null}
               {reportLink ? (
                 <a
                   href={shareReportHref(reportLink, activeProject.name)}

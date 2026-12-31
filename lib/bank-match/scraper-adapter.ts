@@ -21,7 +21,6 @@ export type ScraperPullRequest = {
   startDate?: Date
   /**
    * For OTP banks (One Zero etc.): called when the bank asks for a code.
-   * Local PoC wires this to waitForScraperOtp + UI submit.
    */
   otpCodeRetriever?: (phoneHint: string) => Promise<string>
 }

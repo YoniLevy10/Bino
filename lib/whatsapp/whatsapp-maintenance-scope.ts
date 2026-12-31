@@ -1,3 +1,4 @@
+import { esRuFault } from '@/lib/whatsapp/whatsapp-es-ru'
 /**
  * Common-area scope for resident WhatsApp maintenance requests.
  * Private apartment requests are declined unless building management policy
@@ -28,6 +29,7 @@ export function policyCoversPrivateMaintenance(policy: string | null | undefined
 
 /** Apartment mentioned as a landmark or as the reporter's identity. */
 const APARTMENT_AS_REFERENCE = reG(
+  lat('(?:cerca de|junto a|frente a|delante de|fuera de|al lado de) (?:mi |la puerta de mi |el )?(?:apartamento|departamento)(?: \\d+)?|(?:vivo|vivimos|soy) (?:en el |del )(?:apartamento|departamento)(?: \\d+)?|(?:возле|около|рядом с|напротив|у двери|перед|у) (?:моеи |нашеи )?квартир\\p{L}*(?: \\d+)?|(?:живу|живем|я) (?:в|из) квартир\\p{L}*(?: \\d+)?'),
   `${B}(?:ליד|מול|מחוץ\\s+ל|לפני|אחרי|בין|סמוך\\s+ל|בסמוך\\s+ל|קרוב\\s+ל|מחוץ)\\s*(?:(?:ה)?דלת\\s+(?:של\\s+)?)?(?:ה)?(?:דירה|דירת)(?:\\s+(?:שלי|שלנו|של\\s+(?:ה)?\\S+))?(?:\\s*\\d+[א-ת]?)?`,
   `${B}(?:אני|אנחנו|זו|זה|כאן|מדבר|מדברת)?\\s*(?:גר|גרה|גרים|מתגורר|מתגוררת|מתגוררים)\\s+ב(?:דירה|דירת)(?:\\s*\\d+[א-ת]?)?`,
   `${B}מ(?:דירה|דירת)\\s*\\d+[א-ת]?`,
@@ -104,11 +106,13 @@ const HE_COMMON = re(
 )
 
 const COMMON = re(
+  lat('vestibulo|ascensor\\p{L}*|elevador\\p{L}*|pasillo|escalera\\p{L}*|estacionamiento|aparcamiento|garaje|azotea|tejado|jardin|patio|zona comun|zonas comunes|areas? comun\\p{L}*|interfono|portero automatico|porton|sotano|basura|buzon\\p{L}*|bomba de agua|tuberia principal|fachada|piscina|todo el edificio|todos los (?:apartamentos|vecinos|pisos)|(?:entrada|puerta) del edificio|холл\\p{L}*|лобби|вестибюл\\p{L}*|подъезд\\p{L}*|лифт\\p{L}*|коридор\\p{L}*|лестниц\\p{L}*|парковк\\p{L}*|стоянк\\p{L}*|гараж\\p{L}*|крыш\\p{L}*|кровл\\p{L}*|двор\\p{L}*|сад\\p{L}*|общего пользования|общ\\p{L}* (?:зон\\p{L}*|помещени\\p{L}*|труб\\p{L}*|стояк\\p{L}*)|домофон\\p{L}*|ворот\\p{L}*|подвал\\p{L}*|мусор\\p{L}*|почтов\\p{L}* ящик\\p{L}*|насос\\p{L}*|стояк\\p{L}*|фасад\\p{L}*|бассеин\\p{L}*|во всем (?:доме|здании)|у всех|у соседеи тоже|входн\\p{L}* двер\\p{L}* (?:дома|здания)'),
   lat('lobby|elevator|elevators|lift|hallway|hall|corridor|stairs|staircase|stairwell|parking|garage|car park|roof|rooftop|garden|yard|courtyard|common|shared|communal|public|intercom|buzzer|gate|basement|shelter|garbage|trash|chute|mailbox|mailboxes|pump|boiler room|machine room|main (?:water |sewer |sewage |drain |drainage |gas |electric(?:al)? |power |building )?(?:pipes?|piping|lines?|drains?|drainage|sewer|sewage|water|valve|supply|stack|panel|meter)|central (?:heating|system|boiler|pipe)|risers?|building(?:\'s)? (?:pipes?|piping|plumbing|system|infrastructure|sewer|drain|supply|roof|pump)|facade|exterior|outside wall|pool|gym|generator|whole building|entire building|all (?:the )?(?:apartments|flats|units|floors)|several apartments|other apartments|neighbou?rs? (?:also|too|have)|building(?:\'s)? (?:entrance|door|pipe|system)|entrance (?:door|of the building)|main entrance|front door of the building'),
   lat('hall|ascenseur|couloir|escalier|escaliers|palier|parking|garage|toit|toiture|jardin|cour|commun|commune|communs|communes|collectif|collective|parties communes|interphone|digicode|portail|sous sol|cave commune|local technique|local poubelle|poubelle|poubelles|ordures|vide ordures|boite aux lettres|boites aux lettres|pompe|chaufferie|colonnes?|(?:canalisation|tuyau|conduite|vanne|compteur)s? principa(?:l|le|ux|les)|(?:canalisations?|tuyauterie|tuyaux?|plomberie|systeme) de l\'immeuble|facade|piscine|tout l\'immeuble|tous les appartements|plusieurs appartements|entree de l\'immeuble|porte de l\'immeuble|salle technique')
 )
 
 const PRIVATE = re(
+  lat('apartamento|departamento|mi casa|en casa|cocina|bano|ducha|inodoro|dormitorio|habitacion|sala de estar|fregadero|lavavajillas|lavadora|nevera|refrigerador|horno|квартир\\p{L}*|у меня дома|кухн\\p{L}*|ванн\\p{L}*|душ|душе|унитаз\\p{L}*|туалет\\p{L}*|спальн\\p{L}*|гостин\\p{L}*|раковин\\p{L}*|посудомо\\p{L}*|стиральн\\p{L}*|холодильник\\p{L}*|духовк\\p{L}*'),
   he('דירה|דירת|בבית|בביתי|לבית|אצלי|אצלנו|מטבח|סלון|מקלחת|מקלחות|אמבטיה|אמבט|שירותים|שרותים|אסלה|אסלא|ניאגרה|חדר\\s+ה?שינה|חדר\\s+ה?השינה|חדר\\s+ה?ילדים|חדר\\s+ה?הילדים|חדר\\s+ה?רחצה|חדר\\s+ה?הרחצה|ממ"ד|ממד|מרפסת|כיור|מדיח|מדיח\\s+ה?כלים|מכונת\\s+ה?כביסה|מייבש|מקרר|תנור|כיריים|דוד\\s+ה?שמש|דוד\\s+ה?חשמל|דוד\\s+ה?מים|פרטי|פרטית'),
   lat('apartment|apt|(?:my|our|the|in) flat|my home|our home|at home|in the house|my house|my place|our place|my unit|kitchen|bathroom|bath|shower|toilet|restroom|bedroom|living room|dining room|lounge|balcony|sink|dishwasher|washing machine|washer|dryer|fridge|refrigerator|oven|stove|private'),
   lat('appartement|appart|chez moi|chez nous|mon logement|cuisine|salle de bain|salle de bains|salle d\'eau|douche|toilettes|toilette|wc|chambre|salon|sejour|balcon|evier|lavabo|lave vaisselle|lave linge|machine a laver|frigo|refrigerateur|four|prive|privee')
@@ -137,11 +141,17 @@ export function privateMaintenanceReply(lang: ResidentLang): string {
   if (lang === 'fr') {
     return 'BINO gere uniquement l\'entretien des parties communes, je ne peux donc pas ouvrir de demande pour un probleme dans un appartement prive. Contactez le proprietaire ou un artisan prive. Si le probleme vient d\'une installation commune (colonne principale, toit), precisez-le et je vous aiderai.'
   }
+  if (lang === 'es') {
+    return 'BINO solo gestiona el mantenimiento de las zonas comunes del edificio, así que no puedo abrir una solicitud por un problema dentro de un apartamento privado. Contacte con el propietario o con un técnico privado. Si el problema viene de una instalación común (por ejemplo, la tubería principal o el tejado), dígamelo y le ayudaré.'
+  }
+  if (lang === 'ru') {
+    return 'BINO обслуживает только места общего пользования здания, поэтому я не могу открыть заявку по проблеме внутри частной квартиры. Обратитесь к владельцу квартиры или к частному мастеру. Если причина в общей системе (например, в общем стояке или крыше), напишите мне, и я помогу.'
+  }
   return 'BINO מטפלת רק בתחזוקה בשטחים המשותפים של הבניין, ולכן אי אפשר לפתוח כאן קריאה לתקלה בתוך דירה פרטית. אפשר לפנות לבעל הדירה או לבעל מקצוע פרטי. אם מקור התקלה במערכת משותפת (למשל צנרת ראשית או הגג), כתבו לי ואעזור.'
 }
 
 export function isPrivateMaintenanceReply(text: string): boolean {
-  return /inside a private apartment|dans un appartement prive|לתקלה בתוך דירה פרטית/.test(text)
+  return /inside a private apartment|dans un appartement prive|dentro de un apartamento privado|внутри частной квартиры|לתקלה בתוך דירה פרטית/.test(text)
 }
 
 const FAULT_SIGNAL =
@@ -149,7 +159,7 @@ const FAULT_SIGNAL =
 
 /** Early check on raw inbound text, where an address with an apartment number is common. */
 export function isPrivateMaintenanceReport(text: string): boolean {
-  return FAULT_SIGNAL.test(text) && isPrivateMaintenanceOutOfScope(text)
+  return (FAULT_SIGNAL.test(text) || esRuFault(text)) && isPrivateMaintenanceOutOfScope(text)
 }
 
 /** Shared scope verdict: host rules decide, the model may only decline unclear cases. */

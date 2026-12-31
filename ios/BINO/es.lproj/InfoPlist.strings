@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "BINO usa la cámara para fotografiar incidencias y documentos en el terreno.";
+"NSMicrophoneUsageDescription" = "BINO usa el micrófono cuando grabas un vídeo para reportar una incidencia.";
+"NSPhotoLibraryUsageDescription" = "BINO usa tus fotos para adjuntarlas a incidencias y documentos.";
+"NSPhotoLibraryAddUsageDescription" = "BINO guarda en tus fotos los códigos QR y las imágenes que elijas.";

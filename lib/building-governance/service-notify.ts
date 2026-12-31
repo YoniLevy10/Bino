@@ -1,3 +1,4 @@
+import { outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { send019StaffSms } from '@/lib/sms/sms'
 import { sendWhatsAppTextMessageWithCredentials } from '@/lib/whatsapp/whatsapp-send'
@@ -78,11 +79,13 @@ export async function sendServiceSmsAndWhatsApp(
     return { skipped: true, reason: 'no_phone', sms: false, whatsapp: false }
   }
 
-  const message = opts.message.trim()
+  let message = opts.message.trim()
   if (!message) {
     return { skipped: true, reason: 'empty_message', sms: false, whatsapp: false }
   }
 
+  const out = await outboundFor(admin, opts.clientId, { phone: phoneRaw })
+  message = out.t(message)
   const creds = opts.creds ?? (await loadTenantNotifyCreds(admin, opts.clientId))
   const logger = getLogger()
   let smsOk = false
@@ -115,6 +118,7 @@ export async function sendServiceSmsAndWhatsApp(
       logger.info('BUILDING_GOVERNANCE', 'WA free-form skipped outside 24h session', {
         channel: opts.channel,
         clientId: opts.clientId,
+        locale: out.locale,
       })
     }
   }

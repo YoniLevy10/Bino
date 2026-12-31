@@ -1,4 +1,7 @@
+import { outboundIn } from '@/lib/i18n/outbound'
+import type { AppLocale } from '@/lib/i18n/locales'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { buildLoginLink } from '@/lib/account/login-link'
 import { sendResendEmail } from '@/lib/email-resend'
 import { buildClientResendFrom } from '@/lib/client/client-email-from'
 import { getPublicAppUrl } from '@/lib/shared/public-app-url'
@@ -17,7 +20,8 @@ export function signupAuthRedirectTo(): string {
  */
 export async function sendSignupMagicLink(
   admin: SupabaseClient,
-  email: string
+  email: string,
+  locale?: AppLocale | null
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const normalized = email.trim().toLowerCase()
   const redirectTo = signupAuthRedirectTo()
@@ -32,24 +36,38 @@ export async function sendSignupMagicLink(
     return { ok: false, error: error.message || 'יצירת קישור התחברות נכשלה' }
   }
 
-  const link =
-    (data as { properties?: { action_link?: string } } | null)?.properties?.action_link?.trim() ||
-    ''
+  const props = (data as { properties?: { action_link?: string; hashed_token?: string; email_otp?: string } } | null)
+    ?.properties
+  const tokenHash = props?.hashed_token?.trim() || ''
+  const code = props?.email_otp?.trim() || ''
+  // A bino.casa link is a Universal Link, so on iPhone it opens inside the app.
+  // The Supabase action link would sign the user in to Safari instead.
+  const link = tokenHash
+    ? buildLoginLink(getPublicAppUrl() || BINO_PUBLIC_ORIGIN, tokenHash, '/setup')
+    : props?.action_link?.trim() || ''
   if (!link) {
     return { ok: false, error: 'לא נוצר קישור התחברות' }
   }
 
   const mail = await sendResendEmail({
     to: normalized,
+    out: locale ? outboundIn(locale) : undefined,
     from: buildClientResendFrom(),
     subject: 'כניסה ל-BINO',
     body: [
       'שלום,',
       '',
-      'לחצו על הקישור כדי להיכנס ל-BINO ולהוסיף את הבניין הראשון:',
+      ...(code
+        ? [
+            `קוד הכניסה שלכם: ${code}`,
+            'הקלידו אותו במסך ההרשמה, או לחצו על הקישור כדי להיכנס ולהוסיף את הבניין הראשון:',
+          ]
+        : ['לחצו על הקישור כדי להיכנס ל-BINO ולהוסיף את הבניין הראשון:']),
       link,
       '',
-      'הקישור חד-פעמי ותקף לזמן מוגבל.',
+      code
+        ? 'הקוד והקישור חד-פעמיים ותקפים לזמן מוגבל. אל תמסרו אותם לאף אחד.'
+        : 'הקישור חד-פעמי ותקף לזמן מוגבל.',
       'אם לא ביקשתם הרשמה, אפשר להתעלם מהמייל.',
       '',
       'Bino By OpsBrain',

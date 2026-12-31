@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { theme } from '@/app/components/ui'
@@ -160,7 +161,7 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                     </span>
                   </div>
                   <div className="sa-usage-row-meta">
-                    {f.clients_recent} לקוחות בחלון · {f.recent_events.toLocaleString('he-IL')} אירועים
+                    {f.clients_recent} לקוחות בחלון · {f.recent_events.toLocaleString(uiIntlLocale())} אירועים
                   </div>
                 </div>
               ))}
@@ -190,8 +191,8 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                       </td>
                       <td style={td}>{f.clients_recent}</td>
                       <td style={td}>{f.clients_ever}</td>
-                      <td style={td}>{f.recent_events.toLocaleString('he-IL')}</td>
-                      <td style={td}>{f.total_events.toLocaleString('he-IL')}</td>
+                      <td style={td}>{f.recent_events.toLocaleString(uiIntlLocale())}</td>
+                      <td style={td}>{f.total_events.toLocaleString(uiIntlLocale())}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -210,7 +211,7 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                     <div key={row.nav_id} className="sa-usage-row">
                       <div className="sa-usage-row-top">
                         <strong>{row.label}</strong>
-                        <span>{row.views.toLocaleString('he-IL')}</span>
+                        <span>{row.views.toLocaleString(uiIntlLocale())}</span>
                       </div>
                       <div className="sa-usage-row-meta">{row.clients} לקוחות</div>
                     </div>
@@ -229,7 +230,7 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                       {report.page_views.by_nav.map((row) => (
                         <tr key={row.nav_id}>
                           <td style={{ ...td, fontWeight: 600 }}>{row.label}</td>
-                          <td style={td}>{row.views.toLocaleString('he-IL')}</td>
+                          <td style={td}>{row.views.toLocaleString(uiIntlLocale())}</td>
                           <td style={td}>{row.clients}</td>
                         </tr>
                       ))}
@@ -251,7 +252,7 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                   </div>
                   <div className="sa-usage-row-meta">
                     תקלה אחרונה:{' '}
-                    {c.last_ticket_at ? new Date(c.last_ticket_at).toLocaleDateString('he-IL') : '—'}
+                    {c.last_ticket_at ? new Date(c.last_ticket_at).toLocaleDateString(uiIntlLocale()) : '—'}
                   </div>
                   <div className="sa-usage-row-meta">
                     פעיל: {c.active_features.length ? c.active_features.join(', ') : '—'}
@@ -292,7 +293,7 @@ export function UsageAnalyticsPanel({ secret }: { secret?: string }) {
                       <td style={td}>{c.plan_tier ?? '—'}</td>
                       <td style={td}>
                         {c.last_ticket_at
-                          ? new Date(c.last_ticket_at).toLocaleDateString('he-IL')
+                          ? new Date(c.last_ticket_at).toLocaleDateString(uiIntlLocale())
                           : '—'}
                       </td>
                       <td style={td}>{c.active_features.length ? c.active_features.join(', ') : '—'}</td>

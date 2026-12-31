@@ -1,21 +1,21 @@
 /** Calendar helpers in Asia/Jerusalem for amenity hours / announcement expiry. */
 
-const TZ = 'Asia/Jerusalem'
+import { uiTimeZone } from '@/lib/i18n/runtime'
 
-export function jerusalemTodayParts(now = new Date()): {
+export function jerusalemTodayParts(now = new Date(), timeZone = uiTimeZone()): {
   dateStr: string
   dayOfWeek: number
   timeStr: string
 } {
   const dateStr = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now)
 
   const weekday = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
+    timeZone,
     weekday: 'short',
   }).format(now)
   const map: Record<string, number> = {
@@ -30,7 +30,7 @@ export function jerusalemTodayParts(now = new Date()): {
   const dayOfWeek = map[weekday] ?? 0
 
   const timeStr = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TZ,
+    timeZone,
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

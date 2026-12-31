@@ -1,12 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { WhatsAppTemplateKey } from '@/lib/whatsapp/whatsapp-template-keys'
 import { WHATSAPP_TEMPLATE_EDITOR_DEFAULTS, SMS_TEMPLATE_VAR_NAMES } from '@/lib/whatsapp/whatsapp-template-keys'
-import { mergeTrilingualWithDefaults } from '@/lib/whatsapp/whatsapp-bilingual-template'
+import {
+  BILINGUAL_TEMPLATE_SEPARATOR,
+  joinTrilingualTemplate,
+  mergeTrilingualWithDefaults,
+  resolveMessageForLanguage,
+  splitTrilingualTemplate,
+  type ResidentLang,
+} from '@/lib/whatsapp/whatsapp-bilingual-template'
+import { registry, translateIn } from '@/lib/i18n/runtime'
 
 const VAR_NAMES = ['project_name', 'ticket_number', 'description', 'reporter_name', 'building_line', 'list'] as const
 
 const TEMPLATE_CACHE_TTL_MS = 60_000
 const templateTextCache = new Map<string, { text: string; expiresAt: number }>()
+
+/** This module is also bundled for the browser, so the catalogs load on demand. */
+async function ensureCatalogs() {
+  if (typeof window === 'undefined' && !registry().loadTranslator) await import('@/lib/i18n/gettext')
+}
 
 /** החלפת משתני {{...}} בטקסט הודעת וואטסאפ */
 export function interpolateWhatsAppTemplate(
@@ -19,6 +32,27 @@ export function interpolateWhatsAppTemplate(
     out = out.split(`{{${name}}}`).join(val)
   }
   return out
+}
+
+/** Materialize every language before interpolation so the catalog sees the raw template. */
+export function withAllLanguages(raw: string, fallback?: string): string {
+  const p = splitTrilingualTemplate(raw)
+  if (!p.he || (p.fr && p.en && p.es && p.ru)) return raw
+  const d = fallback && fallback !== raw ? splitTrilingualTemplate(fallback) : null
+  const fill = (l: ResidentLang) => {
+    if (p[l]) return p[l]
+    const own = translateIn(l, p.he)
+    // A custom template with no translation must not reach the resident in Hebrew.
+    return own === p.he && d?.he ? d[l] || translateIn(l, d.he) : own
+  }
+  const es = fill('es')
+  const ru = fill('ru')
+  if (es === p.he && ru === p.he) return raw
+  const or = (l: ResidentLang) => {
+    const v = fill(l)
+    return v === p.he ? '' : v
+  }
+  return joinTrilingualTemplate(p.he, or('fr'), or('en'), or('es'), or('ru'))
 }
 
 async function loadTemplateTextFromDb(
@@ -61,11 +95,12 @@ export async function resolveWhatsAppTemplateMessage(
   fallbackText: string,
   vars: Partial<Record<(typeof VAR_NAMES)[number], string>> = {}
 ): Promise<string> {
+  await ensureCatalogs()
   const cacheKey = `${clientId}:${templateKey}`
   const now = Date.now()
   const hit = templateTextCache.get(cacheKey)
   if (hit && hit.expiresAt > now) {
-    return interpolateWhatsAppTemplate(hit.text, vars)
+    return interpolateWhatsAppTemplate(withAllLanguages(hit.text, fallbackText), vars)
   }
 
   const fromDb = await loadTemplateTextFromDb(admin, clientId, templateKey)
@@ -81,7 +116,7 @@ export async function resolveWhatsAppTemplateMessage(
     }, TEMPLATE_CACHE_TTL_MS + 50)
   }
 
-  return interpolateWhatsAppTemplate(raw, vars)
+  return interpolateWhatsAppTemplate(withAllLanguages(raw, fallbackText), vars)
 }
 
 /** החלפת משתני {{...}} בטקסט הודעת SMS */
@@ -103,13 +138,24 @@ export async function resolveSmsTemplateMessage(
   clientId: string,
   templateKey: string,
   fallbackText: string,
-  vars: Partial<Record<(typeof SMS_TEMPLATE_VAR_NAMES)[number], string>> = {}
+  vars: Partial<Record<(typeof SMS_TEMPLATE_VAR_NAMES)[number], string>> = {},
+  lang: ResidentLang = 'he'
 ): Promise<string> {
+  if (lang !== 'he') await ensureCatalogs()
   const cacheKey = `${clientId}:${templateKey}`
   const now = Date.now()
   const hit = templateTextCache.get(cacheKey)
+  const localize = (text: string) => {
+    if (lang === 'he') {
+      return interpolateSmsTemplate(text.includes(BILINGUAL_TEMPLATE_SEPARATOR) ? resolveMessageForLanguage(text, 'he') : text, vars)
+    }
+    const own = resolveMessageForLanguage(text, lang)
+    // A custom template with no translation must not reach the recipient in Hebrew.
+    const chosen = /[\u05d0-\u05ea]/.test(own) && text !== fallbackText ? resolveMessageForLanguage(fallbackText, lang) : own
+    return interpolateSmsTemplate(chosen, vars)
+  }
   if (hit && hit.expiresAt > now) {
-    return interpolateSmsTemplate(hit.text, vars)
+    return localize(hit.text)
   }
 
   try {
@@ -126,13 +172,13 @@ export async function resolveSmsTemplateMessage(
     if (fromDb && String(fromDb).trim()) {
       const text = String(fromDb)
       templateTextCache.set(cacheKey, { text, expiresAt: now + TEMPLATE_CACHE_TTL_MS })
-      return interpolateSmsTemplate(text, vars)
+      return localize(text)
     }
   } catch (err) {
     console.warn('[sms_templates] fetch failed, using default:', err instanceof Error ? err.message : String(err))
   }
 
-  return interpolateSmsTemplate(fallbackText, vars)
+  return localize(fallbackText)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { metaTemplateForLocale, outboundFor } from '@/lib/i18n/outbound'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizePhone } from '@/lib/residents/residents-whatsapp'
 import { sendResidentSMS } from '@/lib/sms/sms-send'
@@ -279,16 +280,18 @@ export async function sendTicketResidentWhatsAppImage(
   }
 
   const metaErr: { current?: WhatsAppMetaError } = {}
-  const wa = await sendWhatsAppImageTemplateMessageWithCredentials(
+  const out = await outboundFor(admin, opts.clientId, { phone: reporterPhone, audience: 'resident' })
+  const tpl = metaTemplateForLocale(metaTemplateNameWorkerCompletionPhoto(), out.locale)
+  const wa = tpl ? await sendWhatsAppImageTemplateMessageWithCredentials(
     reporterPhone,
-    metaTemplateNameWorkerCompletionPhoto(),
+    tpl.name,
     opts.imageLink,
     [projectName],
     creds,
-    'he',
+    tpl.language,
     { clientId: opts.clientId },
     metaErr
-  )
+  ) : null
 
   if (wa) {
     persistImage('template_image', wa)

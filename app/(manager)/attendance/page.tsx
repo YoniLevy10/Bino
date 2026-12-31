@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -75,7 +76,7 @@ const defaultKpis = {
 
 function formatShortTime(iso: string): string {
   try {
-    return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleTimeString(uiIntlLocale(), { hour: '2-digit', minute: '2-digit' })
   } catch {
     return '—'
   }
@@ -266,7 +267,7 @@ export default function AttendancePage() {
                   <span style={styles.eventType}>{EVENT_TYPE_HE[row.event_type] ?? row.event_type}</span>
                 </div>
                 <div style={styles.eventMeta}>
-                  {projectName(row)} · {new Date(row.client_recorded_at).toLocaleString('he-IL')}
+                  {projectName(row)} · {new Date(row.client_recorded_at).toLocaleString(uiIntlLocale())}
                 </div>
                 <div style={styles.eventActions}>
                   {row.sync_status === 'pending_review' || row.sync_status === 'conflict' ? (
@@ -307,7 +308,7 @@ export default function AttendancePage() {
                     <td style={styles.td}>{EVENT_TYPE_HE[row.event_type] ?? row.event_type}</td>
                     <td style={styles.td}>{projectName(row)}</td>
                     <td style={styles.td}>
-                      {new Date(row.client_recorded_at).toLocaleString('he-IL')}
+                      {new Date(row.client_recorded_at).toLocaleString(uiIntlLocale())}
                     </td>
                     <td style={styles.td}>
                       {row.sync_status === 'pending_review' || row.sync_status === 'conflict' ? (

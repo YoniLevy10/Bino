@@ -1,3 +1,4 @@
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { requireSessionWriteAccess } from '@/lib/auth-api/api-auth'
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
     const auth = await requireSessionWriteAccess()
     if (!auth.ok) return auth.response
     const clientId = auth.ctx.clientId
+    const country = await tenantCountry(getSupabaseAdmin(), clientId)
 
     const admin = getSupabaseAdmin()
     const rl = await checkAuthenticatedPostRouteLimit(admin, auth.ctx.userId, 'update-worker')
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
     if (fields.full_name !== undefined) payload.full_name = sanitizeString(fields.full_name)
     let normalizedPrimary: string | undefined
     if (fields.phone !== undefined) {
-      const phoneParsed = parseWorkerPhone(fields.phone, 'מספר טלפון ראשי')
+      const phoneParsed = parseWorkerPhone(fields.phone, 'מספר טלפון ראשי', country)
       if (!phoneParsed.ok) {
         return NextResponse.json({ error: phoneParsed.error, requestId }, { status: 400 })
       }
@@ -80,8 +82,8 @@ export async function POST(req: Request) {
         normalizedPrimary ??
         (fields.phone !== undefined
           ? ''
-          : normalizeWorkerPhone(existing.phone || '') || existing.phone || '')
-      const extraSanitized = sanitizeExtraPhones(phoneForExtra, fields.extra_phones)
+          : normalizeWorkerPhone(existing.phone || '', country) || existing.phone || '')
+      const extraSanitized = sanitizeExtraPhones(phoneForExtra, fields.extra_phones, country)
       if (!extraSanitized.ok) {
         return NextResponse.json({ error: extraSanitized.error, requestId }, { status: 400 })
       }

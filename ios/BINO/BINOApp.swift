@@ -80,7 +80,7 @@ struct BinoRootView: View {
                 }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, model.uiLanguage == "he" ? .rightToLeft : .leftToRight)
         .onOpenURL { model.handleOpenURL($0) }
         .onAppear {
             BinoPushManager.shared.requestAuthorizationAndRegister()
@@ -101,13 +101,13 @@ struct BinoRootView: View {
 
     private var offlineOverlay: some View {
         VStack(spacing: 16) {
-            Text("אין חיבור ל-BINO")
+            Text(BinoL10n.t("offline.title"))
                 .font(.title2.weight(.semibold))
-            Text("בדקו את הרשת ונסו שוב.")
+            Text(BinoL10n.t("offline.body"))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("נסו שוב") {
+            Button(BinoL10n.t("offline.retry")) {
                 model.load(AppConfig.homeURL)
             }
             .buttonStyle(.borderedProminent)

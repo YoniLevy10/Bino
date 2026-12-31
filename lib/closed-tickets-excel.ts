@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 import {
   addJsonSheet,
   createWorkbook,
@@ -30,8 +31,8 @@ const PRIORITY_LABEL_HE: Record<string, string> = {
 export function buildClosedTicketExcelRows(tickets: ClosedTicketExportRow[]) {
   return tickets.map((t) => ({
     '#': t.ticket_number,
-    'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString('he-IL') : '',
-    'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString('he-IL') : '',
+    'תאריך פתיחה': t.created_at ? new Date(t.created_at).toLocaleString(uiIntlLocale()) : '',
+    'תאריך סגירה': t.closed_at ? new Date(t.closed_at).toLocaleString(uiIntlLocale()) : '',
     עובד: t.worker_name || '',
     דירה: t.building_number || '',
     תיאור: t.description || '',

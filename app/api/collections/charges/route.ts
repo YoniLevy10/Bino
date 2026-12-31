@@ -1,3 +1,4 @@
+import { tenantCurrency } from '@/lib/i18n/recipient-locale'
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import {
@@ -179,7 +180,7 @@ export async function POST(req: Request) {
       title: body.title.trim(),
       description: body.description?.trim() || null,
       amount: body.amount,
-      currency: 'ILS',
+      currency: await tenantCurrency(admin, clientId),
       status: 'draft',
       period_label: body.period_label?.trim() || null,
       payment_reference: paymentReference,

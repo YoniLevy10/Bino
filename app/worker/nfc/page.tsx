@@ -1,4 +1,5 @@
 'use client'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 /**
  * Worker NFC stamp — tap sticker → auto clock in/out.
@@ -110,6 +111,7 @@ function NfcScanInner() {
     <div style={shell} dir="rtl" data-worker-theme="light">
       <div className="worker-ambient-wash" aria-hidden />
       <div className="lg-glass" style={box}>
+<PageLanguageBar center />
         {phase === 'loading' ? (
           <>
             <PageTransitionLoader compact />

@@ -1,3 +1,4 @@
+import { outboundFor } from '@/lib/i18n/outbound'
 /**
  * Weekly preventive maintenance intelligence cron.
  * Analyzes ticket patterns per project and alerts managers about:
@@ -118,10 +119,11 @@ export async function GET(req: NextRequest) {
 
       if (!insights.length) continue
 
-      const report =
+      const out = await outboundFor(admin, clientId, { audience: 'manager' })
+      const report = out.t(
         `📊 דוח תחזוקה מונעת — ${WINDOW_DAYS} ימים אחרונים\n\n` +
         insights.join('\n') +
-        `\n\nמומלץ לבדוק את הנ"ל לפני שיהפכו לבעיות גדולות.`
+        `\n\nמומלץ לבדוק את הנ"ל לפני שיהפכו לבעיות גדולות.`)
 
       const waCreds = (clientRow as { whatsapp_phone_number_id?: string | null; whatsapp_access_token?: string | null })
       const hasWA = waCreds.whatsapp_phone_number_id && waCreds.whatsapp_access_token

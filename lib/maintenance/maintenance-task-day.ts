@@ -1,19 +1,21 @@
-/** Israel calendar day bounds for "tasks today" filters (Asia/Jerusalem). */
+import { uiTimeZone } from '@/lib/i18n/runtime'
 
-export function getIsraelDayBounds(now = new Date()): { startIso: string; endIso: string; dayKey: string } {
+/** Calendar day bounds for "tasks today" filters. Defaults to Asia/Jerusalem. */
+
+export function getIsraelDayBounds(
+  now = new Date(),
+  timeZone = uiTimeZone()
+): { startIso: string; endIso: string; dayKey: string } {
   const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   })
-  const dayKey = fmt.format(now) // YYYY-MM-DD
-  // Build start/end as Jerusalem midnight via offset approximation using locale parts.
-  const start = new Date(`${dayKey}T00:00:00+03:00`)
-  // DST: Asia/Jerusalem is +02 or +03 — recompute with formatter on a mid-day UTC guess.
+  const dayKey = fmt.format(now)
   const midGuess = new Date(`${dayKey}T12:00:00Z`)
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jerusalem',
+    timeZone,
     timeZoneName: 'shortOffset',
     hour: '2-digit',
     hour12: false,
@@ -35,15 +37,20 @@ export function getIsraelDayBounds(now = new Date()): { startIso: string; endIso
   }
 }
 
+export function getTenantDayBounds(now = new Date(), timeZone = uiTimeZone()) {
+  return getIsraelDayBounds(now, timeZone)
+}
+
 /** Task belongs on today's board: due today, or open with no due date. */
 export function isMaintenanceTaskForToday(opts: {
   dueAt: string | null | undefined
   status: string
   now?: Date
+  timeZone?: string
 }): boolean {
   if (opts.status === 'DONE') return false
   if (!opts.dueAt) return true
-  const { startIso, endIso } = getIsraelDayBounds(opts.now)
+  const { startIso, endIso } = getIsraelDayBounds(opts.now, opts.timeZone)
   const t = new Date(opts.dueAt).getTime()
   return t >= new Date(startIso).getTime() && t <= new Date(endIso).getTime()
 }

@@ -1,3 +1,8 @@
+import { resolveRequestLocale } from '@/lib/i18n/request-locale'
+import { translateSource } from '@/lib/i18n/gettext'
+import { marketingHome } from '@/lib/marketing/marketing-routes'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MarketingAnalytics } from '@/app/components/marketing/MarketingAnalytics'
@@ -6,7 +11,7 @@ import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
 
 const origin = getMarketingSiteOrigin()
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'דוח חיסכון תפעולי — BINO',
   description:
     'דוח חיסכון לדוגמה: מדדי הכוכב הצפוני של BINO מול לפני המערכת. מספרים לדוגמה בלבד.',
@@ -14,9 +19,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-const WA_URL =
-  'https://wa.me/972548102688?text=' +
-  encodeURIComponent('שלום, ראיתי את דוח החיסכון של BINO ואשמח לשיחה קצרה')
+export const generateMetadata = localizedMetadata(baseMetadata)
+
+const WA_TEXT = 'שלום, ראיתי את דוח החיסכון של BINO ואשמח לשיחה קצרה'
 
 type MetricRow = {
   name: string
@@ -59,10 +64,15 @@ const SAMPLE_METRICS: MetricRow[] = [
   },
 ]
 
-export default function SavingsReportPage() {
+export default async function SavingsReportPage() {
+  const { locale } = await resolveRequestLocale()
+  const WA_URL = 'https://wa.me/972548102688?text=' + encodeURIComponent(translateSource(locale, WA_TEXT))
   return (
     <div className="savings-report" lang="he" dir="rtl">
       <MarketingAnalytics pagePath="/savings-report" />
+      <div className="no-print">
+        <PageLanguageBar />
+      </div>
       <style>{`
         .savings-report {
           --ink: #0f172a;
@@ -245,7 +255,7 @@ export default function SavingsReportPage() {
           >
             לתיאום שיחה בוואטסאפ · 054-810-2688
           </MarketingLeadLink>
-          <Link className="btn-home no-print" href="/">
+          <Link className="btn-home no-print" href={marketingHome(locale)}>
             ← חזרה לדף הבית
           </Link>
         </div>

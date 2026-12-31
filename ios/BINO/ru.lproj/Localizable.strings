@@ -1,0 +1,14 @@
+"splash.loading" = "Загрузка данных";
+"offline.title" = "Нет соединения с BINO";
+"offline.body" = "Проверьте сеть и попробуйте снова.";
+"offline.retry" = "Повторить";
+"ops.dashboard" = "Панель";
+"ops.tickets" = "Заявки";
+"ops.camera" = "Камера";
+"ops.openCount" = "Открыто: %d";
+"camera.noTickets" = "Нет открытых заявок для фото. Откройте заявку и сделайте снимок.";
+"camera.saveFailed" = "Не удалось сохранить фото";
+"camera.attached" = "Фото прикреплено к заявке";
+"camera.uploadFailed" = "Не удалось загрузить фото — проверьте соединение";
+"dialog.ok" = "ОК";
+"dialog.cancel" = "Отмена";

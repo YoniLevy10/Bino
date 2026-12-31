@@ -1,3 +1,4 @@
+import { localizedMetadata } from '@/lib/i18n/metadata'
 import type { Metadata } from 'next'
 import { getLegalSiteConfig } from '@/lib/legal-site-config'
 import { LegalPublicShell } from '@/app/components/legal/LegalPublicShell'
@@ -6,7 +7,7 @@ import { getMarketingSiteOrigin } from '@/lib/marketing/marketing-site'
 
 const origin = getMarketingSiteOrigin()
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: 'תשלום דמי ועד',
   description: 'תשלום מאובטח של דמי ועד וחיובים דיגיטליים דרך BINO ו־Grow.',
   alternates: { canonical: `${origin}/vaad-pay` },
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true },
 }
+
+export const generateMetadata = localizedMetadata(baseMetadata)
 
 /**
  * Platform-level service page (fallback).

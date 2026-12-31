@@ -1,3 +1,5 @@
+import { residentPhoneForTenant } from '@/lib/phone/normalize-phone'
+import { tenantCountry } from '@/lib/i18n/recipient-locale'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkRateLimitIpEndpoint, sanitizeString } from '@/lib/api-validation'
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'שם ומספר דירה נדרשים', requestId }, { status: 400 })
     }
 
-    const normalizedDigits = normalizePhone(body.phone)
+    const normalizedDigits = residentPhoneForTenant(body.phone, normalizePhone(body.phone), await tenantCountry(admin, clientId))
     if (!normalizedDigits || normalizedDigits.length < 10) {
       return NextResponse.json({ error: 'מספר טלפון לא תקין', requestId }, { status: 400 })
     }

@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 export const SHIFT_STATUS_HE: Record<string, string> = {
   open: 'בעבודה עכשיו',
   closed: 'הושלם',
@@ -26,7 +27,7 @@ export function formatShiftMinutes(totalMinutes: number | null | undefined): str
 
 export function formatAttendanceDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('he-IL', {
+  return new Date(iso).toLocaleString(uiIntlLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -37,7 +38,7 @@ export function formatAttendanceDateTime(iso: string | null | undefined): string
 
 export function formatAttendanceDate(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('he-IL', {
+  return new Date(iso).toLocaleDateString(uiIntlLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -47,7 +48,7 @@ export function formatAttendanceDate(iso: string | null | undefined): string {
 export function monthBounds(year: number, monthIndex: number): { from: string; to: string; label: string } {
   const from = new Date(year, monthIndex, 1, 0, 0, 0, 0)
   const to = new Date(year, monthIndex + 1, 0, 23, 59, 59, 999)
-  const label = from.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })
+  const label = from.toLocaleDateString(uiIntlLocale(), { month: 'long', year: 'numeric' })
   return { from: from.toISOString(), to: to.toISOString(), label }
 }
 
@@ -85,7 +86,7 @@ export function buildMonthOptions(count = 12, upTo = new Date()): { value: strin
   for (let i = 0; i < count; i++) {
     const d = new Date(upTo.getFullYear(), upTo.getMonth() - i, 1)
     const value = monthKeyFromDate(d)
-    const label = d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })
+    const label = d.toLocaleDateString(uiIntlLocale(), { month: 'long', year: 'numeric' })
     opts.push({ value, label })
   }
   return opts

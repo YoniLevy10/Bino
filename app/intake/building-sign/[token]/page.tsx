@@ -1,4 +1,6 @@
 'use client'
+import { TranslateContent } from '@/app/components/TranslateContent'
+import { PageLanguageBar } from '@/app/components/LanguageSwitcher'
 
 /**
  * Public building-decision signature page (Wave 4 MVP).
@@ -191,6 +193,7 @@ export default function BuildingSignPage() {
           ...(isMobile ? styles.cardMobile : null),
         }}
       >
+<PageLanguageBar center />
         <p style={styles.brand}>BINO · חתימה על החלטת בניין</p>
         {loading ? (
           <p style={styles.muted}>טוען…</p>
@@ -213,6 +216,7 @@ export default function BuildingSignPage() {
               </p>
             ) : null}
             {data.decision?.body ? <p style={styles.body}>{data.decision.body}</p> : null}
+            <TranslateContent parts={[data.decision?.title, data.decision?.body]} signToken={token} />
             <p style={styles.signer}>חותם: {data.request.signer_name}</p>
 
             {done ? (

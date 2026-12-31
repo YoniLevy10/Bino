@@ -1,4 +1,5 @@
 'use client'
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { fetchWithTimeout } from '@/lib/shared/fetch-with-timeout'
@@ -34,7 +35,7 @@ function toDatetimeLocalValue(d: Date): string {
 }
 
 function formatTourTime(iso: string): string {
-  return new Date(iso).toLocaleString('he-IL', {
+  return new Date(iso).toLocaleString(uiIntlLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'numeric',

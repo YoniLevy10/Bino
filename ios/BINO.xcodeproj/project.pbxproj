@@ -98,6 +98,9 @@
 			knownRegions = (
 				he,
 				en,
+				fr,
+				es,
+				ru,
 				Base,
 			);
 			mainGroup = 5B1A0000000000000000000E;
@@ -185,7 +188,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BINO/BINO.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -195,6 +198,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "BINO משתמשת במצלמה כדי לצלם תקלות ומסמכים בשטח.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "BINO משתמשת במיקרופון כשמקליטים וידאו לדיווח תקלה.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "BINO שומרת בתמונות קובצי QR ותמונות שבחרתם לשמור.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "BINO משתמשת בתמונות כדי לצרף אותן לתקלות ולמסמכים.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -221,7 +225,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BINO/BINO.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -231,6 +235,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_NSCameraUsageDescription = "BINO משתמשת במצלמה כדי לצלם תקלות ומסמכים בשטח.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "BINO משתמשת במיקרופון כשמקליטים וידאו לדיווח תקלה.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "BINO שומרת בתמונות קובצי QR ותמונות שבחרתם לשמור.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "BINO משתמשת בתמונות כדי לצרף אותן לתקלות ולמסמכים.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;

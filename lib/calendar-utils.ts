@@ -1,3 +1,4 @@
+import { uiIntlLocale } from '@/lib/i18n/runtime'
 export type CalendarEventType =
   | 'committee'
   | 'professional'
@@ -28,7 +29,7 @@ export function monthRangeIso(year: number, month: number) {
   return {
     from: from.toISOString(),
     to: to.toISOString(),
-    label: from.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }),
+    label: from.toLocaleDateString(uiIntlLocale(), { month: 'long', year: 'numeric' }),
   }
 }
 
