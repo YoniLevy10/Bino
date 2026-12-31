@@ -41,6 +41,7 @@ export function isBinoIosUserAgent(userAgent: string | null | undefined): boolea
 export function isBinoIosShell(): boolean {
   if (typeof window === 'undefined') return false
   if (nativeBridge()) return true
+  if (typeof navigator === 'undefined') return false
   return isBinoIosUserAgent(navigator.userAgent)
 }
 
@@ -58,6 +59,7 @@ export function isMarketingWebsitePath(pathname: string): boolean {
 export function isIosWebClient(): boolean {
   if (typeof window === 'undefined') return false
   if (isBinoIosShell()) return true
+  if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent || ''
   if (/iPhone|iPad|iPod/i.test(ua)) return true
   return /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1
